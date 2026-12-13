@@ -1,0 +1,262 @@
+//! API answers to card lists: one mapping per endpoint, all pure.
+
+use crate::api::Card;
+use crate::api::{ApiError, expect_data};
+use crate::format::{clean, clip, count, duration, normalize_pic};
+use bili::BiliClient;
+use bili::history::{HistoryItem, ToviewItem};
+use bili::search::SearchVideo;
+use bili::user::UserVideoItem;
+use bili::video::{VideoHotItem, VideoRcmdItem};
+
+pub(crate) async fn fetch_search(
+    client: &BiliClient,
+    keyword: &str,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .search()
+        .query(keyword, Some(i64::from(page)), Some(50), "video")
+        .await?;
+    let data = expect_data(response, "搜索")?;
+    let mut cards = Vec::new();
+    if let Some(items) = data.result.as_array() {
+        for item in items {
+            if let Ok(video) = serde_json::from_value::<SearchVideo>(item.clone()) {
+                cards.push(card_search(&video));
+            }
+        }
+    }
+    Ok(cards)
+}
+
+pub(crate) async fn fetch_history(client: &BiliClient, tab: usize) -> Result<Vec<Card>, ApiError> {
+    if tab == 1 {
+        let response = client.history().toview_list().await?;
+        let data = expect_data(response, "稍后再看")?;
+        Ok(data
+            .list
+            .into_iter()
+            .map(|item| card_toview(&item))
+            .collect())
+    } else {
+        let response = client.history().list(None, None, None, None).await?;
+        let data = expect_data(response, "历史")?;
+        Ok(data
+            .list
+            .into_iter()
+            .map(|item| card_history(&item))
+            .collect())
+    }
+}
+
+pub(crate) async fn fetch_user_videos(
+    client: &BiliClient,
+    mid: i64,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .user()
+        .videos(mid, Some(i64::from(page)), None)
+        .await?;
+    let data = expect_data(response, "投稿")?;
+    Ok(data
+        .list
+        .vlist
+        .into_iter()
+        .map(|item| card_user_video(&item))
+        .collect())
+}
+
+pub(crate) async fn fetch_folder_items(
+    client: &BiliClient,
+    media_id: i64,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .fav()
+        .resource_list(
+            media_id,
+            None,
+            None,
+            None,
+            Some(i64::from(page)),
+            None,
+            None,
+        )
+        .await?;
+    let data = expect_data(response, "收藏内容")?;
+    Ok(data
+        .medias
+        .into_iter()
+        .map(|item| card_fav(&item))
+        .collect())
+}
+
+pub(super) fn card_hot(item: &VideoHotItem) -> Card {
+    Card {
+        bvid: item.bvid.clone(),
+        aid: item.aid,
+        author_mid: item.owner.mid.0,
+        title: clean(&item.title),
+        author: clip(&item.owner.name, 16),
+        cover: normalize_pic(&item.pic),
+        play: count(item.stat.view),
+        duration: duration(item.duration),
+    }
+}
+
+pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
+    // The recommendation feed also injects promoted/ad entries. They have no
+    // real owner or statistics and would render as "未知 UP / -- / 00:00".
+    if item.goto == "ad" || (item.owner.is_none() && item.stat.is_none()) {
+        return None;
+    }
+    let author = item
+        .owner
+        .as_ref()
+        .map_or_else(|| "未知 UP".to_string(), |owner| clip(&owner.name, 16));
+    let play = item
+        .stat
+        .as_ref()
+        .map_or_else(|| "--".to_string(), |stat| count(stat.view));
+    Some(Card {
+        bvid: item.bvid.clone(),
+        aid: item.id,
+        author_mid: item.owner.as_ref().map_or(0, |owner| owner.mid.0),
+        title: clean(&item.title),
+        author,
+        cover: normalize_pic(&item.pic),
+        play,
+        duration: duration(item.duration),
+    })
+}
+
+fn card_search(item: &SearchVideo) -> Card {
+    Card {
+        bvid: item.bvid.clone(),
+        aid: item.aid,
+        author_mid: item.mid.0,
+        title: clean(&item.title),
+        author: clip(&item.author, 16),
+        cover: normalize_pic(&item.pic),
+        play: count(item.play),
+        duration: clip(&item.duration, 8),
+    }
+}
+
+fn card_history(item: &HistoryItem) -> Card {
+    Card {
+        bvid: item.history.bvid.clone(),
+        aid: item.history.oid,
+        author_mid: item.author_mid.0,
+        title: clean(&item.title),
+        author: clip(&item.author_name, 16),
+        cover: normalize_pic(&item.cover),
+        play: "--".to_string(),
+        duration: duration(item.duration),
+    }
+}
+
+fn card_toview(item: &ToviewItem) -> Card {
+    Card {
+        bvid: item.bvid.clone(),
+        aid: item.aid,
+        author_mid: item.owner.mid.0,
+        title: clean(&item.title),
+        author: clip(&item.owner.name, 16),
+        cover: normalize_pic(&item.pic),
+        play: count(item.stat.view),
+        duration: duration(item.duration),
+    }
+}
+
+fn card_user_video(item: &UserVideoItem) -> Card {
+    Card {
+        bvid: item.bvid.clone(),
+        aid: item.aid,
+        author_mid: item.mid.0,
+        title: clean(&item.title),
+        author: clip(&item.author, 16),
+        cover: normalize_pic(&item.pic),
+        play: count(item.play),
+        duration: clip(&item.length, 8),
+    }
+}
+
+fn card_fav(item: &bili::fav::FavResource) -> Card {
+    Card {
+        bvid: item.bvid.clone(),
+        aid: item.id,
+        author_mid: item.upper.mid.0,
+        title: clean(&item.title),
+        author: clip(&item.upper.name, 16),
+        cover: normalize_pic(&item.cover),
+        play: count(item.cnt_info.play),
+        duration: duration(item.duration),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    /// The endpoint types are `non_exhaustive`, so they are built the way the
+    /// app receives them: from JSON.
+    fn from_json<T: serde::de::DeserializeOwned>(json: serde_json::Value) -> T {
+        serde_json::from_value(json).expect("test payload")
+    }
+
+    #[test]
+    fn a_hot_card_takes_the_endpoint_fields() {
+        let item: VideoHotItem = from_json(serde_json::json!({
+            "aid": 7,
+            "bvid": "BV1xx411c7mD",
+            "title": "标题",
+            "pic": "//i0.hdslb.com/cover.jpg",
+            "duration": 754,
+            "owner": {"mid": 42, "name": "一个很长很长很长很长很长的作者名"},
+            "stat": {"view": 12345},
+        }));
+        let card = card_hot(&item);
+        assert_eq!(card.bvid, "BV1xx411c7mD");
+        assert_eq!(card.author_mid, 42);
+        assert_eq!(card.play, "1.2万", "the count is shortened");
+        assert_eq!(card.duration, "12:34", "seconds become a clock");
+        assert!(
+            card.cover.starts_with("https://i0.hdslb.com/cover.jpg"),
+            "the scheme is added: {}",
+            card.cover
+        );
+        assert!(card.cover.contains("@480w"), "the cover is downsized");
+        assert_eq!(card.author.chars().count(), 16, "a long author is clipped");
+    }
+
+    #[test]
+    fn recommendations_drop_ads_and_empty_entries() {
+        let ad: VideoRcmdItem = from_json(serde_json::json!({
+            "bvid": "BV1xx411c7mD",
+            "goto": "ad",
+            "owner": {"mid": 42, "name": "广告主"},
+        }));
+        assert!(
+            card_rcmd(&ad).is_none(),
+            "an ad has no real video behind it"
+        );
+
+        // No owner and no statistics: the same as an ad, it would render as
+        // "未知 UP / -- / 00:00".
+        assert!(card_rcmd(&from_json(serde_json::json!({}))).is_none());
+
+        // Only the statistics are missing: the card still opens, with `--`
+        // plays instead of a number.
+        let no_stat: VideoRcmdItem = from_json(serde_json::json!({
+            "bvid": "BV1xx411c7mD",
+            "title": "标题",
+            "owner": {"mid": 42, "name": "作者"},
+        }));
+        let card = card_rcmd(&no_stat).expect("a video with an owner is kept");
+        assert_eq!(card.play, "--");
+        assert_eq!(card.author, "作者");
+    }
+}

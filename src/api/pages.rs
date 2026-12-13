@@ -1,0 +1,178 @@
+//! One function per sidebar page: the request, the login gate, and the
+//! mapping into `Loaded`. `fetch_page` only routes.
+
+use super::cards::{card_hot, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
+use super::messages::fetch_sessions;
+use super::{ApiError, expect_data};
+use crate::api::{Folder, FollowUser, Loaded, Profile};
+use crate::format::clip;
+use bili::BiliClient;
+
+/// The note a page shows when it needs an account. `what` names the page, so
+/// the message stays the one the page always had.
+fn needs_login(what: &str) -> Loaded {
+    Loaded::Notice(format!("{what}需要登录：重新进入本页会弹出扫码登录。"))
+}
+
+pub(super) async fn recommend(client: &BiliClient) -> Result<Loaded, ApiError> {
+    let response = client.video().rcmd(None).await?;
+    let data = expect_data(response, "推荐")?;
+    Ok(Loaded::Cards(
+        data.item
+            .into_iter()
+            .filter_map(|item| card_rcmd(&item))
+            .collect(),
+    ))
+}
+
+pub(super) async fn popular(client: &BiliClient, page_no: u32) -> Result<Loaded, ApiError> {
+    let response = client
+        .video()
+        .popular(Some(i64::from(page_no)), None)
+        .await?;
+    let data = expect_data(response, "热门")?;
+    Ok(Loaded::Cards(
+        data.list.into_iter().map(|item| card_hot(&item)).collect(),
+    ))
+}
+
+pub(super) async fn search(
+    client: &BiliClient,
+    keyword: &str,
+    page_no: u32,
+) -> Result<Loaded, ApiError> {
+    if keyword.trim().is_empty() {
+        // The page draws the trending list itself; there is no result yet.
+        return Ok(Loaded::Cards(Vec::new()));
+    }
+    Ok(Loaded::Cards(fetch_search(client, keyword, page_no).await?))
+}
+
+pub(super) async fn history(client: &BiliClient, tab: usize) -> Result<Loaded, ApiError> {
+    if !client.is_logged_in() {
+        return Ok(needs_login("观看历史"));
+    }
+    Ok(Loaded::Cards(fetch_history(client, tab).await?))
+}
+
+pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loaded, ApiError> {
+    if !client.is_logged_in() {
+        return Ok(needs_login("关注列表"));
+    }
+    let uid = client.current_uid()?;
+    let response = client
+        .user()
+        .followings(uid, Some(i64::from(page_no)), Some(50))
+        .await?;
+    let data = expect_data(response, "关注")?;
+    let users = data
+        .list
+        .into_iter()
+        .map(|user| FollowUser {
+            mid: user.mid.0,
+            name: clip(&user.uname, 18),
+            sign: clip(&user.sign, 30),
+        })
+        .collect();
+    Ok(Loaded::Following(users))
+}
+
+pub(super) async fn favorites(client: &BiliClient) -> Result<Loaded, ApiError> {
+    if !client.is_logged_in() {
+        return Ok(needs_login("收藏夹"));
+    }
+    let uid = client.current_uid()?;
+    let response = client.fav().folder_list_all(uid, None, None).await?;
+    let data = expect_data(response, "收藏夹")?;
+    let folders = data
+        .list
+        .into_iter()
+        .map(|folder| Folder {
+            media_id: folder.id,
+            title: clip(&folder.title, 18),
+            count: folder.media_count,
+        })
+        .collect();
+    Ok(Loaded::Favorites(folders))
+}
+
+pub(super) async fn mine(client: &BiliClient) -> Result<Loaded, ApiError> {
+    if !client.is_logged_in() {
+        return Ok(needs_login(""));
+    }
+    let uid = client.current_uid()?;
+    // Following yourself is meaningless, so the profile carries no relation.
+    profile(client, uid, None).await
+}
+
+/// A user's homepage: the same payload the 我的 page draws, for any mid.
+pub(super) async fn user(client: &BiliClient, mid: i64) -> Result<Loaded, ApiError> {
+    // The relation decides whether the follow button reads 关注 or 已关注.
+    // Without an account there is no relation to ask for.
+    let following = if client.is_logged_in() {
+        client
+            .user()
+            .relation(mid)
+            .await
+            .ok()
+            .and_then(|response| response.data)
+            .map(|relation| relation.is_following())
+    } else {
+        None
+    };
+    profile(client, mid, following).await
+}
+
+async fn profile(
+    client: &BiliClient,
+    mid: i64,
+    following: Option<bool>,
+) -> Result<Loaded, ApiError> {
+    let response = client.user().info(mid).await?;
+    let user = expect_data(response, "用户信息")?;
+    // The profile page still renders without the video list, so a failed
+    // second call is not worth failing the page for.
+    let videos = fetch_user_videos(client, mid, 1).await.unwrap_or_default();
+    Ok(Loaded::Profile(Profile {
+        name: clip(&user.name, 24),
+        uid: user.mid.0,
+        level: user.level,
+        coins: user.coins,
+        sign: clip(&user.sign, 42),
+        videos,
+        following,
+    }))
+}
+
+pub(super) async fn messages(client: &BiliClient) -> Result<Loaded, ApiError> {
+    if !client.is_logged_in() {
+        return Ok(needs_login("消息"));
+    }
+    Ok(Loaded::Messages(fetch_sessions(client).await?))
+}
+
+/// The trending searches shown before a query is typed. The API limits the
+/// list to 50; twenty fill the page without scrolling far.
+pub(crate) async fn fetch_hot_searches(
+    client: &BiliClient,
+    limit: i64,
+) -> Result<Vec<String>, String> {
+    let response = client
+        .search()
+        .hot(limit)
+        .await
+        .map_err(|error| ApiError::from(error).to_string())?;
+    let data = expect_data(response, "热搜")?;
+    Ok(data
+        .trending
+        .list
+        .into_iter()
+        .map(|item| {
+            if item.show_name.is_empty() {
+                item.keyword
+            } else {
+                item.show_name
+            }
+        })
+        .collect())
+}

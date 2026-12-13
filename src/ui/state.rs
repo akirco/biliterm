@@ -1,0 +1,230 @@
+//! The shared UI handles: the root layout, the mounted lists, the detail views,
+//! the dialogs, and the toast.
+//!
+//! These live above the components and below the pages. Keeping them out of the
+//! domain types means `api` and the controller never know about views.
+
+use crate::api::types::Card;
+use crate::playback::Stream;
+use crate::settings::NavPosition;
+use crate::theme::StyleMode;
+use crate::ui::components::Nav;
+use crate::ui::layouts::Grid;
+use opentui::prelude::*;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// A view asking the controller to do something. Views only have a proxy, so
+/// `ui` never depends on `app`; the handler in `app` owns the work.
+#[derive(Clone)]
+pub(crate) enum Action {
+    OpenVideo(Card),
+    CloseVideo,
+    /// Open a user's homepage by mid.
+    OpenUser(i64),
+    /// Leave a user homepage and go back to the page it was opened from.
+    CloseUser,
+    /// Load the current screen again.
+    LoadPage,
+    /// Fetch the current screen again, ignoring the cache.
+    RefreshPage,
+    /// Switch the sidebar to the page at this index.
+    GoTo(usize),
+}
+
+/// A shared action the detail page exposes to the key handler.
+pub(crate) type DetailAction = Rc<dyn Fn()>;
+/// A hook a widget can call later, once the action exists.
+pub(crate) type DetailHook = Rc<RefCell<Option<DetailAction>>>;
+
+/// The shortcut dialog: a centered panel over the page, hidden by default.
+#[derive(Clone)]
+pub(crate) struct HelpUi {
+    pub overlay: View,
+    pub panel: View,
+    /// The fill of the panel; the border ring around it stays transparent.
+    pub inner: View,
+    /// The key rows, rebuilt when the theme changes.
+    pub body: View,
+}
+
+/// The QR login dialog: a centered panel over the page, hidden by default.
+#[derive(Clone)]
+pub(crate) struct LoginUi {
+    pub overlay: View,
+    pub panel: View,
+    /// The fill of the panel; the border ring around it stays transparent.
+    pub inner: View,
+    pub qr: Text,
+    pub status: Text,
+    pub hint: Text,
+}
+
+/// The sidebar, the content panel it frames, and the measurements they share.
+#[derive(Clone)]
+pub(crate) struct Layout {
+    pub nav: Nav,
+    pub side_panel: View,
+    /// The column that holds the content; swapping it with the sidebar is how
+    /// the nav moves to the right.
+    pub main_panel: View,
+    pub content: View,
+    pub viewport_width: Rc<Cell<u32>>,
+}
+
+/// The trending queries of the search page: every word fetched, the page of
+/// them on screen, and the select drawing it. Up/Down and the pointer move the
+/// highlight; n/p turn the page.
+#[derive(Clone, Default)]
+pub(crate) struct HotList {
+    /// The select the page of queries is drawn in, so a page turn can replace
+    /// its options without rebuilding the page.
+    pub list: Option<Select>,
+    /// The `热搜 x/y` heading, renamed when the page turns.
+    pub head: Option<Text>,
+    /// Every keyword fetched; the API has no offset, so paging is local.
+    pub words: Vec<String>,
+    /// 1-based page of `words` on screen.
+    pub page: usize,
+}
+
+impl HotList {
+    pub(crate) fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    pub(crate) fn pages(&self, size: usize) -> usize {
+        if self.words.is_empty() {
+            0
+        } else {
+            self.words.len().div_ceil(size)
+        }
+    }
+}
+
+/// The lists mounted in the panes; whichever is active answers Enter.
+#[derive(Clone, Default)]
+pub(crate) struct List {
+    pub active_grid: Rc<RefCell<Option<Grid>>>,
+    /// The side list of a two-pane page (followed users, favorite folders).
+    pub secondary: Rc<RefCell<Option<Select>>>,
+    /// The two panels of a split page: the side list and the content pane.
+    /// A style switch reframes them in place; redrawing the page instead would
+    /// refetch the pane and drop its selection.
+    pub split_panels: Rc<RefCell<Option<(View, View)>>>,
+    pub profile_panel: Rc<RefCell<Option<View>>>,
+}
+
+/// The detail page's live widgets, kept across re-renders so a theme change
+/// does not restart the player or empty the progress bar.
+#[derive(Clone, Default)]
+pub(crate) struct Detail {
+    pub scroll: Rc<RefCell<Option<ScrollBox>>>,
+    pub play: Rc<RefCell<Option<DetailAction>>>,
+    pub video: Rc<RefCell<Option<VideoView>>>,
+    /// The progress bar's two halves, with the bvid they were drawn for.
+    pub bar: Rc<RefCell<Option<(String, Text, Text)>>>,
+    pub timer: Rc<RefCell<Option<TimerId>>>,
+    /// The download feeding the player, kept across re-renders so a theme
+    /// change does not restart it.
+    pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
+    /// The play glyph and status line of the current render. The single event
+    /// handler on the player reads these slots, so a re-render only swaps the
+    /// widgets instead of registering another handler.
+    pub play_label: Rc<RefCell<Option<Text>>>,
+    pub status: Rc<RefCell<Option<Text>>>,
+    /// The quality label of the current render; its click handler reads it
+    /// through a `Weak` so it does not capture the text it is registered on.
+    pub quality_label: Rc<RefCell<Option<Text>>>,
+    /// The action buttons' labels. A toggle repaints its own button through
+    /// these instead of rebuilding the page.
+    pub like_label: Rc<RefCell<Option<Text>>>,
+    pub coin_label: Rc<RefCell<Option<Text>>>,
+    pub favorite_label: Rc<RefCell<Option<Text>>>,
+    /// The follow button's label, so the relation answer can repaint it
+    /// without rebuilding the page.
+    pub follow_label: Rc<RefCell<Option<Text>>>,
+    /// The follow button's label on a user homepage, kept apart from the
+    /// video page's so the two screens never repaint each other's button.
+    pub user_follow_label: Rc<RefCell<Option<Text>>>,
+    /// The info column and the comment list of the current render, so an
+    /// action can refresh them in place.
+    pub info_col: Rc<RefCell<Option<View>>>,
+    pub comments_box: Rc<RefCell<Option<View>>>,
+    /// The comment field of the current render. Escape checks whether it has
+    /// the focus before it closes the page.
+    pub comment_input: Rc<RefCell<Option<Input>>>,
+}
+
+/// The modal dialogs, built once and hidden until needed.
+#[derive(Clone)]
+pub(crate) struct Dialogs {
+    pub login: LoginUi,
+    pub help: HelpUi,
+}
+
+/// The toast floating in the top right corner.
+#[derive(Clone)]
+pub(crate) struct Toast {
+    pub view: View,
+    pub text: Text,
+    pub timer: Rc<RefCell<Option<TimerId>>>,
+}
+
+/// The player's shared handles, without the `Ui` that owns the view tree.
+///
+/// The single event handler registered on the player keeps this: a `Ui` would
+/// own the player, the player owns the handler, and the handler would own the
+/// tree again.
+#[derive(Clone)]
+pub(crate) struct PlaybackHandles {
+    pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
+    pub actions: AppProxy,
+    pub toast: Toast,
+}
+
+impl Ui {
+    /// The handles the player needs, taken separately so a player handler does
+    /// not have to hold the whole `Ui`.
+    pub(crate) fn playback(&self) -> PlaybackHandles {
+        PlaybackHandles {
+            stream: self.detail.stream.clone(),
+            actions: self.actions.clone(),
+            toast: self.toast.clone(),
+        }
+    }
+}
+
+/// The user's visual choices, shared between cloned handles.
+#[derive(Clone)]
+pub(crate) struct Prefs {
+    pub theme_index: Rc<Cell<usize>>,
+    pub style_mode: Rc<Cell<StyleMode>>,
+    /// Where the sidebar is right now. `z` moves it for this run only.
+    pub nav_position: Rc<Cell<NavPosition>>,
+    /// The position the file keeps. Only the settings row writes it, so a
+    /// layout picked with `z` is not saved by an unrelated theme switch.
+    pub nav_saved: Rc<Cell<NavPosition>>,
+    /// How long a cached page stays fresh, in minutes.
+    pub ttl_minutes: Rc<Cell<u32>>,
+}
+
+#[derive(Clone)]
+pub(crate) struct Ui {
+    pub layout: Layout,
+    pub lists: List,
+    pub detail: Detail,
+    pub dialogs: Dialogs,
+    pub toast: Toast,
+    pub prefs: Prefs,
+    /// The clickable views of the current page. Their hover handlers hold a
+    /// `Weak` to this list instead of capturing the view they are registered
+    /// on, which would keep a replaced page alive. Cleared on every render.
+    pub hover: Rc<RefCell<Vec<View>>>,
+    /// The search page's trending list, kept here so Up/Down can move its
+    /// highlight from the key handler.
+    pub hot: Rc<RefCell<HotList>>,
+    /// The channel back to the controller.
+    pub actions: AppProxy,
+}

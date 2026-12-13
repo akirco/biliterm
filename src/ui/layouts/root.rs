@@ -1,0 +1,213 @@
+//! The root layout: the sidebar, the content panel, and the toast that every
+//! page is drawn into.
+//!
+//! Built once at startup and reused by the tests, which need the same layout as
+//! the app to render a page headlessly.
+
+use crate::App;
+use crate::r#const::SIDEBAR_WIDTH;
+use crate::theme::{Palette, StyleMode};
+use crate::ui::NAV;
+use crate::ui::components::Nav;
+use crate::ui::dialogs::{help, login};
+use crate::ui::pages::render;
+use crate::ui::state::{Detail, Dialogs, Layout, List, Prefs, Toast, Ui};
+use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
+use opentui::prelude::App as Tui;
+use opentui::prelude::*;
+use std::cell::{Cell, RefCell};
+use std::rc::Rc;
+
+pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
+    app.root().row();
+
+    let nav = Nav::new(app, &NAV, theme);
+    let side_panel = outer_panel(app, theme)
+        .width(SIDEBAR_WIDTH)
+        .title(" bili ")
+        .padding(1)
+        .column();
+    side_panel.add(nav.view());
+
+    let main_panel = View::new(app).grow(1.0).column();
+    let content = outer_panel(app, theme).grow(1.0).padding(1).column();
+    main_panel.add(&content);
+    app.root().add(&side_panel).add(&main_panel);
+    // The toast floats over the page in the top right corner. Its padding is
+    // part of the style, since borderless mode has to pad where the border
+    // would be.
+    let toast_text = Text::new(app, "").fg(theme.foreground);
+    let toast = View::new(app)
+        .row()
+        .z_index(100)
+        .absolute()
+        .position(Edge::Right, 1)
+        // Below the three row top bar, so it never covers the buttons there.
+        .position(Edge::Top, 4);
+    style_toast(&toast, &toast_text, theme);
+    toast.add(&toast_text);
+    toast.visible(false);
+    app.root().add(&toast);
+
+    Ui {
+        layout: Layout {
+            nav,
+            side_panel,
+            main_panel,
+            content,
+            viewport_width: Rc::new(Cell::new(0)),
+        },
+        lists: List::default(),
+        detail: Detail::default(),
+        dialogs: Dialogs {
+            login: login::dialog(app, theme),
+            help: help::dialog(app, theme),
+        },
+        toast: Toast {
+            view: toast,
+            text: toast_text,
+            timer: Rc::new(RefCell::new(None)),
+        },
+        prefs: Prefs {
+            theme_index: Rc::new(Cell::new(0)),
+            style_mode: Rc::new(Cell::new(style_mode)),
+            nav_position: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
+            nav_saved: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
+            ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
+        },
+        hover: Rc::new(RefCell::new(Vec::new())),
+        hot: Rc::new(RefCell::new(crate::ui::state::HotList::default())),
+        actions: app.proxy(),
+    }
+}
+
+/// Repaint the whole layout in a new theme and re-render the page in it, so a
+/// palette or border switch does not need a fresh layout tree.
+pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
+    let theme = palette.theme(mode);
+    ctx.tui.set_theme(theme);
+
+    style_outer_panel(&ctx.ui.layout.side_panel, theme);
+    style_outer_panel(&ctx.ui.layout.content, theme);
+    style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme);
+    ctx.ui.layout.nav.set_theme(theme);
+    login::style(&ctx.ui, theme);
+    help::style(&ctx.tui, &ctx.ui, theme);
+    if let Some(panel) = ctx.ui.lists.profile_panel.borrow().as_ref() {
+        style_panel(panel, theme);
+    }
+    // A split page's frames and its side list are built once and reused, so a
+    // style switch has to reframe them here: the page is not redrawn.
+    if let Some((left, right)) = ctx.ui.lists.split_panels.borrow().as_ref() {
+        style_panel(left, theme);
+        style_panel(right, theme);
+    }
+    if let Some(list) = ctx.ui.lists.secondary.borrow().as_ref() {
+        list.colors(theme.foreground, Color::TRANSPARENT)
+            .selected_colors(theme.foreground, hover_colors(theme).0);
+    }
+
+    if let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref() {
+        grid.set_theme(theme);
+        return;
+    }
+
+    let loaded = { ctx.page.borrow().last_loaded.clone() };
+    if let Some(loaded) = loaded {
+        render(ctx, loaded);
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::api::{Backend, BiliBackend};
+    use crate::settings::NavPosition;
+    use opentui::testing::TestApp;
+    use std::sync::Arc;
+
+    /// A built layout on a headless app, with the state the root needs.
+    fn fixture() -> (TestApp, crate::App) {
+        let app = TestApp::new(120, 34);
+        let theme = crate::theme::palettes()[0].theme(StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border);
+        let client = bili::BiliClient::builder().build().expect("client");
+        let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
+        let ctx = crate::App::new(&app, &client, backend, &ui);
+        (app, ctx)
+    }
+
+    /// The sidebar walks all four places around the root: a column on either
+    /// side, a bar above or below the content.
+    #[test]
+    fn the_sidebar_walks_the_four_positions() {
+        let (app, ctx) = fixture();
+
+        app.render();
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_x < main.screen_x && side.screen_y == main.screen_y,
+            "the sidebar starts as a column on the left"
+        );
+
+        ctx.set_nav_position(NavPosition::Top);
+        app.render();
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_y < main.screen_y && side.screen_x == main.screen_x,
+            "on top the sidebar is a bar above the content"
+        );
+
+        ctx.set_nav_position(NavPosition::Right);
+        app.render();
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_x > main.screen_x && side.screen_y == main.screen_y,
+            "on the right the sidebar is a column after the content"
+        );
+
+        ctx.set_nav_position(NavPosition::Bottom);
+        app.render();
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_y > main.screen_y && side.screen_x == main.screen_x,
+            "at the bottom the sidebar is a bar under the content"
+        );
+
+        ctx.set_nav_position(NavPosition::Left);
+        app.render();
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_x < main.screen_x,
+            "the sidebar should be back on the left"
+        );
+    }
+
+    /// `z` walks the same cycle but leaves the saved place alone, so the next
+    /// launch still opens where the settings row left it.
+    #[test]
+    fn the_shortcut_cycles_the_nav_without_saving_it() {
+        let (app, ctx) = fixture();
+        ctx.remember_nav_position(NavPosition::Right);
+
+        ctx.cycle_nav_position();
+        app.render();
+        assert_eq!(ctx.ui.prefs.nav_position.get(), NavPosition::Bottom);
+        assert_eq!(
+            ctx.ui.prefs.nav_saved.get(),
+            NavPosition::Right,
+            "z must not change the saved place"
+        );
+        let side = ctx.ui.layout.side_panel.rect();
+        let main = ctx.ui.layout.main_panel.rect();
+        assert!(
+            side.screen_y > main.screen_y,
+            "the shortcut should move the nav as well as record it"
+        );
+    }
+}

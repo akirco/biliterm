@@ -1,0 +1,29 @@
+[package]
+name = "biliterm"
+version = "0.1.0"
+edition = "2024"
+
+[dependencies]
+bili = { git = "https://github.com/akirco/bili.git", rev = "53d65897b82d88380dfa4ecf010c12d3ebecaff4", features = ["rustls"] }
+jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
+opentui = { version = "0.9.17", features = ["tokio"] }
+qrcode = { version = "0.15.0", default-features = false }
+serde = { version = "1.0.230", features = ["derive"] }
+serde_json = "1.0.157"
+thiserror = "2.0.21"
+tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "rt", "time"] }
+
+[lints.clippy]
+needless_pass_by_value = "warn"
+redundant_clone = "warn"
+redundant_locals = "warn"
+too_many_lines = "warn"
+trivially_copy_pass_by_ref = "warn"
+uninlined_format_args = "warn"
+
+[profile.release]
+opt-level = 3
+strip = true
+lto = true
+codegen-units = 1
+panic = "abort"

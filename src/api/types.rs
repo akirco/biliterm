@@ -1,0 +1,202 @@
+//! The data that comes back from the API and is written to the page cache.
+//!
+//! Nothing here knows which screen is showing. These types are the payloads
+//! that [`Loaded`] carries, so they are all serializable.
+
+use crate::format::clock_seconds;
+use serde::{Deserialize, Serialize};
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Card {
+    pub bvid: String,
+    pub aid: i64,
+    pub author_mid: i64,
+    pub title: String,
+    pub author: String,
+    pub cover: String,
+    pub play: String,
+    pub duration: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct FollowUser {
+    pub mid: i64,
+    pub name: String,
+    pub sign: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Folder {
+    pub media_id: i64,
+    pub title: String,
+    pub count: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MessageThread {
+    pub talker_id: i64,
+    pub name: String,
+    pub last: String,
+    pub unread: i64,
+}
+
+/// The conversation a message page has open: the id the API needs, and the
+/// name the header and the message prefixes show.
+#[derive(Clone)]
+pub struct Thread {
+    pub talker: i64,
+    pub name: String,
+}
+
+impl Thread {
+    /// The conversation behind `thread`, once it is the one being read.
+    pub fn of(thread: &MessageThread) -> Self {
+        Self {
+            talker: thread.talker_id,
+            name: thread.name.clone(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct MessageLine {
+    pub outgoing: bool,
+    pub text: String,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct VideoComment {
+    pub author: String,
+    pub text: String,
+    pub time: String,
+    pub likes: String,
+    /// The author this comment replies to, shown as "回复 @name". `None` for
+    /// a root comment.
+    #[serde(default)]
+    pub reply_to: Option<String>,
+    pub reply_count: usize,
+    pub replies: Vec<VideoComment>,
+}
+
+/// One part of a multi-part video (分P).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct VideoPart {
+    /// The 1-based part number Bilibili shows as "P1".
+    pub index: i64,
+    pub title: String,
+    pub cid: i64,
+    /// Length in seconds, so the bar gets the right total per part.
+    #[serde(default)]
+    pub duration: i64,
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct VideoDetail {
+    pub aid: i64,
+    pub cid: i64,
+    pub bvid: String,
+    pub title: String,
+    pub author: String,
+    pub author_mid: i64,
+    pub danmaku: String,
+    pub cover: String,
+    pub desc: String,
+    pub play: String,
+    pub like: String,
+    pub coin: String,
+    pub favorite: String,
+    pub share: String,
+    /// Length in seconds, so the bar has a total before the player opens. The
+    /// card only carries `MM:SS`, the video info call replaces it with the
+    /// exact figure.
+    #[serde(default)]
+    pub duration: u64,
+    /// When the video was published, as a Unix timestamp; the info pane shows
+    /// the date. Zero until the info call has answered.
+    #[serde(default)]
+    pub pubdate: i64,
+    /// Every part of a multi-part video; one or none for a single-part video.
+    #[serde(default)]
+    pub parts: Vec<VideoPart>,
+    /// Whether the signed-in user already follows the author. Cached with the
+    /// detail, so coming back to a video does not show 关注 again.
+    #[serde(default)]
+    pub following: bool,
+    pub comments: Vec<VideoComment>,
+}
+
+impl VideoDetail {
+    /// A detail drawn from a card before the info call returns: enough to show
+    /// the page, but with the cid, the description and the comments missing.
+    pub fn from_card(card: &Card) -> Self {
+        Self {
+            aid: card.aid,
+            cid: 0,
+            bvid: card.bvid.clone(),
+            title: card.title.clone(),
+            author: card.author.clone(),
+            author_mid: card.author_mid,
+            danmaku: String::new(),
+            cover: card.cover.clone(),
+            desc: String::new(),
+            play: card.play.clone(),
+            like: String::new(),
+            coin: String::new(),
+            favorite: String::new(),
+            share: String::new(),
+            duration: clock_seconds(&card.duration),
+            pubdate: 0,
+            parts: Vec::new(),
+            following: false,
+            comments: Vec::new(),
+        }
+    }
+}
+
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct Profile {
+    pub name: String,
+    pub uid: i64,
+    pub level: i64,
+    pub coins: f64,
+    pub sign: String,
+    pub videos: Vec<Card>,
+    /// Whether the signed-in user follows this one. `None` for the 我的 page,
+    /// where following yourself is meaningless, and when not signed in.
+    #[serde(default)]
+    pub following: Option<bool>,
+}
+
+/// What a page fetch brought back. Stored in the cache as-is, then handed to
+/// the page dispatch to draw.
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub enum Loaded {
+    Cards(Vec<Card>),
+    Following(Vec<FollowUser>),
+    Favorites(Vec<Folder>),
+    Profile(Profile),
+    Video(Box<VideoDetail>),
+    Messages(Vec<MessageThread>),
+    Notice(String),
+}
+
+#[cfg(test)]
+mod tests {
+    use super::{Card, VideoDetail};
+
+    #[test]
+    fn a_detail_seeded_from_a_card_keeps_the_length() {
+        let card = Card {
+            bvid: "BV1xx411c7mD".to_string(),
+            aid: 1,
+            author_mid: 2,
+            title: "t".to_string(),
+            author: "a".to_string(),
+            cover: String::new(),
+            play: "1".to_string(),
+            duration: "12:34".to_string(),
+        };
+        let detail = VideoDetail::from_card(&card);
+        assert_eq!(detail.duration, 754, "the bar needs a total from the start");
+    }
+}

@@ -1,0 +1,32 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      # The native OpenTUI library is a prebuilt archive, not a crate: the
+      # build needs it in vendor/opentui-native before cargo runs.
+      - name: Fetch the OpenTUI native library
+        run: ./scripts/fetch-opentui.sh
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      # fmt + clippy -D warnings + tests, the same gate used locally.
+      - name: Check
+        run: ./scripts/check.sh
