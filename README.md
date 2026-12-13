@@ -48,6 +48,14 @@ cargo run
 `cargo clippy --all-targets -- -D warnings`, and `cargo test`. CI runs the same script on every
 push and pull request (`.github/workflows/ci.yml`).
 
+## Releases
+
+The source lives here, private. Pushing a `v*` tag builds the release binary and publishes it to
+the public [biliterm-beta-releases](https://github.com/akirco/biliterm-beta-releases) repository
+(`.github/workflows/release.yml`); the manual run takes a tag name instead. Publishing needs the
+`RELEASES_TOKEN` secret, a token that can write the public repository's contents — `GITHUB_TOKEN`
+only reaches this one.
+
 Clippy is stricter than the default: `too_many_lines` (200) and `too_many_arguments` (7) live in
 `clippy.toml`, and `Cargo.toml` turns on a pedantic subset (`needless_pass_by_value`,
 `redundant_clone`, `trivially_copy_pass_by_ref`, `uninlined_format_args`, `redundant_locals`).
