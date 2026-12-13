@@ -32,7 +32,10 @@ pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
         panel,
         inner,
     } = frame(app, theme, LOGIN_WIDTH, 200);
-    let inner = inner.gap(1);
+    // The code is the dialog, and a full-size one is already 19 to 21 rows:
+    // the body keeps a column of breathing room on each side but no padding
+    // above or below, so the dialog still fits a short terminal.
+    let inner = inner.padding_y(0).gap(0);
     let qr = Text::new(app, "").fg(theme.foreground).wrap(WrapMode::None);
     let status = Text::new(app, "正在获取二维码…").fg(theme.muted);
     let hint = Text::new(app, "Esc 取消 · r 重新获取二维码").fg(theme.muted);
