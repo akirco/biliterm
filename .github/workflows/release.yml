@@ -1,0 +1,67 @@
+name: Release
+
+# The source stays in this private repository; the built binaries go to the
+# public one. A tag builds and publishes; the manual run does the same for a
+# tag that was not pushed from here.
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to build and publish (e.g. v0.1.0)
+        required: true
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  RELEASES_REPO: akirco/biliterm-beta-releases
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # The release notes come from the log since the last tag.
+          fetch-depth: 0
+
+      # The native OpenTUI library is a prebuilt archive, not a crate: the
+      # build needs it in vendor/opentui-native before cargo runs.
+      - name: Fetch the OpenTUI native library
+        run: ./scripts/fetch-opentui.sh
+
+      - name: Install Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Build
+        run: cargo build --release --locked
+
+      - name: Package
+        run: |
+          tag="${{ inputs.tag || github.ref_name }}"
+          name="biliterm-${tag}-x86_64-unknown-linux-gnu"
+          mkdir -p dist
+          tar -czf "dist/${name}.tar.gz" -C target/release biliterm
+          echo "ASSET=dist/${name}.tar.gz" >> "$GITHUB_ENV"
+          echo "TAG=${tag}" >> "$GITHUB_ENV"
+
+      # GITHUB_TOKEN only reaches this repository, so publishing to the public
+      # one needs a token that can write its contents.
+      - name: Publish to the releases repository
+        env:
+          GH_TOKEN: ${{ secrets.RELEASES_TOKEN }}
+        run: |
+          notes="$(git log --pretty=format:'- %s' -n 30)"
+          if gh release view "$TAG" --repo "$RELEASES_REPO" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$ASSET" --repo "$RELEASES_REPO" --clobber
+          else
+            gh release create "$TAG" "$ASSET" --repo "$RELEASES_REPO" \
+              --title "biliterm $TAG" --notes "$notes"
+          fi
