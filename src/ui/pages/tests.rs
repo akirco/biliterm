@@ -227,10 +227,65 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
     }
 }
 
+/// The title names the page of the followed-users list, so the other pages
+/// are discoverable with n/p.
+#[test]
+fn the_following_title_shows_the_page_number() {
+    let f = fixture();
+    f.app
+        .app()
+        .set_theme(theme::palettes()[0].theme(StyleMode::Border));
+    let mid = 9_000_000_021;
+    crate::cache::remove(&crate::cache::user_key(mid, 1));
+    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_backend(backend);
+    {
+        let mut page = ctx.page.borrow_mut();
+        page.screen = Screen::List(Page::Following);
+        page.page_no = 2;
+    }
+    render_following(
+        &ctx,
+        &[FollowUser {
+            mid,
+            name: "甲".to_string(),
+            sign: String::new(),
+        }],
+        103,
+    );
+    let screen = f.app.render().text();
+    assert!(screen.contains("关注 2/3"), "{screen}");
+
+    // Borderless panels have no title bar, so the header line carries it.
+    let f = fixture();
+    f.app
+        .app()
+        .set_theme(theme::palettes()[1].theme(StyleMode::Filled));
+    crate::cache::remove(&crate::cache::user_key(mid, 1));
+    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_backend(backend);
+    {
+        let mut page = ctx.page.borrow_mut();
+        page.screen = Screen::List(Page::Following);
+        page.page_no = 2;
+    }
+    render_following(
+        &ctx,
+        &[FollowUser {
+            mid,
+            name: "甲".to_string(),
+            sign: String::new(),
+        }],
+        103,
+    );
+    let screen = f.app.render().text();
+    assert!(screen.contains("关注 2/3"), "{screen}");
+}
+
 #[test]
 fn an_empty_following_list_says_so() {
     let f = fixture();
-    render_following(&f.ctx, &[]);
+    render_following(&f.ctx, &[], 0);
     let screen = f.app.render().text();
     assert!(screen.contains("还没有关注任何用户"), "{screen}");
 }
@@ -258,7 +313,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
         crate::cache::remove(&crate::cache::user_key(user.mid, 1));
     }
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
-    render_following(&ctx, &users);
+    render_following(&ctx, &users, users.len() as i64);
     let list = ctx.ui.lists.secondary.borrow().clone().expect("list");
     list.perform(opentui::prelude::SelectAction::MoveDown);
     assert_eq!(
@@ -404,12 +459,40 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
             name: "测试UP".to_string(),
             sign: String::new(),
         }],
+        1,
     );
     let filled = f.app.wait_until(Duration::from_secs(2), || {
         f.app.render().text().contains("假后端给的视频")
     });
     crate::cache::remove(&key);
     assert!(filled, "the backend's card should replace the placeholder");
+}
+
+/// The right pane's header carries a 取关 button on the nickname row.
+#[test]
+fn the_following_pane_has_an_unfollow_button() {
+    let f = fixture();
+    let mid = 9_000_000_031;
+    let key = crate::cache::user_key(mid, 1);
+    crate::cache::store(
+        &key,
+        &crate::cache::CachedPage::new(Loaded::Cards(Vec::new()), 1, "", 0),
+    );
+    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_backend(backend);
+    render_following(
+        &ctx,
+        &[FollowUser {
+            mid,
+            name: "甲".to_string(),
+            sign: String::new(),
+        }],
+        1,
+    );
+    let screen = f.app.render().text();
+    crate::cache::remove(&key);
+    assert!(screen.contains("取关"), "{screen}");
+    assert!(screen.contains("@甲 的投稿"), "{screen}");
 }
 
 /// The followed-users list is the built-in select: clicking a row picks that
@@ -437,6 +520,7 @@ fn clicking_a_followed_user_selects_them() {
                 sign: String::new(),
             },
         ],
+        2,
     );
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "乙").expect("the second user");
@@ -477,6 +561,7 @@ fn a_style_switch_reframes_a_split_page() {
             name: "甲".to_string(),
             sign: String::new(),
         }],
+        1,
     );
 
     let capture = f.app.render();

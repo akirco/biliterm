@@ -29,38 +29,22 @@ pub(crate) struct VideoExtras {
 
 /// The first page of a video's comments.
 ///
-/// "Latest" uses the legacy endpoint, which is the only one that sorts by
-/// time; it is deprecated and may fail, so that request falls back to the hot
-/// list instead of reporting the failure.
+/// The WBI endpoint's `mode` is 3 for the hot list (the 默认 tab) and 2 for
+/// newest first (the 最新 tab).
 pub(crate) async fn fetch_comments(
     client: &BiliClient,
     aid: i64,
     latest: bool,
 ) -> Result<Vec<VideoComment>, String> {
-    let latest_replies = if latest {
-        client
-            .comment()
-            .list(1, aid, Some(0), Some(1), Some(20))
-            .await
-            .ok()
-            .and_then(|response| response.data)
-            .map(|data| data.replies.unwrap_or_default())
-            .unwrap_or_default()
-    } else {
-        Vec::new()
-    };
-    let replies = if latest_replies.is_empty() {
-        let response = client
-            .comment()
-            .list_wbi(1, aid, Some(2), None)
-            .await
-            .map_err(|error| ApiError::from(error).to_string())?;
-        expect_data(response, "评论列表")?
-            .replies
-            .unwrap_or_default()
-    } else {
-        latest_replies
-    };
+    let mode = if latest { 2 } else { 3 };
+    let response = client
+        .comment()
+        .list_wbi(1, aid, Some(mode), None)
+        .await
+        .map_err(|error| ApiError::from(error).to_string())?;
+    let replies = expect_data(response, "评论列表")?
+        .replies
+        .unwrap_or_default();
     let authors = authors_of(&replies);
     Ok(replies
         .iter()

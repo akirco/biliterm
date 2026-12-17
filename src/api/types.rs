@@ -187,7 +187,7 @@ pub struct Profile {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Loaded {
     Cards(Vec<Card>),
-    Following(Vec<FollowUser>),
+    Following(Vec<FollowUser>, i64),
     Favorites(Vec<Folder>),
     Profile(Profile),
     Video(Box<VideoDetail>),

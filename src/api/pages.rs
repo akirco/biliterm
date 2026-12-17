@@ -65,6 +65,7 @@ pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loade
         .followings(uid, Some(i64::from(page_no)), Some(50))
         .await?;
     let data = expect_data(response, "关注")?;
+    let total = data.total;
     let users = data
         .list
         .into_iter()
@@ -74,7 +75,7 @@ pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loade
             sign: clip(&user.sign, 30),
         })
         .collect();
-    Ok(Loaded::Following(users))
+    Ok(Loaded::Following(users, total))
 }
 
 pub(super) async fn favorites(client: &BiliClient) -> Result<Loaded, ApiError> {

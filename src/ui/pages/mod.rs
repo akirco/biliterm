@@ -80,6 +80,14 @@ pub(crate) fn fill_side_cards(
     if let Some(subtitle) = subtitle {
         target.add(&Text::new(&pane.tui, subtitle.to_string()).fg(theme.muted));
     }
+    fill_side_results(pane, empty, result);
+}
+
+/// Draw the cards (or the empty/error line) after a side pane's header has
+/// already been placed.
+pub(crate) fn fill_side_results(pane: &Pane, empty: &str, result: Result<Vec<Card>, String>) {
+    let theme = pane.tui.theme();
+    let target = &pane.target;
     match result {
         Ok(cards) => {
             if cards.is_empty() {
@@ -208,7 +216,7 @@ fn render_list(ctx: &App, page: Page, loaded: Loaded) {
         (Page::Messages, Loaded::Messages(threads)) => render_messages(ctx, &threads),
         (Page::Messages, Loaded::Notices(items)) => render_notices(ctx, &items),
         (Page::Favorites, Loaded::Favorites(folders)) => render_favorites(ctx, &folders),
-        (Page::Following, Loaded::Following(users)) => render_following(ctx, &users),
+        (Page::Following, Loaded::Following(users, total)) => render_following(ctx, &users, total),
         (Page::Mine, Loaded::Profile(profile)) => render_profile(ctx, &profile),
         (Page::Search, Loaded::Cards(cards)) => render_search(ctx, &cards, None),
         (Page::History, Loaded::Cards(cards)) => render_history(ctx, &cards, None),
