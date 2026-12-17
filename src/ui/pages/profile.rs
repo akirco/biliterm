@@ -64,6 +64,10 @@ pub(crate) fn render_user(ctx: &App, profile: &Profile) {
         top.add(&follow);
     }
     ctx.ui.layout.content.add(&top);
+    // Without frames the buttons would sit right on the profile panel below.
+    if theme.filled() {
+        ctx.ui.layout.content.add(&View::new(app).height(1));
+    }
 
     profile_body(ctx, profile, theme, " 用户主页 ");
 }
