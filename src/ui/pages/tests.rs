@@ -314,7 +314,10 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     render_messages(&ctx, &[]);
     let screen = f.app.render().text();
     assert!(screen.contains("丙"), "{screen}");
-    assert!(screen.contains("@丙"), "the thread pane should open: {screen}");
+    assert!(
+        screen.contains("@丙"),
+        "the thread pane should open: {screen}"
+    );
     assert!(!screen.contains("暂无消息会话"), "{screen}");
 }
 
@@ -672,7 +675,13 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     }
     render(&f.ctx, Loaded::Cards(vec![card("BV1", "一")]));
     f.app.render();
-    let input = f.ctx.ui.search_input.borrow().clone().expect("search field");
+    let input = f
+        .ctx
+        .ui
+        .search_input
+        .borrow()
+        .clone()
+        .expect("search field");
     input.focus();
     f.app.press("escape");
     assert!(!input.is_focused(), "the first Escape blurs the field");

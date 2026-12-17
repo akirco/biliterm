@@ -60,7 +60,11 @@ pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
 
     let selected_index = wanted
         .as_ref()
-        .and_then(|thread| threads.iter().position(|item| item.talker_id == thread.talker))
+        .and_then(|thread| {
+            threads
+                .iter()
+                .position(|item| item.talker_id == thread.talker)
+        })
         .unwrap_or(0);
 
     let (left, right) = crate::ui::layouts::split_page(ctx, " 消息 ", " 消息页面 ");
@@ -125,10 +129,7 @@ pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
         .map(|item| {
             let mut name = format!("@{} {}", item.who, item.action);
             if item.time > 0 {
-                name.push_str(&format!(
-                    "  {}",
-                    crate::format::format_datetime(item.time)
-                ));
+                name.push_str(&format!("  {}", crate::format::format_datetime(item.time)));
             }
             let mut description = item.detail.clone();
             if !item.title.is_empty() {
@@ -151,10 +152,7 @@ pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
         .show_scroll_indicator(true)
         .item_spacing(1)
         .colors(theme.foreground, Color::TRANSPARENT)
-        .selected_colors(
-            theme.highlight_fg,
-            crate::ui::style::hover_colors(theme).0,
-        )
+        .selected_colors(theme.highlight_fg, crate::ui::style::hover_colors(theme).0)
         .description_colors(theme.muted, theme.foreground)
         .grow(1.0);
     card.add(&list);

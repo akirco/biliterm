@@ -34,7 +34,9 @@ pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
     } = frame(app, theme, LOGIN_WIDTH, 200);
     // The panel is a fixed share of the screen and the code sits centered in
     // it; the body fills the panel so the fill covers the whole box.
-    panel.width(Length::percent(60.0)).height(Length::percent(95.0));
+    panel
+        .width(Length::percent(60.0))
+        .height(Length::percent(95.0));
     let inner = inner
         .width(Length::percent(100.0))
         .height(Length::percent(100.0))

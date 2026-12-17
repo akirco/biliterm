@@ -26,7 +26,10 @@ pub(crate) enum Action {
     /// Leave a user homepage and go back to the page it was opened from.
     CloseUser,
     /// Open the 消息 page on a conversation with this user.
-    OpenMessage { uid: i64, name: String },
+    OpenMessage {
+        uid: i64,
+        name: String,
+    },
     /// Load the current screen again.
     LoadPage,
     /// Fetch the current screen again, ignoring the cache.

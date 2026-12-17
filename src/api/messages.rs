@@ -166,7 +166,7 @@ pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>
             time: item.at_time,
         });
     }
-    items.sort_by(|a, b| b.time.cmp(&a.time));
+    items.sort_by_key(|item| std::cmp::Reverse(item.time));
     Ok(items)
 }
 
