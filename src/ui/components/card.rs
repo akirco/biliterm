@@ -141,12 +141,15 @@ impl VideoCard {
     }
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
-        let hot = selected || hovered;
         if !theme.filled() {
+            let hot = selected || hovered;
             self.view
                 .border_color(if hot { theme.focus } else { theme.border });
         } else {
-            self.view.border_sides(Sides::NONE).bg(if hot {
+            // Only the selected card takes the highlight fill. Painting the
+            // whole hovered card would hide the author row's hover band in the
+            // same colour, so a hovered card keeps its surface.
+            self.view.border_sides(Sides::NONE).bg(if selected {
                 theme.highlight_bg
             } else {
                 theme.surface
@@ -186,6 +189,9 @@ mod tests {
         };
         let view = VideoCard::new(&app, &client, theme, &card, 100.0, 20, &slot);
         app.root().add(&view.view);
+        // Hovering the card repaints it through the grid's state handler; the
+        // author row still has to stand out from that background.
+        view.set_state(false, true, theme);
         app.render();
 
         // The only hover slot the card registers is the author row.
