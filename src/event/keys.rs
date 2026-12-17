@@ -180,9 +180,10 @@ fn queue_playlist(cx: &mut Cx<'_>, keys: &Keys) {
         .map(|card| (card.title.clone(), crate::external::page_url(&card.bvid)))
         .collect();
     let count = entries.len();
+    let background = keys.ctx.ui.prefs.mpv_background.get();
     let toast = keys.ctx.ui.toast.clone();
     let _ = cx.app().spawn(
-        crate::external::play_list(entries),
+        crate::external::play_list(entries, background),
         move |cx, result| match result {
             Ok(()) => notify_toast(
                 cx.app(),
@@ -218,8 +219,9 @@ fn space(cx: &mut Cx<'_>, keys: &Keys) {
     // it on another card replaces the stream.
     let url = crate::external::page_url(&card.bvid);
     let title = card.title;
+    let background = keys.ctx.ui.prefs.mpv_background.get();
     let toast = keys.ctx.ui.toast.clone();
-    let future = async move { crate::external::play(&url, &title).await };
+    let future = async move { crate::external::play(&url, &title, background).await };
     let _ = cx.app().spawn(future, move |cx, result| match result {
         Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),
         Err(error) => notify_toast(cx.app(), &toast, &format!("外部播放失败：{error}")),

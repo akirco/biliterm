@@ -217,6 +217,8 @@ fn render_settings(ctx: &App) {
     panel.add(&nav_row(ctx, theme));
     panel.add(&Text::new(app, "缓存时长").bold().fg(theme.accent));
     panel.add(&ttl_row(ctx, theme));
+    panel.add(&Text::new(app, "mpv 后台").bold().fg(theme.accent));
+    panel.add(&mpv_row(ctx, theme));
     panel.add(&Text::new(app, "边框样式").bold().fg(theme.accent));
     panel.add(&border_row(ctx, theme));
     panel.add(&Text::new(app, "主题").bold().fg(theme.accent));
@@ -303,6 +305,39 @@ fn ttl_row(ctx: &App, theme: Theme) -> View {
         // The cache reads this, so the new lifetime applies right away and
         // not only after a restart.
         crate::cache::set_ttl(u64::from(next) * 60);
+        let palettes = crate::theme::palettes();
+        crate::ui::layouts::restyle(
+            &base,
+            palettes[base.ui.prefs.theme_index.get()],
+            base.ui.prefs.style_mode.get(),
+        );
+        base.save_settings();
+    });
+    row
+}
+
+/// The external player row: start mpv once in the background and drive it
+/// over IPC, or start a one-shot mpv for each play. Clicking flips the choice,
+/// applies it to this session, and saves it.
+fn mpv_row(ctx: &App, theme: Theme) -> View {
+    let app = &ctx.tui;
+    let label = if ctx.ui.prefs.mpv_background.get() {
+        "开启（后台常驻）"
+    } else {
+        "关闭（单次启动）"
+    };
+    let row = View::new(app).row().padding_x(1);
+    row.add(&Text::new(app, label).fg(theme.foreground));
+    let (hover, _) = crate::ui::style::hover_colors(theme);
+    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
+
+    let base = ctx.clone();
+    row.on_click(move |_cx, _event| {
+        let next = !base.ui.prefs.mpv_background.get();
+        base.ui.prefs.mpv_background.set(next);
+        if next {
+            crate::external::start();
+        }
         let palettes = crate::theme::palettes();
         crate::ui::layouts::restyle(
             &base,

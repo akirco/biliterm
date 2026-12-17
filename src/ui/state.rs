@@ -216,6 +216,8 @@ pub(crate) struct Prefs {
     pub nav_saved: Rc<Cell<NavPosition>>,
     /// How long a cached page stays fresh, in minutes.
     pub ttl_minutes: Rc<Cell<u32>>,
+    /// Start mpv in the background (IPC) instead of one-shot commands.
+    pub mpv_background: Rc<Cell<bool>>,
 }
 
 #[derive(Clone)]

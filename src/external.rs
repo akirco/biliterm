@@ -6,7 +6,7 @@
 //! replaces its stream instead of a new mpv starting for every video.
 
 use crate::paths;
-use std::path::PathBuf;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
@@ -61,20 +61,66 @@ pub(crate) fn page_url(bvid: &str) -> String {
     format!("https://www.bilibili.com/video/{bvid}")
 }
 
-/// Hands `url` to the background player, replacing what it was playing.
-pub(crate) async fn play(url: &str, title: &str) -> Result<(), String> {
-    send(commands(url, title), 2).await
+/// Hands `url` to mpv. With `background` the idle player is told over IPC,
+/// replacing what it was playing; without it a one-shot mpv starts and exits
+/// when the video ends.
+pub(crate) async fn play(url: &str, title: &str, background: bool) -> Result<(), String> {
+    if background {
+        send(commands(url, title), 2).await
+    } else {
+        spawn(single_args(url, title))
+    }
 }
 
-/// Replaces the player's playlist with `entries` (title, URL) and starts the
-/// first one. mpv loads an m3u, so the titles ride along as `#EXTINF` lines.
-pub(crate) async fn play_list(entries: Vec<(String, String)>) -> Result<(), String> {
+/// Plays `entries` (title, URL) as a playlist. mpv loads an m3u, so the
+/// titles ride along as `#EXTINF` lines. With `background` the idle player's
+/// playlist is replaced over IPC; without it a one-shot mpv runs the playlist
+/// and exits when it is done.
+pub(crate) async fn play_list(
+    entries: Vec<(String, String)>,
+    background: bool,
+) -> Result<(), String> {
     prepare_dir();
     let playlist = playlist();
     tokio::fs::write(&playlist, playlist_text(&entries))
         .await
         .map_err(|error| error.to_string())?;
-    send(list_commands(&playlist.display().to_string()), 1).await
+    if background {
+        send(list_commands(&playlist.display().to_string()), 1).await
+    } else {
+        spawn(playlist_args(&playlist))
+    }
+}
+
+/// The command line of a one-shot mpv playing one video.
+fn single_args(url: &str, title: &str) -> Vec<String> {
+    vec![
+        "--no-terminal".to_string(),
+        "--referrer=https://www.bilibili.com".to_string(),
+        format!("--title={title}"),
+        url.to_string(),
+    ]
+}
+
+/// The command line of a one-shot mpv playing an m3u playlist.
+fn playlist_args(path: &Path) -> Vec<String> {
+    vec![
+        "--no-terminal".to_string(),
+        "--referrer=https://www.bilibili.com".to_string(),
+        format!("--playlist={}", path.display()),
+    ]
+}
+
+/// Start mpv detached for a one-shot play; it exits by itself when done.
+fn spawn(args: Vec<String>) -> Result<(), String> {
+    Command::new("mpv")
+        .args(args)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .spawn()
+        .map(|_| ())
+        .map_err(|error| error.to_string())
 }
 
 async fn send(payload: String, replies: usize) -> Result<(), String> {
@@ -192,6 +238,22 @@ mod tests {
                 "/run/user/1000/biliterm/playlist.m3u",
                 "replace"
             ])
+        );
+    }
+
+    #[test]
+    fn one_shot_commands_pass_the_url_or_playlist_to_mpv() {
+        let args = single_args("https://www.bilibili.com/video/BV1", "标题");
+        assert_eq!(
+            args.last().map(String::as_str),
+            Some("https://www.bilibili.com/video/BV1")
+        );
+        assert!(args.iter().any(|arg| arg == "--title=标题"));
+
+        let args = playlist_args(Path::new("/run/user/1000/biliterm/playlist.m3u"));
+        assert!(
+            args.iter()
+                .any(|arg| arg == "--playlist=/run/user/1000/biliterm/playlist.m3u")
         );
     }
 

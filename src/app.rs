@@ -347,6 +347,7 @@ impl App {
             theme,
             border: crate::ui::style::border_kind(crate::ui::style::border_style()),
             cache_ttl_minutes: self.ui.prefs.ttl_minutes.get(),
+            mpv_background: self.ui.prefs.mpv_background.get(),
         });
     }
 
@@ -455,13 +456,16 @@ pub fn run() -> opentui::Result<()> {
     let ttl_minutes = settings.cache_ttl_minutes.max(1);
     app.ui.prefs.ttl_minutes.set(ttl_minutes);
     cache::set_ttl(u64::from(ttl_minutes) * 60);
+    app.ui.prefs.mpv_background.set(settings.mpv_background);
     app.install_actions();
     event::install(&app, &ui.layout.nav);
     login_dialog::install(&app.tui, &app.login, &app.ui);
 
-    // The external player waits in the background, so the first click only
-    // has to send it a stream.
-    crate::external::start();
+    // When configured for it, the external player waits in the background so
+    // the first click only has to send it a stream.
+    if app.ui.prefs.mpv_background.get() {
+        crate::external::start();
+    }
 
     load::load(&app);
     ui.layout.nav.focus();

@@ -452,6 +452,7 @@ fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
     let toast = ctx.ui.toast.clone();
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
+    let background = ctx.ui.prefs.mpv_background.get();
     // A circled play, so the mpv button reads as a player and not as another
     // play/pause toggle next to the in-app triangle.
     let (external, _) = action_button(app, theme, "\u{f144}", true, &ctx.ui.hover);
@@ -469,9 +470,9 @@ fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
             let future = async move {
                 let (url, _size) =
                     fetch_play_stream(&client, &bvid, cid, quality.get().qn()).await?;
-                // One background mpv for the whole session: this replaces the
-                // stream it plays instead of starting another player.
-                crate::external::play(&url, &title).await
+                // Background mode replaces the stream the idle player has;
+                // one-shot mode starts an mpv that exits when the video ends.
+                crate::external::play(&url, &title, background).await
             };
             let toast = toast.clone();
             let _ = cx.app().spawn(future, move |cx, result| match result {

@@ -61,6 +61,10 @@ pub const TTL_CHOICES: [u32; 5] = [5, 15, 30, 60, 120];
 /// What a first run starts with: an hour.
 pub const DEFAULT_TTL_MINUTES: u32 = 60;
 
+/// Whether mpv starts once in the background and is driven over IPC. Off
+/// means every play starts a one-shot mpv that exits when the video ends.
+pub const DEFAULT_MPV_BACKGROUND: bool = true;
+
 /// The choice after `minutes` around [`TTL_CHOICES`]. A value that is not one
 /// of the choices (a hand-edited file) starts the cycle at the first.
 pub fn next_ttl(minutes: u32) -> u32 {
@@ -84,11 +88,18 @@ pub struct Settings {
     /// How long a cached page stays fresh, in minutes.
     #[serde(default = "default_ttl")]
     pub cache_ttl_minutes: u32,
+    /// Start mpv once in the background (IPC) instead of one-shot commands.
+    #[serde(default = "default_mpv_background")]
+    pub mpv_background: bool,
 }
 
 /// The field's serde default, kept next to [`DEFAULT_TTL_MINUTES`].
 fn default_ttl() -> u32 {
     DEFAULT_TTL_MINUTES
+}
+
+fn default_mpv_background() -> bool {
+    DEFAULT_MPV_BACKGROUND
 }
 
 impl Default for Settings {
@@ -99,6 +110,7 @@ impl Default for Settings {
             theme: String::new(),
             border: BorderKind::default(),
             cache_ttl_minutes: DEFAULT_TTL_MINUTES,
+            mpv_background: DEFAULT_MPV_BACKGROUND,
         }
     }
 }
@@ -142,6 +154,7 @@ mod tests {
         assert_eq!(settings.theme, "");
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60);
+        assert!(settings.mpv_background);
     }
 
     #[test]
@@ -153,6 +166,7 @@ mod tests {
         assert_eq!(settings.theme, "");
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60, "the old file has no TTL");
+        assert!(settings.mpv_background, "the old file has no mpv setting");
     }
 
     #[test]
@@ -163,6 +177,7 @@ mod tests {
             theme: "Dracula".to_string(),
             border: BorderKind::Rounded,
             cache_ttl_minutes: 120,
+            mpv_background: false,
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         let back: Settings = serde_json::from_str(&json).expect("deserialize");
@@ -171,6 +186,7 @@ mod tests {
         assert_eq!(back.theme, "Dracula");
         assert_eq!(back.border, BorderKind::Rounded);
         assert_eq!(back.cache_ttl_minutes, 120);
+        assert!(!back.mpv_background);
     }
 
     /// The cache lifetime row walks its choices and wraps; an unknown value

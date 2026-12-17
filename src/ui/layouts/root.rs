@@ -74,6 +74,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
             nav_position: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
             nav_saved: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
             ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
+            mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
         },
         hover: Rc::new(RefCell::new(Vec::new())),
         hot: Rc::new(RefCell::new(crate::ui::state::HotList::default())),
