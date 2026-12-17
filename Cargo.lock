@@ -56,7 +56,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 [[package]]
 name = "bili"
 version = "0.1.0"
-source = "git+https://github.com/akirco/bili.git?rev=53d65897b82d88380dfa4ecf010c12d3ebecaff4#53d65897b82d88380dfa4ecf010c12d3ebecaff4"
+source = "git+https://github.com/akirco/bili.git?rev=ffee2fef30105ec1cf6e9a96f8f04e71bb5bf813#ffee2fef30105ec1cf6e9a96f8f04e71bb5bf813"
 dependencies = [
  "base64 0.22.1",
  "hmac",

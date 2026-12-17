@@ -1,20 +1,66 @@
 use crate::App;
-use crate::api::{MessageLine, MessageThread, Thread};
-use crate::ui::components::add_notice;
+use crate::api::{MessageLine, MessageThread, NoticeItem, Thread};
+use crate::app::page::{Page, Screen};
+use crate::ui::components::{Tab, add_notice};
 use crate::ui::pane::{self, Pane};
 use crate::ui::state::Action;
 use opentui::prelude::*;
 
+/// The 消息 page's four tabs, like the 历史 page's tab bar.
+fn message_tabs(ctx: &App) {
+    let theme = ctx.tui.theme();
+    let current = ctx.page.borrow().message_tab;
+    let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
+    for (index, (name, cells)) in [
+        ("私信", 4usize),
+        ("回复与@", 7),
+        ("收到喜欢", 8),
+        ("新增粉丝", 8),
+    ]
+    .into_iter()
+    .enumerate()
+    {
+        let tab = Tab::new(&ctx.tui, theme, name, index == current, cells);
+        tab.hover(theme);
+        let page_state = ctx.page.clone();
+        let actions = ctx.ui.actions.clone();
+        tab.view.on_click(move |_cx, _event| {
+            page_state.borrow_mut().message_tab = index;
+            let _ = actions.send(Action::LoadPage);
+        });
+        tab_bar.add(&tab.view);
+    }
+    ctx.ui.layout.content.add(&tab_bar);
+}
+
 pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
     let theme = ctx.tui.theme();
+    message_tabs(ctx);
+    let wanted = ctx.page.borrow().message.clone();
+    // A conversation opened from a user's homepage may not have a session yet:
+    // put the user in the list so the shared thread pane can open it.
+    let mut threads = threads.to_vec();
+    if let Some(thread) = &wanted
+        && !threads.iter().any(|item| item.talker_id == thread.talker)
+    {
+        threads.insert(
+            0,
+            MessageThread {
+                talker_id: thread.talker,
+                name: thread.name.clone(),
+                last: String::new(),
+                unread: 0,
+            },
+        );
+    }
     if threads.is_empty() {
         add_notice(&ctx.tui, &ctx.ui.layout.content, theme, "暂无消息会话");
         return;
     }
 
-    let wanted = ctx.page.borrow().message.as_ref().map(|it| it.talker);
     let selected_index = wanted
-        .and_then(|id| threads.iter().position(|thread| thread.talker_id == id))
+        .as_ref()
+        .and_then(|thread| threads.iter().position(|item| item.talker_id == thread.talker))
         .unwrap_or(0);
 
     let (left, right) = crate::ui::layouts::split_page(ctx, " 消息 ", " 消息页面 ");
@@ -41,19 +87,78 @@ pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
     let first = Thread::of(&selected);
     ctx.page.borrow_mut().message = Some(first.clone());
 
-    // The change handler only records the thread and asks for the page again:
-    // the page already draws the conversation in `page_state.message`.
+    // The change handler records the thread and debounces the reload, so a
+    // fast wheel scroll only opens the conversation it stops on.
     let page_state = ctx.page.clone();
     let actions = ctx.ui.actions.clone();
-    let threads_for_list = threads.to_vec();
-    list.on_change(move |_cx, index, _| {
+    let timer_slot = ctx.ui.lists.list_timer.clone();
+    let weak = ctx.weak();
+    let threads_for_list = threads;
+    list.on_change(move |cx, index, _| {
         if let Some(thread) = threads_for_list.get(index) {
             page_state.borrow_mut().message = Some(Thread::of(thread));
-            let _ = actions.send(Action::LoadPage);
+            super::debounce_reload(
+                cx,
+                &timer_slot,
+                Screen::List(Page::Messages),
+                &weak,
+                &actions,
+            );
         }
     });
 
     load_messages_into(ctx, &right, first, false);
+}
+
+/// Draw one of the notification tabs (回复与@ / 收到喜欢 / 新增粉丝) as a
+/// selectable list inside a card: a framed panel in border mode, a filled
+/// surface block in borderless mode.
+pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
+    let theme = ctx.tui.theme();
+    message_tabs(ctx);
+    if items.is_empty() {
+        add_notice(&ctx.tui, &ctx.ui.layout.content, theme, "暂无消息");
+        return;
+    }
+    let options: Vec<(String, String)> = items
+        .iter()
+        .map(|item| {
+            let mut name = format!("@{} {}", item.who, item.action);
+            if item.time > 0 {
+                name.push_str(&format!(
+                    "  {}",
+                    crate::format::format_datetime(item.time)
+                ));
+            }
+            let mut description = item.detail.clone();
+            if !item.title.is_empty() {
+                if !description.is_empty() {
+                    description.push_str("  ");
+                }
+                description.push_str(&format!("（{}）", item.title));
+            }
+            (name, description)
+        })
+        .collect();
+    let card = crate::ui::style::panel(&ctx.tui, theme)
+        .grow(1.0)
+        .padding(1)
+        .column();
+    let list = Select::new(&ctx.tui)
+        .options(options)
+        .show_description(true)
+        .show_indicator(false)
+        .show_scroll_indicator(true)
+        .item_spacing(1)
+        .colors(theme.foreground, Color::TRANSPARENT)
+        .selected_colors(
+            theme.highlight_fg,
+            crate::ui::style::hover_colors(theme).0,
+        )
+        .description_colors(theme.muted, theme.foreground)
+        .grow(1.0);
+    card.add(&list);
+    ctx.ui.layout.content.add(&card);
 }
 
 fn load_messages_into(ctx: &App, right: &View, thread: Thread, force: bool) {

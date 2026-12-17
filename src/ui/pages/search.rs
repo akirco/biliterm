@@ -22,6 +22,7 @@ pub(crate) fn render_search(ctx: &App, cards: &[Card], notice: Option<&str>) {
     if !keyword.is_empty() {
         input.set_value(&keyword);
     }
+    *ctx.ui.search_input.borrow_mut() = Some(input.clone());
     bar.add(&input);
     ctx.ui.layout.content.add(&holder);
 

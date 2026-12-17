@@ -1,8 +1,8 @@
 use crate::App;
 use crate::api::{Card, FollowUser};
+use crate::app::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::pane::{self, Cards, Pane};
-use crate::ui::state::Action;
 use opentui::prelude::*;
 
 pub(crate) fn render_following(ctx: &App, users: &[FollowUser]) {
@@ -39,19 +39,28 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser]) {
     left.add(&list);
     *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
 
-    // The change handler only records the selection; the page redraws the
-    // right pane from it, so the handler does not own the view tree.
+    // The change handler records the selection and debounces the reload: a
+    // fast wheel scroll crosses many users, and only the one it stops on
+    // should fetch its uploads. The handler does not own the view tree.
     let page_state = ctx.page.clone();
     let actions = ctx.ui.actions.clone();
+    let timer_slot = ctx.ui.lists.list_timer.clone();
+    let weak = ctx.weak();
     let users_for_list = users.to_vec();
-    list.on_change(move |_cx, index, _option| {
+    list.on_change(move |cx, index, _option| {
         if let Some(user) = users_for_list.get(index) {
             {
                 let mut page = page_state.borrow_mut();
                 page.following_mid = Some(user.mid);
                 page.following_page = 1;
             }
-            let _ = actions.send(Action::LoadPage);
+            super::debounce_reload(
+                cx,
+                &timer_slot,
+                Screen::List(Page::Following),
+                &weak,
+                &actions,
+            );
         }
     });
 

@@ -10,13 +10,14 @@ pub(crate) mod search;
 use favorites::render_favorites;
 use following::render_following;
 use history::render_history;
-use messages::render_messages;
+use messages::{render_messages, render_notices};
 use profile::{render_profile, render_user};
 use search::render_search;
 pub(crate) use search::{move_hot, turn_hot_page};
 
 use crate::App;
 use crate::api::{Card, Loaded};
+use crate::app::WeakApp;
 use crate::app::detail::DetailLoad;
 use crate::app::page::{Page, Screen};
 use crate::ui::components::add_notice;
@@ -25,6 +26,40 @@ use crate::ui::pane::Pane;
 use crate::ui::render_video_detail;
 use crate::ui::state::{Action, Ui};
 use opentui::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+use std::time::Duration;
+
+/// How long a side list's selection has to stay still before the page
+/// reloads. Wheel scrolling moves the selection many times a second.
+const LIST_DEBOUNCE: Duration = Duration::from_millis(150);
+
+/// Queue one page reload after the side list's selection settles. `screen` is
+/// the page that owns the list: a timer that fires after the user left it is
+/// dropped instead of reloading whatever is on screen now.
+pub(crate) fn debounce_reload(
+    cx: &mut Cx<'_>,
+    slot: &Rc<RefCell<Option<TimerId>>>,
+    screen: Screen,
+    weak: &WeakApp,
+    actions: &AppProxy,
+) {
+    if let Some(timer) = slot.borrow_mut().take() {
+        cx.app().cancel_timer(timer);
+    }
+    let actions = actions.clone();
+    let weak = weak.clone();
+    let callback_slot = slot.clone();
+    let timer = cx.app().set_timeout(LIST_DEBOUNCE, move |_cx| {
+        callback_slot.borrow_mut().take();
+        if let Some(base) = weak.upgrade()
+            && base.page.borrow().screen == screen
+        {
+            let _ = actions.send(Action::LoadPage);
+        }
+    });
+    *slot.borrow_mut() = Some(timer);
+}
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
 /// then the cards. An empty list is a muted message, an error a red one. The
@@ -130,6 +165,7 @@ pub(crate) fn render(ctx: &App, loaded: Loaded) {
     // lets the old page's views be freed.
     ctx.ui.hover.borrow_mut().clear();
     ctx.ui.hot.borrow_mut().clear();
+    ctx.ui.search_input.borrow_mut().take();
     ctx.ui.lists.active_grid.borrow_mut().take();
     ctx.ui.lists.secondary.borrow_mut().take();
     ctx.ui.lists.split_panels.borrow_mut().take();
@@ -170,6 +206,7 @@ fn render_list(ctx: &App, page: Page, loaded: Loaded) {
     let notice = |text: &str| add_notice(&ctx.tui, &ctx.ui.layout.content, theme, text);
     match (page, loaded) {
         (Page::Messages, Loaded::Messages(threads)) => render_messages(ctx, &threads),
+        (Page::Messages, Loaded::Notices(items)) => render_notices(ctx, &items),
         (Page::Favorites, Loaded::Favorites(folders)) => render_favorites(ctx, &folders),
         (Page::Following, Loaded::Following(users)) => render_following(ctx, &users),
         (Page::Mine, Loaded::Profile(profile)) => render_profile(ctx, &profile),

@@ -64,6 +64,21 @@ pub struct MessageLine {
     pub text: String,
 }
 
+/// One row of the notification tabs (回复与@ / 收到喜欢 / 新增粉丝).
+#[derive(Clone, Debug, Serialize, Deserialize)]
+pub struct NoticeItem {
+    /// Who caused the notification; several names joined for a like.
+    pub who: String,
+    /// What they did: 回复了你 / 提到了你 / 赞了你的作品 / 关注了你.
+    pub action: String,
+    /// The reply text, the liked work, or the follower's signature.
+    pub detail: String,
+    /// The video or dynamic title the notification belongs to, if any.
+    pub title: String,
+    /// Unix seconds.
+    pub time: i64,
+}
+
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoComment {
     pub author: String,
@@ -177,6 +192,7 @@ pub enum Loaded {
     Profile(Profile),
     Video(Box<VideoDetail>),
     Messages(Vec<MessageThread>),
+    Notices(Vec<NoticeItem>),
     Notice(String),
 }
 

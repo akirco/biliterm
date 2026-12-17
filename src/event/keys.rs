@@ -72,6 +72,31 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
         return;
     }
     let screen = keys.ctx.page.borrow().screen;
+    // On the search page the first Escape leaves a focused field; once the
+    // field is not focused, Escape clears the results and shows the hot list.
+    if screen == Screen::List(Page::Search) {
+        let typing_search = keys
+            .ctx
+            .ui
+            .search_input
+            .borrow()
+            .as_ref()
+            .is_some_and(|input| input.is_focused());
+        if typing_search {
+            keys.ctx.ui.layout.nav.focus();
+            return;
+        }
+        if !keys.ctx.page.borrow().keyword.is_empty() {
+            {
+                let mut page = keys.ctx.page.borrow_mut();
+                page.keyword.clear();
+                page.page_no = 1;
+                page.hot_pick = None;
+            }
+            let _ = keys.ctx.ui.actions.send(Action::LoadPage);
+            return;
+        }
+    }
     match screen {
         Screen::Video => keys.ctx.close_video(),
         Screen::User => keys.ctx.close_user(),

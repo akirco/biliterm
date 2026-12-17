@@ -25,6 +25,8 @@ pub(crate) enum Action {
     OpenUser(i64),
     /// Leave a user homepage and go back to the page it was opened from.
     CloseUser,
+    /// Open the 消息 page on a conversation with this user.
+    OpenMessage { uid: i64, name: String },
     /// Load the current screen again.
     LoadPage,
     /// Fetch the current screen again, ignoring the cache.
@@ -114,6 +116,9 @@ pub(crate) struct List {
     /// refetch the pane and drop its selection.
     pub split_panels: Rc<RefCell<Option<(View, View)>>>,
     pub profile_panel: Rc<RefCell<Option<View>>>,
+    /// The side lists' shared debounce timer (关注 / 收藏夹 / 消息): wheel
+    /// scrolling moves the selection faster than the right pane should reload.
+    pub list_timer: Rc<RefCell<Option<TimerId>>>,
 }
 
 /// The detail page's live widgets, kept across re-renders so a theme change
@@ -225,6 +230,9 @@ pub(crate) struct Ui {
     /// The search page's trending list, kept here so Up/Down can move its
     /// highlight from the key handler.
     pub hot: Rc<RefCell<HotList>>,
+    /// The search field of the current render, so Escape can tell whether it
+    /// still has the focus.
+    pub search_input: Rc<RefCell<Option<Input>>>,
     /// The channel back to the controller.
     pub actions: AppProxy,
 }

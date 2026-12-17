@@ -56,6 +56,7 @@ impl Backend for BiliBackend {
     fn user_videos(&self, mid: i64, page: u32) -> Answer<Vec<Card>> {
         let client = self.client.clone();
         Box::pin(async move {
+            super::ensure_device(&client).await;
             super::cards::fetch_user_videos(&client, mid, page)
                 .await
                 .map_err(String::from)
@@ -64,12 +65,16 @@ impl Backend for BiliBackend {
 
     fn user(&self, mid: i64) -> Answer<Loaded> {
         let client = self.client.clone();
-        Box::pin(async move { super::pages::user(&client, mid).await.map_err(String::from) })
+        Box::pin(async move {
+            super::ensure_device(&client).await;
+            super::pages::user(&client, mid).await.map_err(String::from)
+        })
     }
 
     fn folder_items(&self, media_id: i64, page: u32) -> Answer<Vec<Card>> {
         let client = self.client.clone();
         Box::pin(async move {
+            super::ensure_device(&client).await;
             super::cards::fetch_folder_items(&client, media_id, page)
                 .await
                 .map_err(String::from)
@@ -79,6 +84,7 @@ impl Backend for BiliBackend {
     fn messages(&self, talker: i64) -> Answer<Vec<MessageLine>> {
         let client = self.client.clone();
         Box::pin(async move {
+            super::ensure_device(&client).await;
             super::messages::fetch_messages(&client, talker)
                 .await
                 .map_err(String::from)

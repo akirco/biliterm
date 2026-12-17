@@ -60,9 +60,14 @@ pub(crate) fn render_user(ctx: &App, profile: &Profile) {
         });
     }
     top.add(&back);
-    if let Some(follow) = user_follow_button(ctx, theme, profile) {
-        top.add(&follow);
+    let buttons = View::new(app).row().gap(1);
+    if let Some(message) = user_message_button(ctx, theme, profile) {
+        buttons.add(&message);
     }
+    if let Some(follow) = user_follow_button(ctx, theme, profile) {
+        buttons.add(&follow);
+    }
+    top.add(&buttons);
     ctx.ui.layout.content.add(&top);
     // Without frames the buttons would sit right on the profile panel below.
     if theme.filled() {
@@ -70,6 +75,25 @@ pub(crate) fn render_user(ctx: &App, profile: &Profile) {
     }
 
     profile_body(ctx, profile, theme, " 用户主页 ");
+}
+
+/// The top bar's private-message button: opens the compose dialog for this
+/// user. Sending to yourself is meaningless, so it is left out there.
+fn user_message_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View> {
+    if ctx.client.current_uid().ok() == Some(profile.uid) {
+        return None;
+    }
+    let (button, _) = text_button(&ctx.tui, theme, "私信", 10.0, 6.0, &ctx.ui.hover);
+    let actions = ctx.ui.actions.clone();
+    let mid = profile.uid;
+    let name = profile.name.clone();
+    button.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::OpenMessage {
+            uid: mid,
+            name: name.clone(),
+        });
+    });
+    Some(button)
 }
 
 /// The top bar's follow button: the same button the video page uses, wired to

@@ -105,6 +105,8 @@ pub struct PageState {
     /// The trending query under the pointer, for Enter on an empty field.
     pub hot_pick: Option<String>,
     pub history_tab: usize,
+    /// The 消息 page's tab: 0 私信, 1 回复与@, 2 收到喜欢, 3 新增粉丝.
+    pub message_tab: usize,
     /// The 我的 page's tab: 0 for the profile, 1 for the settings.
     pub mine_tab: usize,
     /// Bumped for every list load, so an old answer cannot overwrite a page
@@ -135,6 +137,7 @@ impl Default for PageState {
             keyword: String::new(),
             hot_pick: None,
             history_tab: 0,
+            message_tab: 0,
             mine_tab: 0,
             generation: Generation::default(),
             last_loaded: None,

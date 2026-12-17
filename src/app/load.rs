@@ -27,11 +27,15 @@ pub(crate) fn refetch(ctx: &App) {
 fn load_inner(ctx: &App, force: bool) {
     let (screen, page_no, keyword, tab) = {
         let page_state = ctx.page.borrow();
+        let tab = match page_state.screen {
+            Screen::List(Page::Messages) => page_state.message_tab,
+            _ => page_state.history_tab,
+        };
         (
             page_state.screen,
             page_state.page_no,
             page_state.keyword.clone(),
-            page_state.history_tab,
+            tab,
         )
     };
     let generation = ctx.page.borrow_mut().generation.next();

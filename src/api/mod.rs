@@ -10,8 +10,8 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 pub(crate) mod types;
 pub(crate) use types::{
-    Card, Folder, FollowUser, Loaded, MessageLine, MessageThread, Profile, Thread, VideoComment,
-    VideoDetail, VideoPart,
+    Card, Folder, FollowUser, Loaded, MessageLine, MessageThread, NoticeItem, Profile, Thread,
+    VideoComment, VideoDetail, VideoPart,
 };
 
 mod backend;
@@ -61,6 +61,20 @@ pub(super) fn expect_data<T>(
 /// process, so later page loads do not spend a request on it.
 static BOOTSTRAPPED: AtomicBool = AtomicBool::new(false);
 
+/// Make sure the device cookies, including `buvid3`, exist before a request.
+///
+/// A failed bootstrap must not mark the process as ready: without `buvid3`
+/// every later request keeps getting HTTP 412, and the old code swallowed the
+/// error and never tried again.
+pub(crate) async fn ensure_device(client: &BiliClient) {
+    if BOOTSTRAPPED.load(Ordering::Relaxed) {
+        return;
+    }
+    if client.bootstrap_buvid().await.is_ok() {
+        BOOTSTRAPPED.store(true, Ordering::Relaxed);
+    }
+}
+
 /// Ask the page's own module for its answer. The login gate and the mapping
 /// live with the page, so this stays a table.
 pub(crate) async fn fetch_page(
@@ -70,10 +84,7 @@ pub(crate) async fn fetch_page(
     keyword: &str,
     tab: usize,
 ) -> Result<Loaded, ApiError> {
-    if !BOOTSTRAPPED.load(Ordering::Relaxed) {
-        let _ = client.bootstrap_buvid().await;
-        BOOTSTRAPPED.store(true, Ordering::Relaxed);
-    }
+    ensure_device(client).await;
     match page {
         Page::Recommend => pages::recommend(client).await,
         Page::Popular => pages::popular(client, page_no).await,
@@ -82,6 +93,6 @@ pub(crate) async fn fetch_page(
         Page::Following => pages::following(client, page_no).await,
         Page::Favorites => pages::favorites(client).await,
         Page::Mine => pages::mine(client).await,
-        Page::Messages => pages::messages(client).await,
+        Page::Messages => pages::messages(client, tab).await,
     }
 }

@@ -235,6 +235,53 @@ fn an_empty_following_list_says_so() {
     assert!(screen.contains("还没有关注任何用户"), "{screen}");
 }
 
+/// A fast wheel scroll across the 关注 list moves the selection many times;
+/// the right pane only reloads once the selection settles.
+#[test]
+fn scrolling_the_following_list_debounces_the_reload() {
+    let f = fixture();
+    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_backend(backend);
+    let users = [
+        FollowUser {
+            mid: 9_000_000_011,
+            name: "甲".to_string(),
+            sign: String::new(),
+        },
+        FollowUser {
+            mid: 9_000_000_012,
+            name: "乙".to_string(),
+            sign: String::new(),
+        },
+    ];
+    for user in &users {
+        crate::cache::remove(&crate::cache::user_key(user.mid, 1));
+    }
+    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    render_following(&ctx, &users);
+    let list = ctx.ui.lists.secondary.borrow().clone().expect("list");
+    list.perform(opentui::prelude::SelectAction::MoveDown);
+    assert_eq!(
+        ctx.page.borrow().following_mid,
+        Some(9_000_000_012),
+        "the selection moves at once"
+    );
+    assert!(
+        ctx.ui.lists.list_timer.borrow().is_some(),
+        "the reload is queued behind the debounce"
+    );
+    f.app.advance(Duration::from_millis(100));
+    assert!(
+        ctx.ui.lists.list_timer.borrow().is_some(),
+        "still inside the debounce window"
+    );
+    f.app.advance(Duration::from_millis(100));
+    assert!(
+        ctx.ui.lists.list_timer.borrow().is_none(),
+        "the timer fires once the selection settles"
+    );
+}
+
 #[test]
 fn an_empty_favorites_list_says_so() {
     let f = fixture();
@@ -249,6 +296,53 @@ fn an_empty_message_list_says_so() {
     render_messages(&f.ctx, &[]);
     let screen = f.app.render().text();
     assert!(screen.contains("暂无消息会话"), "{screen}");
+}
+
+/// The 私信 button opens the 消息 page on a user who has no session yet: the
+/// user is added to the list so the shared thread pane can open the chat.
+#[test]
+fn a_message_to_a_user_without_a_session_opens_the_thread() {
+    let f = fixture();
+    let mid = 9_000_000_008;
+    crate::cache::remove(&crate::cache::thread_key(mid));
+    f.ctx.page.borrow_mut().message = Some(crate::api::Thread {
+        talker: mid,
+        name: "丙".to_string(),
+    });
+    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_backend(backend);
+    render_messages(&ctx, &[]);
+    let screen = f.app.render().text();
+    assert!(screen.contains("丙"), "{screen}");
+    assert!(screen.contains("@丙"), "the thread pane should open: {screen}");
+    assert!(!screen.contains("暂无消息会话"), "{screen}");
+}
+
+/// The 消息 page has four tabs; the notification tabs draw one line per
+/// notice.
+#[test]
+fn the_message_page_shows_the_four_tabs_and_notices() {
+    let f = fixture();
+    {
+        let mut page = f.ctx.page.borrow_mut();
+        page.screen = Screen::List(Page::Messages);
+        page.message_tab = 1;
+    }
+    let items = [crate::api::NoticeItem {
+        who: "甲".to_string(),
+        action: "回复了你".to_string(),
+        detail: "你好".to_string(),
+        title: "视频标题".to_string(),
+        time: 0,
+    }];
+    render_notices(&f.ctx, &items);
+    let screen = f.app.render().text();
+    for tab in ["私信", "回复与@", "收到喜欢", "新增粉丝"] {
+        assert!(screen.contains(tab), "missing tab {tab}: {screen}");
+    }
+    assert!(screen.contains("回复了你"), "{screen}");
+    assert!(screen.contains("你好"), "{screen}");
+    assert!(screen.contains("视频标题"), "{screen}");
 }
 
 /// A session row is one line: the name, with the unread count when there is
@@ -563,6 +657,35 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
         .and_then(|grid| grid.selected_card())
         .expect("a selected card");
     assert_eq!(selected.bvid, "BV2", "right should move the grid selection");
+}
+
+/// With results on screen, the first Escape leaves a focused search field;
+/// the next one clears the query and returns to the trending list.
+#[test]
+fn escape_blurs_the_search_field_then_clears_the_results() {
+    let f = fixture();
+    crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
+    {
+        let mut page = f.ctx.page.borrow_mut();
+        page.screen = Screen::List(Page::Search);
+        page.keyword = "rust".to_string();
+    }
+    render(&f.ctx, Loaded::Cards(vec![card("BV1", "一")]));
+    f.app.render();
+    let input = f.ctx.ui.search_input.borrow().clone().expect("search field");
+    input.focus();
+    f.app.press("escape");
+    assert!(!input.is_focused(), "the first Escape blurs the field");
+    assert_eq!(
+        f.ctx.page.borrow().keyword,
+        "rust",
+        "the results stay after the blur"
+    );
+    f.app.press("escape");
+    assert!(
+        f.ctx.page.borrow().keyword.is_empty(),
+        "the second Escape clears the query"
+    );
 }
 
 /// The trending list starts with its first row highlighted, and Enter runs

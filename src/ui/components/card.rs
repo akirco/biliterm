@@ -86,9 +86,26 @@ impl VideoCard {
                 let _ = actions.send(Action::OpenUser(mid));
             });
         }
-        // A background under the pointer, like the action buttons have.
-        let (hover_bg, idle) = crate::ui::style::action_hover(theme);
-        crate::ui::style::hover(author_row.clone(), hover_bg, idle, hover);
+        // A background under the pointer, like the action buttons have. The
+        // colour is read on each hover event, not captured here: the card
+        // outlives a theme switch, and captured colours would stay those of
+        // the old palette. The accent band stands apart from the card's own
+        // highlight_bg fill and follows every theme; the text switches to a
+        // contrasting tone so it stays readable on the accent.
+        let author_hover = author.clone();
+        crate::ui::style::hover_live(author_row.clone(), hover, move |view, entered, theme| {
+            if entered {
+                view.bg(theme.accent);
+                author_hover.fg(if theme.filled() {
+                    theme.background
+                } else {
+                    theme.input_bg
+                });
+            } else {
+                view.bg(Color::TRANSPARENT);
+                author_hover.fg(theme.muted);
+            }
+        });
         view.add(&author_row);
 
         let stats = View::new(app)
@@ -141,15 +158,12 @@ impl VideoCard {
     }
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
+        let hot = selected || hovered;
         if !theme.filled() {
-            let hot = selected || hovered;
             self.view
                 .border_color(if hot { theme.focus } else { theme.border });
         } else {
-            // Only the selected card takes the highlight fill. Painting the
-            // whole hovered card would hide the author row's hover band in the
-            // same colour, so a hovered card keeps its surface.
-            self.view.border_sides(Sides::NONE).bg(if selected {
+            self.view.border_sides(Sides::NONE).bg(if hot {
                 theme.highlight_bg
             } else {
                 theme.surface
@@ -175,6 +189,7 @@ mod tests {
     fn the_author_name_lights_up_under_the_pointer() {
         let app = TestApp::new(60, 20);
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
+        app.app().set_theme(theme);
         let client = bili::BiliClient::builder().build().expect("client");
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
@@ -204,7 +219,10 @@ mod tests {
             .cell(u32::from(x), u32::from(y))
             .expect("cell")
             .bg;
-        assert_eq!(idle, theme.surface, "idle shows the card behind the name");
+        assert_eq!(
+            idle, theme.highlight_bg,
+            "a hovered card paints its highlight fill"
+        );
 
         app.hover(x, y);
         let hot = app
@@ -212,6 +230,7 @@ mod tests {
             .cell(u32::from(x), u32::from(y))
             .expect("cell")
             .bg;
-        assert_eq!(hot, theme.highlight_bg, "the name should light up");
+        assert_eq!(hot, theme.accent, "the name should get its own accent band");
+        assert_ne!(hot, idle, "the name must stand out from the hovered card");
     }
 }

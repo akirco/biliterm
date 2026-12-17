@@ -116,6 +116,7 @@ impl App {
             Action::LoadPage => load::load(&app),
             Action::RefreshPage => load::refetch(&app),
             Action::GoTo(index) => app.go_to(*index),
+            Action::OpenMessage { uid, name } => app.open_message(*uid, name.clone()),
         });
     }
 
@@ -142,6 +143,17 @@ impl App {
             page.page_no = 1;
         }
         load::load(self);
+    }
+
+    /// Open the 消息 page on a conversation with a user. The 消息 page adds the
+    /// user to its session list when there is no session yet.
+    pub(crate) fn open_message(&self, uid: i64, name: String) {
+        {
+            let mut page = self.page.borrow_mut();
+            page.message = Some(crate::api::Thread { talker: uid, name });
+            page.message_tab = 0;
+        }
+        self.go_to(Page::Messages.index());
     }
 
     pub(crate) fn open_video(&self, card: Card) {

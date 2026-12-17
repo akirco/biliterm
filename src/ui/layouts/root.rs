@@ -77,6 +77,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
         },
         hover: Rc::new(RefCell::new(Vec::new())),
         hot: Rc::new(RefCell::new(crate::ui::state::HotList::default())),
+        search_input: Rc::new(RefCell::new(None)),
         actions: app.proxy(),
     }
 }

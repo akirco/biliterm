@@ -1,27 +1,50 @@
 //! Message sessions and their text content.
 
 use crate::api::{ApiError, expect_data};
-use crate::api::{MessageLine, MessageThread};
+use crate::api::{MessageLine, MessageThread, NoticeItem};
 use crate::format::{clean, clip, strip_control};
-use bili::message::Session;
+use bili::message::{Message, Session};
 use bili::{BiliClient, Params};
 use std::collections::HashMap;
 
+/// The session list comes back as `null` rather than `[]` when the account
+/// has no sessions; `#[serde(default)]` alone only covers a missing field.
+#[derive(serde::Deserialize, Default)]
+struct RawSessionList {
+    #[serde(default)]
+    session_list: Option<Vec<Session>>,
+}
+
+/// A conversation with no messages yet also comes back as `null`.
+#[derive(serde::Deserialize, Default)]
+struct RawMessageList {
+    #[serde(default)]
+    messages: Option<Vec<Message>>,
+}
+
 pub(super) async fn fetch_sessions(client: &BiliClient) -> Result<Vec<MessageThread>, ApiError> {
-    let response = client.message().sessions(Some(30)).await?;
+    let params = Params::new()
+        .push_val("session_type", 1)
+        .push_val("group_1", 0)
+        .push_val("page_size", 30);
+    let response = client
+        .get::<RawSessionList>(
+            "https://api.vc.bilibili.com/session_svr/v1/session_svr/get_sessions",
+            params,
+        )
+        .await?;
     let data = expect_data(response, "消息会话")?;
+    let session_list = data.session_list.unwrap_or_default();
     // The session list only names the system accounts (创作助手, 社区中心). A
     // conversation with a person comes back with the id alone, so the
     // nicknames are looked up in one batch call instead of showing the ids.
-    let unnamed: Vec<i64> = data
-        .session_list
+    let unnamed: Vec<i64> = session_list
         .iter()
         .filter(|session| account_name(session).is_none())
         .map(|session| session.talker_id)
         .collect();
     let nicknames = nicknames(client, &unnamed).await;
-    Ok(data
-        .session_list
+    Ok(session_list
         .into_iter()
         .map(|session| {
             let name = account_name(&session)
@@ -97,15 +120,110 @@ pub(crate) async fn fetch_messages(
     client: &BiliClient,
     talker_id: i64,
 ) -> Result<Vec<MessageLine>, ApiError> {
-    let response = client.message().messages(talker_id, Some(50)).await?;
+    let params = Params::new()
+        .push_val("talker_id", talker_id)
+        .push_val("session_type", 1)
+        .push_val("size", 50);
+    let response = client
+        .get::<RawMessageList>(
+            "https://api.vc.bilibili.com/svr_sync/v1/svr_sync/fetch_session_msgs",
+            params,
+        )
+        .await?;
     let data = expect_data(response, "消息记录")?;
     let uid = client.current_uid()?;
     Ok(data
         .messages
+        .unwrap_or_default()
         .into_iter()
         .map(|message| MessageLine {
             outgoing: message.sender_uid == uid,
             text: strip_control(&message_text(&message.content, message.msg_type)),
+        })
+        .collect())
+}
+
+/// Replies and @-mentions, merged newest first.
+pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
+    let replies = expect_data(client.message().replies(Some(20)).await?, "回复与@")?;
+    let ats = expect_data(client.message().ats(Some(20)).await?, "回复与@")?;
+    let mut items = Vec::new();
+    for item in replies.items {
+        items.push(NoticeItem {
+            who: clip(&clean(&item.user.nickname), 16),
+            action: "回复了你".to_string(),
+            detail: clean(&item.item.source_content),
+            title: clean(&item.item.title),
+            time: item.reply_time,
+        });
+    }
+    for item in ats.items {
+        items.push(NoticeItem {
+            who: clip(&clean(&item.user.nickname), 16),
+            action: "提到了你".to_string(),
+            detail: clean(&item.item.source_content),
+            title: clean(&item.item.title),
+            time: item.at_time,
+        });
+    }
+    items.sort_by(|a, b| b.time.cmp(&a.time));
+    Ok(items)
+}
+
+/// Likes the current user received. The feed keeps the recent page under
+/// `total` (and a short `latest` copy); fall back to `latest` when it is empty.
+pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
+    let data = expect_data(client.message().likes(Some(20)).await?, "收到喜欢")?;
+    let items = if data.total.items.is_empty() {
+        data.latest.items
+    } else {
+        data.total.items
+    };
+    Ok(items
+        .into_iter()
+        .map(|item| {
+            let mut who = item
+                .users
+                .iter()
+                .take(3)
+                .map(|user| clean(&user.nickname))
+                .collect::<Vec<_>>()
+                .join("、");
+            if item.users.len() > 3 {
+                who.push_str(&format!(" 等 {} 人", item.users.len()));
+            }
+            let detail = if item.item.title.is_empty() {
+                clean(&item.item.desc)
+            } else {
+                clean(&item.item.title)
+            };
+            NoticeItem {
+                who: clip(&who, 24),
+                action: "赞了你的作品".to_string(),
+                detail,
+                title: clean(&item.item.detail_name),
+                time: item.like_time,
+            }
+        })
+        .collect())
+}
+
+/// Recent followers of the current account, newest first.
+pub(super) async fn fetch_fans(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
+    let uid = client.current_uid()?;
+    let data = expect_data(
+        client.user().followers(uid, Some(1), Some(50)).await?,
+        "新增粉丝",
+    )?;
+    Ok(data
+        .list
+        .into_iter()
+        .map(|user| NoticeItem {
+            who: clip(&clean(&user.uname), 16),
+            action: "关注了你".to_string(),
+            detail: clip(&clean(&user.sign), 40),
+            title: String::new(),
+            time: user.mtime,
         })
         .collect())
 }

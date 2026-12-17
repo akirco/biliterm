@@ -1,8 +1,8 @@
 use crate::App;
 use crate::api::{Card, Folder};
+use crate::app::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::pane::{self, Cards, Pane};
-use crate::ui::state::Action;
 use opentui::prelude::*;
 
 pub(crate) fn render_favorites(ctx: &App, folders: &[Folder]) {
@@ -40,19 +40,27 @@ pub(crate) fn render_favorites(ctx: &App, folders: &[Folder]) {
     left.add(&list);
     *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
 
-    // The change handler only records the selection; the page redraws the
-    // right pane from it, so the handler does not own the view tree.
+    // The change handler records the selection and debounces the reload, so a
+    // fast wheel scroll only fetches the folder it stops on.
     let page_state = ctx.page.clone();
     let actions = ctx.ui.actions.clone();
+    let timer_slot = ctx.ui.lists.list_timer.clone();
+    let weak = ctx.weak();
     let folders_for_list = folders.to_vec();
-    list.on_change(move |_cx, index, _option| {
+    list.on_change(move |cx, index, _option| {
         if let Some(folder) = folders_for_list.get(index) {
             {
                 let mut page = page_state.borrow_mut();
                 page.favorite_media_id = Some(folder.media_id);
                 page.favorite_page = 1;
             }
-            let _ = actions.send(Action::LoadPage);
+            super::debounce_reload(
+                cx,
+                &timer_slot,
+                Screen::List(Page::Favorites),
+                &weak,
+                &actions,
+            );
         }
     });
 

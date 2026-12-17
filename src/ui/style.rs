@@ -242,6 +242,32 @@ pub(crate) fn hover(
     })
 }
 
+/// Like hover(), but the paint callback runs with the app's current theme
+/// on every hover event. Use it for views that survive a theme switch (the
+/// cards inside a grid), where colours captured at build time would stay those
+/// of the old palette.
+pub(crate) fn hover_live(
+    view: View,
+    slot: &Rc<RefCell<Vec<View>>>,
+    paint: impl Fn(&View, bool, Theme) + 'static,
+) -> View {
+    let index = {
+        let mut views = slot.borrow_mut();
+        views.push(view.clone());
+        views.len() - 1
+    };
+    let weak = Rc::downgrade(slot);
+    view.on_hover(move |cx, entered| {
+        if let Some(views) = weak.upgrade() {
+            let theme = cx.app().theme();
+            if let Some(view) = views.borrow().get(index) {
+                paint(view, entered, theme);
+            }
+        }
+    });
+    view
+}
+
 /// Light up the border instead of the background. Border mode has no fill to
 /// change, so a framed button answers the pointer on its frame.
 pub(crate) fn hover_border(

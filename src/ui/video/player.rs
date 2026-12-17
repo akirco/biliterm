@@ -15,7 +15,11 @@ use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-use std::time::Duration;
+use std::time::{Duration, Instant};
+
+/// How often the watch progress is reported while playing. Bilibili's web
+/// player sends a heartbeat every 15 seconds.
+const REPORT_INTERVAL: Duration = Duration::from_secs(15);
 
 /// The parts of the player section the page places in its layout.
 pub(super) struct Player {
@@ -117,10 +121,15 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         let play_watch = play_button.clone();
         let length_watch = known_length.clone();
         let stream_watch = ui.detail.stream.clone();
+        let client = ctx.client.clone();
+        let aid = detail.aid;
+        let cid_cell = ctx.cid.clone();
         // Counts the steps of the buffering sweep, so it keeps moving between
         // ticks instead of starting over every time the timer fires.
         let mut tick = 0u64;
-        let timer = app.set_interval(Duration::from_millis(200), move |_cx| {
+        let mut last_report: Option<Instant> = None;
+        let mut was_playing = false;
+        let timer = app.set_interval(Duration::from_millis(200), move |cx| {
             let width = bar_width(&row_watch, &play_watch, &time_text);
             let known = Duration::from_secs(length_watch.get());
             let info = video_watch.info();
@@ -160,6 +169,48 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
             };
             update_player(&bar_filled, &bar_empty, &time_text, at, length, width, bar);
             tick = if buffering { tick.wrapping_add(1) } else { 0 };
+
+            // Record the video in Bilibili's watch history while it plays:
+            // once when playback starts, every REPORT_INTERVAL, and once more
+            // when it stops so the saved position is the last one seen.
+            let playing = info.is_some() && video_watch.is_playing();
+            let due = playing
+                && last_report.is_none_or(|at| at.elapsed() >= REPORT_INTERVAL);
+            let stopped = !playing && was_playing;
+            if (due || stopped) && info.is_some() && client.is_logged_in() {
+                last_report = Some(Instant::now());
+                let seconds = i64::try_from(at.as_secs()).unwrap_or(i64::MAX);
+                let client = client.clone();
+                let cid = cid_cell.get();
+                let future = async move {
+                    client
+                        .history()
+                        .report(aid, cid, seconds)
+                        .await
+                        .map_err(|error| error.to_string())
+                };
+                let _ = cx.app().spawn(future, |_cx, result| {
+                    if let Ok(response) = result
+                        && response.code == 0
+                    {
+                        // The 历史 page caches its list: drop it so the next
+                        // visit shows the video that was just watched.
+                        crate::cache::remove(&crate::cache::key_for(
+                            crate::app::page::Page::History,
+                            1,
+                            "",
+                            0,
+                        ));
+                        crate::cache::remove(&crate::cache::key_for(
+                            crate::app::page::Page::History,
+                            1,
+                            "",
+                            1,
+                        ));
+                    }
+                });
+            }
+            was_playing = playing;
         });
         *ui.detail.timer.borrow_mut() = Some(timer);
     }
