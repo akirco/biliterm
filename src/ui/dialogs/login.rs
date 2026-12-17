@@ -32,10 +32,17 @@ pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
         panel,
         inner,
     } = frame(app, theme, LOGIN_WIDTH, 200);
-    // The code is the dialog, and a full-size one is already 19 to 21 rows:
-    // the body keeps a column of breathing room on each side but no padding
-    // above or below, so the dialog still fits a short terminal.
-    let inner = inner.padding_y(0).gap(0);
+    // The panel is a fixed share of the screen and the code sits centered in
+    // it; the body fills the panel so the fill covers the whole box.
+    panel.width(Length::percent(60.0)).height(Length::percent(95.0));
+    let inner = inner
+        .width(Length::percent(100.0))
+        .height(Length::percent(100.0))
+        .padding_x(2)
+        .padding_y(0)
+        .gap(0)
+        .align_items(Align::Center)
+        .justify(Justify::Center);
     let qr = Text::new(app, "").fg(theme.foreground).wrap(WrapMode::None);
     let status = Text::new(app, "正在获取二维码…").fg(theme.muted);
     let hint = Text::new(app, "Esc 取消 · r 重新获取二维码").fg(theme.muted);
@@ -79,14 +86,7 @@ fn show_qr(login: &LoginUi, url: &str) -> bool {
         .render::<qrcode::render::unicode::Dense1x2>()
         .quiet_zone(false)
         .build();
-    let width = art
-        .lines()
-        .map(|line| line.chars().count())
-        .max()
-        .unwrap_or(0) as u32;
     let rows = art.lines().count() as u32;
-    // Two border columns plus one padding column on each side.
-    login.panel.width(width + 4);
     login.qr.set_text(art);
     login.qr.height(rows);
     true
