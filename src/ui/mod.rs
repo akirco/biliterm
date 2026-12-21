@@ -3,17 +3,31 @@
 //! `ui` never calls the controller: anything a view wants done goes out as an
 //! [`state::Action`] on the layout's proxy.
 
-/// The sidebar entries: the icon and the label, in the order they are shown.
-pub(crate) const NAV: [(&str, &str); 8] = [
-    ("\u{f015}", "推荐"),
-    ("\u{f06d}", "热门"),
-    ("\u{f004}", "关注"),
-    ("\u{f0e0}", "消息"),
-    ("\u{f002}", "搜索"),
-    ("\u{f1da}", "历史"),
-    ("\u{f005}", "收藏"),
-    ("\u{f007}", "我的"),
+use crate::model::page::Page;
+use crate::model::provider::Capabilities;
+
+/// One sidebar entry: the page it opens, its icon, and its label.
+pub(crate) type NavEntry = (Page, &'static str, &'static str);
+
+/// Every sidebar entry in the order it is shown, before capability filtering.
+pub(crate) const NAV: [NavEntry; 8] = [
+    (Page::Recommend, "\u{f015}", "推荐"),
+    (Page::Popular, "\u{f06d}", "热门"),
+    (Page::Following, "\u{f004}", "关注"),
+    (Page::Messages, "\u{f0e0}", "消息"),
+    (Page::Search, "\u{f002}", "搜索"),
+    (Page::History, "\u{f1da}", "历史"),
+    (Page::Favorites, "\u{f005}", "收藏"),
+    (Page::Mine, "\u{f007}", "我的"),
 ];
+
+/// The sidebar entries the active provider can actually open.
+pub(crate) fn nav_entries(capabilities: Capabilities) -> Vec<NavEntry> {
+    NAV.iter()
+        .copied()
+        .filter(|(page, _, _)| capabilities.supports_page(*page))
+        .collect()
+}
 
 pub(crate) mod components;
 pub(crate) mod context;

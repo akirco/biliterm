@@ -9,6 +9,7 @@
 use crate::App;
 use crate::api::{LoginPoll, Provider};
 use crate::cache::Cache;
+use crate::model::page::Page;
 use crate::ui::components::toast::notify;
 use crate::ui::dialogs::login as dialog;
 use crate::ui::state::Action;
@@ -27,7 +28,7 @@ const POLL_INTERVAL: Duration = Duration::from_secs(1);
 #[derive(Default)]
 pub struct LoginState {
     pub attempt: u64,
-    pub target: Option<usize>,
+    pub target: Option<Page>,
     /// Set to `true` when the running attempt should stop polling. Replaced on
     /// every new attempt, so the old task keeps its own flag.
     pub cancel: Option<Arc<AtomicBool>>,
@@ -73,7 +74,7 @@ impl LoginEvent {
 
 /// Gate an action: returns `true` when the user is signed in, otherwise opens
 /// the dialog and returns `false`.
-pub(crate) fn ensure(app: &App, target: Option<usize>) -> bool {
+pub(crate) fn ensure(app: &App, target: Option<Page>) -> bool {
     if app.provider().is_logged_in() {
         return true;
     }
@@ -89,7 +90,7 @@ pub(crate) fn ensure(app: &App, target: Option<usize>) -> bool {
 ///
 /// `target` is the sidebar index to open once the login succeeds; `None` means
 /// "just reload whatever is on screen".
-pub(crate) fn prompt(app: &App, target: Option<usize>) {
+pub(crate) fn prompt(app: &App, target: Option<Page>) {
     let (id, cancel) = {
         let mut login = app.login.borrow_mut();
         // Stop the attempt a previous prompt left running.
@@ -232,8 +233,8 @@ pub(crate) fn install(app: &App) {
                 let target = login.borrow_mut().target.take();
                 notify(app, &ui, "登录成功");
                 match target {
-                    Some(index) => {
-                        let _ = ui.actions.send(Action::GoTo(index));
+                    Some(page) => {
+                        let _ = ui.actions.send(Action::GoTo(page));
                     }
                     None => {
                         let _ = ui.actions.send(Action::RefreshPage);

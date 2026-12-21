@@ -173,7 +173,7 @@ fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn search(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.go_to(Page::Search.index());
+    keys.ctx.go_to(Page::Search);
 }
 
 fn next_theme(_cx: &mut Cx<'_>, keys: &Keys) {

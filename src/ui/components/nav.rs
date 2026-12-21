@@ -1,18 +1,22 @@
 //! The left-hand navigation: one bordered item per page.
 
+use crate::model::page::Page;
 use crate::theme::ThemeExt;
+use crate::ui::NavEntry;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-type NavClick = Rc<RefCell<Option<Box<dyn Fn(usize)>>>>;
+type NavClick = Rc<RefCell<Option<Box<dyn Fn(Page)>>>>;
 
 /// Left-hand navigation. Every item is a bordered box; the selected item is
 /// marked by a highlighted border instead of a filled background.
 #[derive(Clone)]
 pub struct Nav {
     view: View,
-    items: Rc<Vec<NavItem>>,
+    tui: App,
+    entries: Rc<RefCell<Vec<NavEntry>>>,
+    items: Rc<RefCell<Vec<NavItem>>>,
     selected: Rc<Cell<usize>>,
     hovered: Rc<Cell<Option<usize>>>,
     theme: Rc<Cell<Theme>>,
@@ -27,33 +31,18 @@ struct NavItem {
 }
 
 impl Nav {
-    pub fn new(app: &App, labels: &[(&str, &str)], theme: Theme, border: BorderStyle) -> Self {
+    pub fn new(app: &App, entries: &[NavEntry], theme: Theme, border: BorderStyle) -> Self {
         let view = View::new(app)
             .column()
             .gap(0)
             .grow(1.0)
             .justify(Justify::Center)
             .focusable(true);
-        let mut items = Vec::with_capacity(labels.len());
-        for (icon, label) in labels {
-            let item = View::new(app)
-                .height(3)
-                .shrink(0.0)
-                .border(border)
-                .border_color(theme.border)
-                .justify(Justify::Center)
-                .align_items(Align::Center);
-            let text = Text::new(app, format!("{icon} {label}")).fg(theme.foreground);
-            item.add(&text);
-            view.add(&item);
-            items.push(NavItem {
-                border: item,
-                label: text,
-            });
-        }
         let nav = Self {
             view,
-            items: Rc::new(items),
+            tui: app.clone(),
+            entries: Rc::new(RefCell::new(Vec::new())),
+            items: Rc::new(RefCell::new(Vec::new())),
             selected: Rc::new(Cell::new(0)),
             hovered: Rc::new(Cell::new(None)),
             theme: Rc::new(Cell::new(theme)),
@@ -61,19 +50,49 @@ impl Nav {
             horizontal: Rc::new(Cell::new(false)),
             click: Rc::new(RefCell::new(None)),
         };
-        nav.select(0);
+        nav.set_entries(entries);
+        nav
+    }
+
+    /// Rebuild the rail for a new set of pages, e.g. after switching source.
+    pub fn set_entries(&self, entries: &[NavEntry]) {
+        let theme = self.theme.get();
+        let border = self.border.get();
+        *self.entries.borrow_mut() = entries.to_vec();
+        self.view.clear();
+        let mut items = Vec::with_capacity(entries.len());
+        for (_, icon, label) in entries {
+            let item = View::new(&self.tui)
+                .height(3)
+                .shrink(0.0)
+                .border(border)
+                .border_color(theme.border)
+                .justify(Justify::Center)
+                .align_items(Align::Center);
+            let text = Text::new(&self.tui, format!("{icon} {label}")).fg(theme.foreground);
+            item.add(&text);
+            self.view.add(&item);
+            items.push(NavItem {
+                border: item,
+                label: text,
+            });
+        }
+        *self.items.borrow_mut() = items;
+        self.hovered.set(None);
         // One click and one hover handler per item. Hover repaints the whole
         // rail, so the item it left and the one it entered both update.
-        for (index, item) in nav.items.iter().enumerate() {
-            let click = nav.click.clone();
-            item.border.on_click(move |_cx, _event| {
+        for (index, (page, _, _)) in entries.iter().enumerate() {
+            let item = self.items.borrow()[index].border.clone();
+            let click = self.click.clone();
+            let page = *page;
+            item.on_click(move |_cx, _event| {
                 if let Some(handler) = click.borrow().as_ref() {
-                    handler(index);
+                    handler(page);
                 }
             });
-            let hovered = nav.hovered.clone();
-            let nav = nav.clone();
-            item.border.on_hover(move |_cx, entered| {
+            let hovered = self.hovered.clone();
+            let nav = self.clone();
+            item.on_hover(move |_cx, entered| {
                 if entered {
                     hovered.set(Some(index));
                 } else if hovered.get() == Some(index) {
@@ -82,11 +101,33 @@ impl Nav {
                 nav.refresh();
             });
         }
-        nav
+        self.apply_layout();
+        let count = entries.len();
+        let selected = self.selected.get().min(count.saturating_sub(1));
+        self.selected.set(selected);
+        self.refresh();
     }
 
-    pub fn on_click(&self, handler: impl Fn(usize) + 'static) {
+    pub fn on_click(&self, handler: impl Fn(Page) + 'static) {
         *self.click.borrow_mut() = Some(Box::new(handler));
+    }
+
+    /// The pages currently on the rail, in display order.
+    pub fn pages(&self) -> Vec<Page> {
+        self.entries.borrow().iter().map(|entry| entry.0).collect()
+    }
+
+    /// Highlight the item for `page`, if the rail shows it.
+    pub fn select_page(&self, page: Page) {
+        let Some(index) = self
+            .entries
+            .borrow()
+            .iter()
+            .position(|entry| entry.0 == page)
+        else {
+            return;
+        };
+        self.select(index);
     }
 
     pub fn view(&self) -> &View {
@@ -98,10 +139,11 @@ impl Nav {
     }
 
     pub fn select(&self, index: usize) {
-        if self.items.is_empty() {
+        let len = self.items.borrow().len();
+        if len == 0 {
             return;
         }
-        self.selected.set(index.min(self.items.len() - 1));
+        self.selected.set(index.min(len - 1));
         self.refresh();
     }
 
@@ -117,7 +159,7 @@ impl Nav {
         let selected = self.selected.get();
         let hovered = self.hovered.get();
         let filled = theme.filled();
-        for (position, item) in self.items.iter().enumerate() {
+        for (position, item) in self.items.borrow().iter().enumerate() {
             let active = position == selected;
             let hot = active || hovered == Some(position);
             if filled {
@@ -159,7 +201,7 @@ impl Nav {
             self.view.column().gap(0).grow(1.0).justify(Justify::Center);
         }
         let padding = if horizontal && filled { 2 } else { 0 };
-        for item in self.items.iter() {
+        for item in self.items.borrow().iter() {
             item.border.padding_x(padding);
         }
     }

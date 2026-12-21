@@ -13,32 +13,6 @@ pub enum Page {
 }
 
 impl Page {
-    pub fn from_index(index: usize) -> Self {
-        match index {
-            1 => Self::Popular,
-            2 => Self::Following,
-            3 => Self::Messages,
-            4 => Self::Search,
-            5 => Self::History,
-            6 => Self::Favorites,
-            7 => Self::Mine,
-            _ => Self::Recommend,
-        }
-    }
-
-    pub fn index(self) -> usize {
-        match self {
-            Self::Recommend => 0,
-            Self::Popular => 1,
-            Self::Following => 2,
-            Self::Messages => 3,
-            Self::Search => 4,
-            Self::History => 5,
-            Self::Favorites => 6,
-            Self::Mine => 7,
-        }
-    }
-
     /// 推荐 and 热门 are the only public pages. The video detail page is
     /// reachable from both, so it opens without an account too; only the
     /// actions that write to the account are gated.

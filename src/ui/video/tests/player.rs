@@ -404,7 +404,7 @@ fn controller_rejects_commands_the_provider_does_not_support() {
         "the rejection reaches the view: {screen}"
     );
     // The search page itself is unsupported for this provider.
-    ctx.go_to(crate::model::page::Page::Messages.index());
+    ctx.go_to(crate::model::page::Page::Messages);
     assert_eq!(
         ctx.page.borrow().screen,
         Screen::Video,

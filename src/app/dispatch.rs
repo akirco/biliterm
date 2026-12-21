@@ -57,7 +57,7 @@ fn handle(app: &App, action: Action) {
         Action::CloseUser => app.close_user(),
         Action::LoadPage => load::load(app),
         Action::RefreshPage => load::refetch(app),
-        Action::GoTo(index) => app.go_to(index),
+        Action::GoTo(page) => app.go_to(page),
         Action::OpenMessage { uid, name } => app.open_message(uid, name),
 
         Action::SubmitSearch(text) => {

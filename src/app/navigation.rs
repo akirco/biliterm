@@ -8,8 +8,7 @@ use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
 
 impl App {
-    pub(crate) fn go_to(&self, index: usize) {
-        let target = Page::from_index(index);
+    pub(crate) fn go_to(&self, target: Page) {
         if !self.capabilities().supports_page(target) {
             crate::ui::components::toast::notify(&self.tui, &self.ui, "当前数据源不支持该页面");
             return;
@@ -17,7 +16,7 @@ impl App {
         // Everything but 推荐 / 热门 needs an account: ask for one instead of
         // loading a page that would only come back empty or rejected.
         if target.needs_login() && !self.provider().is_logged_in() {
-            login::prompt(self, Some(index));
+            login::prompt(self, Some(target));
             return;
         }
         // A video page is left the way the back button leaves it: the player
@@ -28,7 +27,7 @@ impl App {
         } else if self.page.borrow().screen == Screen::User {
             self.leave_user();
         }
-        self.ui.layout.nav.select(index);
+        self.ui.layout.nav.select_page(target);
         {
             let mut page = self.page.borrow_mut();
             page.screen = Screen::List(target);
@@ -45,7 +44,7 @@ impl App {
             page.message = Some(crate::model::Thread { talker: uid, name });
             page.message_tab = 0;
         }
-        self.go_to(Page::Messages.index());
+        self.go_to(Page::Messages);
     }
 
     pub(crate) fn open_video(&self, card: Card) {

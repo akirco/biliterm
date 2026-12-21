@@ -6,7 +6,6 @@ mod keys;
 use crate::App;
 use crate::app::login;
 use crate::model::page::Screen;
-use crate::ui::NAV;
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login as login_dialog};
 use crate::ui::state::Action;
@@ -22,8 +21,8 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
     // controller has one entry point for "switch page".
     {
         let actions = ctx.ui.actions.clone();
-        nav.on_click(move |index| {
-            let _ = actions.send(Action::GoTo(index));
+        nav.on_click(move |page| {
+            let _ = actions.send(Action::GoTo(page));
         });
     }
 
@@ -39,18 +38,24 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 return;
             }
             if key.matches("shift+tab") {
-                let current = ctx.ui.layout.nav.selected();
-                let previous = if current == 0 {
-                    NAV.len() - 1
-                } else {
-                    current - 1
-                };
-                ctx.go_to(previous);
+                let pages = ctx.ui.layout.nav.pages();
+                if !pages.is_empty() {
+                    let current = ctx.ui.layout.nav.selected();
+                    let previous = if current == 0 {
+                        pages.len() - 1
+                    } else {
+                        current - 1
+                    };
+                    ctx.go_to(pages[previous]);
+                }
                 cx.prevent_default();
                 cx.stop_propagation();
             } else if key.matches("tab") {
-                let next = (ctx.ui.layout.nav.selected() + 1) % NAV.len();
-                ctx.go_to(next);
+                let pages = ctx.ui.layout.nav.pages();
+                if !pages.is_empty() {
+                    let next = (ctx.ui.layout.nav.selected() + 1) % pages.len();
+                    ctx.go_to(pages[next]);
+                }
                 cx.prevent_default();
                 cx.stop_propagation();
             } else if (key.matches("down") && crate::ui::pages::move_hot(&ctx.view_context(), 1))

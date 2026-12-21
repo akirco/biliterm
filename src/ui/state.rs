@@ -32,7 +32,7 @@ pub(crate) enum Action {
     },
     LoadPage,
     RefreshPage,
-    GoTo(usize),
+    GoTo(crate::model::page::Page),
 
     // List pages.
     SubmitSearch(String),

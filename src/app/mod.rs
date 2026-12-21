@@ -85,6 +85,10 @@ impl App {
             login: Rc::new(RefCell::new(LoginState::default())),
             ui: ui.clone(),
         }));
+        app.ui
+            .layout
+            .nav
+            .set_entries(&crate::ui::nav_entries(app.capabilities()));
         app.install_actions();
         app
     }
