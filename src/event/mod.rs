@@ -73,7 +73,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 cx.stop_propagation();
             } else if key.matches("down") || key.matches("j") {
                 if ctx.page.borrow().screen == Screen::Video {
-                    if let Some(scroll) = ctx.ui.detail.scroll.borrow().clone() {
+                    if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
                         scroll.scroll_by(0.0, 1.0);
                         cx.prevent_default();
                         cx.stop_propagation();
@@ -88,7 +88,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 }
             } else if key.matches("up") || key.matches("k") {
                 if ctx.page.borrow().screen == Screen::Video {
-                    if let Some(scroll) = ctx.ui.detail.scroll.borrow().clone() {
+                    if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
                         scroll.scroll_by(0.0, -1.0);
                         cx.prevent_default();
                         cx.stop_propagation();

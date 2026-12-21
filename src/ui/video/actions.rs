@@ -13,10 +13,10 @@ use std::rc::Rc;
 pub(crate) fn paint_flag(app: &crate::App, flag: Flag, value: bool) {
     let theme = app.tui.theme();
     let slot = match flag {
-        Flag::Liked => &app.ui.detail.like_label,
-        Flag::Coined => &app.ui.detail.coin_label,
-        Flag::Favorited => &app.ui.detail.favorite_label,
-        Flag::Following => &app.ui.detail.follow_label,
+        Flag::Liked => &app.ui.detail.actions.like_label,
+        Flag::Coined => &app.ui.detail.actions.coin_label,
+        Flag::Favorited => &app.ui.detail.actions.favorite_label,
+        Flag::Following => &app.ui.detail.actions.follow_label,
     };
     let Some(label) = slot.borrow().clone() else {
         return;
@@ -181,7 +181,7 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.follow_label.borrow_mut() = Some(follow_label);
+    *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
     let follow_backend = ctx.backend.clone();
     let mid = ctx.info.author_mid;
     bind_toggle(
@@ -231,7 +231,7 @@ fn coin_button(ctx: &DetailCtx, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.coin_label.borrow_mut() = Some(coin_label);
+    *ctx.ui.detail.actions.coin_label.borrow_mut() = Some(coin_label);
     let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(
@@ -257,7 +257,7 @@ fn like_button(ctx: &DetailCtx, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.like_label.borrow_mut() = Some(like_label);
+    *ctx.ui.detail.actions.like_label.borrow_mut() = Some(like_label);
     let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(
@@ -290,7 +290,7 @@ fn favorite_button(ctx: &DetailCtx, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.favorite_label.borrow_mut() = Some(favorite_label);
+    *ctx.ui.detail.actions.favorite_label.borrow_mut() = Some(favorite_label);
     let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(

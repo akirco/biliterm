@@ -124,40 +124,46 @@ pub(crate) struct List {
     pub list_timer: Rc<RefCell<Option<TimerId>>>,
 }
 
-/// The detail page's live widgets, kept across re-renders so a theme change
-/// does not restart the player or empty the progress bar.
+/// The player's live widgets, kept across re-renders so a theme change does
+/// not restart the player or empty the progress bar.
 #[derive(Clone, Default)]
-pub(crate) struct Detail {
-    pub scroll: Rc<RefCell<Option<ScrollBox>>>,
-    pub play: Rc<RefCell<Option<DetailAction>>>,
+pub(crate) struct PlayerSlots {
     pub video: Rc<RefCell<Option<VideoView>>>,
     /// The progress bar's two halves, with the bvid they were drawn for.
     pub bar: Rc<RefCell<Option<(String, Text, Text)>>>,
     pub timer: Rc<RefCell<Option<TimerId>>>,
+    /// The play action and the album of the current render: the single event
+    /// handler on the player reads these slots.
+    pub play: Rc<RefCell<Option<DetailAction>>>,
     /// The download feeding the player, kept across re-renders so a theme
     /// change does not restart it.
     pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
-    /// The play glyph and status line of the current render. The single event
-    /// handler on the player reads these slots, so a re-render only swaps the
-    /// widgets instead of registering another handler.
+    /// The play glyph and status line of the current render.
     pub play_label: Rc<RefCell<Option<Text>>>,
     pub status: Rc<RefCell<Option<Text>>>,
     /// The quality label of the current render; its click handler reads it
-    /// through a `Weak` so it does not capture the text it is registered on.
+    /// through a \`Weak\` so it does not capture the text it is registered on.
     pub quality_label: Rc<RefCell<Option<Text>>>,
-    /// The action buttons' labels. A toggle repaints its own button through
-    /// these instead of rebuilding the page.
+}
+
+/// The action buttons' labels. A toggle repaints its own button through these
+/// instead of rebuilding the page.
+#[derive(Clone, Default)]
+pub(crate) struct ActionSlots {
     pub like_label: Rc<RefCell<Option<Text>>>,
     pub coin_label: Rc<RefCell<Option<Text>>>,
     pub favorite_label: Rc<RefCell<Option<Text>>>,
     /// The follow button's label, so the relation answer can repaint it
     /// without rebuilding the page.
     pub follow_label: Rc<RefCell<Option<Text>>>,
-    /// The follow button's label on a user homepage, kept apart from the
-    /// video page's so the two screens never repaint each other's button.
-    pub user_follow_label: Rc<RefCell<Option<Text>>>,
-    /// The info column and the comment list of the current render, so an
-    /// action can refresh them in place.
+}
+
+/// The scrollable content panes of the current render, so an action can patch
+/// them in place.
+#[derive(Clone, Default)]
+pub(crate) struct ContentSlots {
+    pub scroll: Rc<RefCell<Option<ScrollBox>>>,
+    /// The info column and the comment list of the current render.
     pub info_col: Rc<RefCell<Option<View>>>,
     pub comments_box: Rc<RefCell<Option<View>>>,
     /// The comment field of the current render. Escape checks whether it has
@@ -165,31 +171,44 @@ pub(crate) struct Detail {
     pub comment_input: Rc<RefCell<Option<Input>>>,
 }
 
+/// The video page's live widgets, grouped by what owns them; kept across
+/// re-renders so a theme change keeps the player, the bar, and the scroll
+/// state. The user homepage's follow label lives outside the video groups.
+#[derive(Clone, Default)]
+pub(crate) struct Detail {
+    pub player: PlayerSlots,
+    pub actions: ActionSlots,
+    pub content: ContentSlots,
+    /// The follow button's label on a user homepage, kept apart from the video
+    /// page's so the two screens never repaint each other's button.
+    pub user_follow_label: Rc<RefCell<Option<Text>>>,
+}
+
 impl Detail {
     /// Drop the widgets, timer, and player of the video page. The controller
     /// stops the download and resets its own media state.
     pub(crate) fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {
-        let player = self.video.borrow_mut().take();
+        let player = self.player.video.borrow_mut().take();
         if let Some(player) = player {
             player.close();
         }
-        self.play.borrow_mut().take();
-        let timer = self.timer.borrow_mut().take();
+        self.player.play.borrow_mut().take();
+        let timer = self.player.timer.borrow_mut().take();
         if let Some(timer) = timer {
             tui.cancel_timer(timer);
         }
-        self.bar.borrow_mut().take();
-        self.scroll.borrow_mut().take();
-        self.play_label.borrow_mut().take();
-        self.status.borrow_mut().take();
-        self.quality_label.borrow_mut().take();
-        self.like_label.borrow_mut().take();
-        self.coin_label.borrow_mut().take();
-        self.favorite_label.borrow_mut().take();
-        self.follow_label.borrow_mut().take();
-        self.info_col.borrow_mut().take();
-        self.comments_box.borrow_mut().take();
-        self.comment_input.borrow_mut().take();
+        self.player.bar.borrow_mut().take();
+        self.player.play_label.borrow_mut().take();
+        self.player.status.borrow_mut().take();
+        self.player.quality_label.borrow_mut().take();
+        self.actions.like_label.borrow_mut().take();
+        self.actions.coin_label.borrow_mut().take();
+        self.actions.favorite_label.borrow_mut().take();
+        self.actions.follow_label.borrow_mut().take();
+        self.content.scroll.borrow_mut().take();
+        self.content.info_col.borrow_mut().take();
+        self.content.comments_box.borrow_mut().take();
+        self.content.comment_input.borrow_mut().take();
         hover.borrow_mut().clear();
     }
 
@@ -231,7 +250,7 @@ impl Ui {
     /// not have to hold the whole `Ui`.
     pub(crate) fn playback(&self) -> PlaybackHandles {
         PlaybackHandles {
-            stream: self.detail.stream.clone(),
+            stream: self.detail.player.stream.clone(),
             actions: self.actions.clone(),
             toast: self.toast.clone(),
         }

@@ -46,8 +46,8 @@ pub(crate) fn spawn(ctx: &DetailCtx, info_col: &View, comments_box: &View, lengt
 /// the comment list in place. Called after an action changed the counters or
 /// added a comment; it does nothing once another page is showing.
 pub(crate) fn refresh(ctx: &App) {
-    let info_col = ctx.ui.detail.info_col.borrow().clone();
-    let comments_box = ctx.ui.detail.comments_box.borrow().clone();
+    let info_col = ctx.ui.detail.content.info_col.borrow().clone();
+    let comments_box = ctx.ui.detail.content.comments_box.borrow().clone();
     let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
         return;
     };

@@ -41,7 +41,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
     let video_view = ctx.video.clone();
     let quality = ctx.quality.clone();
 
-    let cached_bar = ui.detail.bar.borrow().clone();
+    let cached_bar = ui.detail.player.bar.borrow().clone();
     let (bar_fill, bar_rest) = match cached_bar {
         Some((bvid, fill, rest)) if bvid == detail.bvid => {
             fill.fg(theme.accent);
@@ -53,7 +53,8 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
             // show through until the first tick.
             let fill = Text::new(app, "").fg(theme.accent);
             let rest = Text::new(app, "").fg(theme.border);
-            *ui.detail.bar.borrow_mut() = Some((detail.bvid.clone(), fill.clone(), rest.clone()));
+            *ui.detail.player.bar.borrow_mut() =
+                Some((detail.bvid.clone(), fill.clone(), rest.clone()));
             (fill, rest)
         }
     };
@@ -119,7 +120,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         let row_watch = player_row.clone();
         let play_watch = play_button.clone();
         let length_watch = known_length.clone();
-        let stream_watch = ui.detail.stream.clone();
+        let stream_watch = ui.detail.player.stream.clone();
         let cid_cell = ctx.cid.clone();
         let mut reporter = HistoryReporter {
             backend: ctx.backend.clone(),
@@ -176,7 +177,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
             let seconds = i64::try_from(at.as_secs()).unwrap_or(i64::MAX);
             reporter.tick(cx, cid_cell.get(), playing, seconds);
         });
-        *ui.detail.timer.borrow_mut() = Some(timer);
+        *ui.detail.player.timer.borrow_mut() = Some(timer);
     }
 
     // The quality picker and the action icons share one row under the progress
@@ -194,11 +195,11 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         Color::TRANSPARENT,
         &ui.hover,
     );
-    *ui.detail.quality_label.borrow_mut() = Some(quality_label.clone());
+    *ui.detail.player.quality_label.borrow_mut() = Some(quality_label.clone());
     {
         let restart_hook = restart_hook.clone();
         let weak = ctx.weak();
-        let weak_label = Rc::downgrade(&ui.detail.quality_label);
+        let weak_label = Rc::downgrade(&ui.detail.player.quality_label);
         quality_label.on_click(move |_cx, _event| {
             let Some(base) = weak.upgrade() else {
                 return;
@@ -216,7 +217,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
             }
             // Another quality is another file: the bytes on disk belong to the
             // old rendition, so the stream is dropped and started over.
-            let mut stream = base.ui.detail.stream.borrow_mut();
+            let mut stream = base.ui.detail.player.stream.borrow_mut();
             let had_stream = stream.is_some();
             crate::playback::stop(&mut stream);
             drop(stream);
@@ -240,11 +241,11 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
     status.visible(false);
     // The single event handler on the player reads these slots, so a re-render
     // swaps the widgets instead of adding another handler to the player.
-    *ui.detail.play_label.borrow_mut() = Some(play_label);
-    *ui.detail.status.borrow_mut() = Some(status.clone());
+    *ui.detail.player.play_label.borrow_mut() = Some(play_label);
+    *ui.detail.player.status.borrow_mut() = Some(status.clone());
 
     let play_action = toggle(ctx);
-    *ui.detail.play.borrow_mut() = Some(play_action.clone());
+    *ui.detail.player.play.borrow_mut() = Some(play_action.clone());
     *restart_hook.borrow_mut() = Some(play_action.clone());
     let play_once = play_action.clone();
     play_button.on_click(move |_cx, _event| {
@@ -267,9 +268,9 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
 pub(super) fn watch(ctx: &DetailCtx) {
     let detail_state = ctx.detail.clone();
     let handles = ctx.ui.playback();
-    let video_slot = Rc::downgrade(&ctx.ui.detail.video);
-    let play_label = Rc::downgrade(&ctx.ui.detail.play_label);
-    let status = Rc::downgrade(&ctx.ui.detail.status);
+    let video_slot = Rc::downgrade(&ctx.ui.detail.player.video);
+    let play_label = Rc::downgrade(&ctx.ui.detail.player.play_label);
+    let status = Rc::downgrade(&ctx.ui.detail.player.status);
     ctx.video.clone().on_event(move |cx, event| match event {
         // `Time` fires at the player's frame rate. Only the events below need
         // the widgets, so a tick does not upgrade and clone them.

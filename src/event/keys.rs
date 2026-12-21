@@ -63,6 +63,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
         .ctx
         .ui
         .detail
+        .content
         .comment_input
         .borrow()
         .as_ref()
@@ -198,7 +199,7 @@ fn queue_playlist(cx: &mut Cx<'_>, keys: &Keys) {
 fn space(cx: &mut Cx<'_>, keys: &Keys) {
     if keys.ctx.page.borrow().screen == Screen::Video {
         // Space plays or pauses the player on the detail page.
-        let action = keys.ctx.ui.detail.play.borrow().clone();
+        let action = keys.ctx.ui.detail.player.play.borrow().clone();
         if let Some(action) = action {
             action();
         }

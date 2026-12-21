@@ -91,11 +91,11 @@ fn switch_parts(ctx: &DetailCtx, rows: &[(i64, View)], highlight: Color) {
                     Color::TRANSPARENT
                 });
             }
-            crate::playback::stop(&mut base.ui.detail.stream.borrow_mut());
+            crate::playback::stop(&mut base.ui.detail.player.stream.borrow_mut());
             if video.info().is_some() {
                 video.close();
             }
-            let play = base.ui.detail.play.borrow().clone();
+            let play = base.ui.detail.player.play.borrow().clone();
             if let Some(play) = play {
                 play();
             }

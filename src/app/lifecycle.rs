@@ -24,7 +24,7 @@ impl App {
             self.cache.restart_video(&bvid);
         }
         self.ui.detail.clear_video(&self.tui, &self.ui.hover);
-        crate::playback::stop(&mut self.ui.detail.stream.borrow_mut());
+        crate::playback::stop(&mut self.ui.detail.player.stream.borrow_mut());
         {
             let mut detail = self.detail.borrow_mut();
             detail.media = None;

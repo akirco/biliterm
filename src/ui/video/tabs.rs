@@ -93,7 +93,7 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
     let info_shown = tab == DetailTab::Info;
     let input = Input::new(app).placeholder("评论框").grow(1.0);
     crate::ui::style::style_input(&input, theme);
-    *ctx.ui.detail.comment_input.borrow_mut() = Some(input.clone());
+    *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());
     {
         let weak = ctx.weak();
         let aid = ctx.info.aid;
@@ -108,7 +108,7 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
             crate::app::actions::video::add_comment(&base, aid, text, |base| {
                 // The page is patched in place rather than rebuilt, so the
                 // posted text would stay in the field; clear it here.
-                if let Some(input) = base.ui.detail.comment_input.borrow().clone() {
+                if let Some(input) = base.ui.detail.content.comment_input.borrow().clone() {
                     input.set_value("");
                 }
             });
@@ -128,7 +128,7 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         info_underline: info.underline.clone(),
         comments_label: comments.label.clone(),
         comments_underline: comments.underline.clone(),
-        scroll: ctx.ui.detail.scroll.clone(),
+        scroll: ctx.ui.detail.content.scroll.clone(),
     };
     panes.show(tab, theme);
     // Clicking a page tab switches the pane.

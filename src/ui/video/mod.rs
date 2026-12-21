@@ -50,7 +50,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     let ui = &ctx.ui;
 
     // Drop the previous page's bar timer before starting a new one.
-    if let Some(timer) = ui.detail.timer.borrow_mut().take() {
+    if let Some(timer) = ui.detail.player.timer.borrow_mut().take() {
         app.cancel_timer(timer);
     }
 
@@ -81,7 +81,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
 
     // One player for the whole page: a re-render re-uses it, so the playback
     // is not restarted and no second player starts playing the same file.
-    let existing_player = ui.detail.video.borrow().clone();
+    let existing_player = ui.detail.player.video.borrow().clone();
     let created = existing_player.is_none();
     let video_view = match existing_player {
         Some(player) => player,
@@ -91,7 +91,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
                 .fit(ImageFit::Contain)
                 .audio(true)
                 .muted(false);
-            *ui.detail.video.borrow_mut() = Some(player.clone());
+            *ui.detail.player.video.borrow_mut() = Some(player.clone());
             player
         }
     };
@@ -144,8 +144,8 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // The panes that the live refresh patches in place after an action. They
     // are re-stored on every render, so they always point at the widgets on
     // screen.
-    *ui.detail.info_col.borrow_mut() = Some(frame.side.info_col.clone());
-    *ui.detail.comments_box.borrow_mut() = Some(comments_box.clone());
+    *ui.detail.content.info_col.borrow_mut() = Some(frame.side.info_col.clone());
+    *ui.detail.content.comments_box.borrow_mut() = Some(comments_box.clone());
     cover_box.add(&player.actions);
     cover_box.add(&player.status);
 

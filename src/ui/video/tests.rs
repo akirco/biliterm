@@ -140,11 +140,11 @@ fn a_render_stores_the_panes_the_live_refresh_patches() {
     render_video_detail(&ctx, &detail(), DetailLoad::Full);
     app.render();
     assert!(
-        ctx.ui.detail.info_col.borrow().is_some(),
+        ctx.ui.detail.content.info_col.borrow().is_some(),
         "the info column should be stored"
     );
     assert!(
-        ctx.ui.detail.comments_box.borrow().is_some(),
+        ctx.ui.detail.content.comments_box.borrow().is_some(),
         "the comment list should be stored"
     );
 }
@@ -462,6 +462,7 @@ fn escape_blurs_the_comment_field_before_leaving_the_video() {
     let input = ctx
         .ui
         .detail
+        .content
         .comment_input
         .borrow()
         .clone()
