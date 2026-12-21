@@ -41,7 +41,10 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
     let selected_index = wanted_mid
         .and_then(|mid| users.iter().position(|user| user.mid == mid))
         .unwrap_or(0);
-    let options: Vec<String> = users.iter().map(|user| user.name.clone()).collect();
+    let options: Vec<String> = users
+        .iter()
+        .map(|user| crate::ui::format::clip(&user.name, 18))
+        .collect();
     // The built-in select: it draws the list, handles clicks and scrolling,
     // and reports a move through `on_change`.
     let list = Select::new(&ctx.tui)
@@ -103,15 +106,18 @@ fn user_header(
         .justify(Justify::SpaceBetween)
         .align_items(Align::Center);
     row.add(
-        &Text::new(app, format!("@{name} 的投稿"))
-            .bold()
-            .fg(theme.accent),
+        &Text::new(
+            app,
+            format!("@{} 的投稿", crate::ui::format::clip(name, 16)),
+        )
+        .bold()
+        .fg(theme.accent),
     );
     if let Some(button) = button {
         row.add(button);
     }
     right.add(&row);
-    right.add(&Text::new(app, sign.to_string()).fg(theme.muted));
+    right.add(&Text::new(app, crate::ui::format::clip(sign, 30)).fg(theme.muted));
 }
 
 /// The 取关 button in the header row: unfollows the selected user and reloads

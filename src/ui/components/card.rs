@@ -2,9 +2,9 @@
 
 use crate::api::Backend;
 use crate::r#const::CARD_HEIGHT;
-use crate::format::clip_cells;
 use crate::model::Card;
 use crate::theme::ThemeExt;
+use crate::ui::format::{clip_cells, count, duration};
 use crate::ui::state::Action;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
@@ -107,13 +107,19 @@ impl VideoCard {
             .height(1)
             .row()
             .justify(Justify::SpaceBetween);
-        let play = Text::new(app, format!("▶ {}", card.play))
-            .fg(theme.muted)
-            .bold()
-            .wrap(WrapMode::None)
-            .truncate(true);
+        let play = Text::new(
+            app,
+            format!(
+                "▶ {}",
+                card.play.map(count).unwrap_or_else(|| "--".to_string())
+            ),
+        )
+        .fg(theme.muted)
+        .bold()
+        .wrap(WrapMode::None)
+        .truncate(true);
         stats.add(&play);
-        let duration = Text::new(app, card.duration.clone())
+        let duration = Text::new(app, duration(card.duration as i64))
             .fg(theme.accent)
             .bold()
             .wrap(WrapMode::None)
@@ -196,8 +202,8 @@ mod tests {
             title: "标题".to_string(),
             author: "作者".to_string(),
             cover: String::new(),
-            play: "1".to_string(),
-            duration: "01:00".to_string(),
+            play: Some(1),
+            duration: 60,
         };
         let view = VideoCard::new(&app, &backend, theme, &card, 100.0, 20, &slot);
         app.root().add(&view.view);

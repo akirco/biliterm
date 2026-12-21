@@ -22,14 +22,14 @@ fn detail() -> VideoDetail {
         title: "一段测试视频".to_string(),
         author: "测试".to_string(),
         author_mid: 3,
-        danmaku: "1".to_string(),
+        danmaku: 1,
         cover: String::new(),
         desc: String::new(),
-        play: "1".to_string(),
-        like: "1".to_string(),
-        coin: "1".to_string(),
-        favorite: "1".to_string(),
-        share: "1".to_string(),
+        play: 1,
+        like: 1,
+        coin: 1,
+        favorite: 1,
+        share: 1,
         duration: 12 * 60 + 34,
         // A fixed publish time; the pane shows its date.
         pubdate: 1_700_000_000,
@@ -38,15 +38,15 @@ fn detail() -> VideoDetail {
         comments: vec![VideoComment {
             author: "某人".to_string(),
             text: "顶".to_string(),
-            time: "刚刚".to_string(),
-            likes: "0".to_string(),
+            time: 0,
+            likes: 0,
             reply_to: None,
             reply_count: 1,
             replies: vec![VideoComment {
                 author: "路人".to_string(),
                 text: "同感".to_string(),
-                time: "刚刚".to_string(),
-                likes: "0".to_string(),
+                time: 0,
+                likes: 0,
                 reply_to: Some("某人".to_string()),
                 reply_count: 0,
                 replies: Vec::new(),
@@ -443,7 +443,7 @@ fn the_bvid_line_carries_the_publish_time() {
     let detail = detail();
     render_video_detail(&ctx, &detail, DetailLoad::Full);
     let screen = app.render().text();
-    let time = crate::format::format_datetime(detail.pubdate);
+    let time = crate::ui::format::format_datetime(detail.pubdate);
     assert!(
         screen.contains(&format!("{} · {time}", detail.bvid)),
         "the bvid line should carry the publish time: {screen}"

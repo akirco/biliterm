@@ -1,7 +1,7 @@
 //! API answers to card lists: one mapping per endpoint, all pure.
 
 use crate::api::{ApiError, expect_data};
-use crate::format::{clean, clip, count, duration, normalize_pic};
+use crate::format::{clean, normalize_pic, parse_clock};
 use crate::model::Card;
 use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
@@ -99,10 +99,10 @@ pub(super) fn card_hot(item: &VideoHotItem) -> Card {
         aid: item.aid,
         author_mid: item.owner.mid.0,
         title: clean(&item.title),
-        author: clip(&item.owner.name, 16),
+        author: clean(&item.owner.name),
         cover: normalize_pic(&item.pic),
-        play: count(item.stat.view),
-        duration: duration(item.duration),
+        play: Some(item.stat.view),
+        duration: item.duration.max(0) as u64,
     }
 }
 
@@ -115,11 +115,8 @@ pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
     let author = item
         .owner
         .as_ref()
-        .map_or_else(|| "未知 UP".to_string(), |owner| clip(&owner.name, 16));
-    let play = item
-        .stat
-        .as_ref()
-        .map_or_else(|| "--".to_string(), |stat| count(stat.view));
+        .map_or_else(|| "未知 UP".to_string(), |owner| clean(&owner.name));
+    let play = item.stat.as_ref().map(|stat| stat.view);
     Some(Card {
         bvid: item.bvid.clone(),
         aid: item.id,
@@ -128,7 +125,7 @@ pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
         author,
         cover: normalize_pic(&item.pic),
         play,
-        duration: duration(item.duration),
+        duration: item.duration.max(0) as u64,
     })
 }
 
@@ -138,10 +135,10 @@ fn card_search(item: &SearchVideo) -> Card {
         aid: item.aid,
         author_mid: item.mid.0,
         title: clean(&item.title),
-        author: clip(&item.author, 16),
+        author: clean(&item.author),
         cover: normalize_pic(&item.pic),
-        play: count(item.play),
-        duration: clip(&item.duration, 8),
+        play: Some(item.play),
+        duration: parse_clock(&item.duration),
     }
 }
 
@@ -151,10 +148,10 @@ fn card_history(item: &HistoryItem) -> Card {
         aid: item.history.oid,
         author_mid: item.author_mid.0,
         title: clean(&item.title),
-        author: clip(&item.author_name, 16),
+        author: clean(&item.author_name),
         cover: normalize_pic(&item.cover),
-        play: "--".to_string(),
-        duration: duration(item.duration),
+        play: None,
+        duration: item.duration.max(0) as u64,
     }
 }
 
@@ -164,10 +161,10 @@ fn card_toview(item: &ToviewItem) -> Card {
         aid: item.aid,
         author_mid: item.owner.mid.0,
         title: clean(&item.title),
-        author: clip(&item.owner.name, 16),
+        author: clean(&item.owner.name),
         cover: normalize_pic(&item.pic),
-        play: count(item.stat.view),
-        duration: duration(item.duration),
+        play: Some(item.stat.view),
+        duration: item.duration.max(0) as u64,
     }
 }
 
@@ -177,10 +174,10 @@ fn card_user_video(item: &UserVideoItem) -> Card {
         aid: item.aid,
         author_mid: item.mid.0,
         title: clean(&item.title),
-        author: clip(&item.author, 16),
+        author: clean(&item.author),
         cover: normalize_pic(&item.pic),
-        play: count(item.play),
-        duration: clip(&item.length, 8),
+        play: Some(item.play),
+        duration: parse_clock(&item.length),
     }
 }
 
@@ -190,10 +187,10 @@ fn card_fav(item: &bili::fav::FavResource) -> Card {
         aid: item.id,
         author_mid: item.upper.mid.0,
         title: clean(&item.title),
-        author: clip(&item.upper.name, 16),
+        author: clean(&item.upper.name),
         cover: normalize_pic(&item.cover),
-        play: count(item.cnt_info.play),
-        duration: duration(item.duration),
+        play: Some(item.cnt_info.play),
+        duration: item.duration.max(0) as u64,
     }
 }
 
@@ -221,15 +218,15 @@ mod tests {
         let card = card_hot(&item);
         assert_eq!(card.bvid, "BV1xx411c7mD");
         assert_eq!(card.author_mid, 42);
-        assert_eq!(card.play, "1.2万", "the count is shortened");
-        assert_eq!(card.duration, "12:34", "seconds become a clock");
+        assert_eq!(card.play, Some(12345));
+        assert_eq!(card.duration, 754);
         assert!(
             card.cover.starts_with("https://i0.hdslb.com/cover.jpg"),
             "the scheme is added: {}",
             card.cover
         );
         assert!(card.cover.contains("@480w"), "the cover is downsized");
-        assert_eq!(card.author.chars().count(), 16, "a long author is clipped");
+        assert_eq!(card.author, "一个很长很长很长很长很长的作者名");
     }
 
     #[test]
@@ -256,7 +253,7 @@ mod tests {
             "owner": {"mid": 42, "name": "作者"},
         }));
         let card = card_rcmd(&no_stat).expect("a video with an owner is kept");
-        assert_eq!(card.play, "--");
+        assert_eq!(card.play, None);
         assert_eq!(card.author, "作者");
     }
 }

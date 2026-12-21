@@ -3,7 +3,6 @@
 //! Nothing here knows which screen is showing. These types are the payloads
 //! that [`Loaded`] carries, so they are all serializable.
 
-use crate::format::clock_seconds;
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -14,8 +13,10 @@ pub struct Card {
     pub title: String,
     pub author: String,
     pub cover: String,
-    pub play: String,
-    pub duration: String,
+    /// Play count, or None when the endpoint does not carry it.
+    pub play: Option<i64>,
+    /// Length in seconds.
+    pub duration: u64,
 }
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -83,8 +84,9 @@ pub struct NoticeItem {
 pub struct VideoComment {
     pub author: String,
     pub text: String,
-    pub time: String,
-    pub likes: String,
+    /// Unix seconds; zero when the API does not carry one.
+    pub time: i64,
+    pub likes: i64,
     /// The author this comment replies to, shown as "回复 @name". `None` for
     /// a root comment.
     #[serde(default)]
@@ -113,17 +115,15 @@ pub struct VideoDetail {
     pub title: String,
     pub author: String,
     pub author_mid: i64,
-    pub danmaku: String,
+    pub danmaku: i64,
     pub cover: String,
     pub desc: String,
-    pub play: String,
-    pub like: String,
-    pub coin: String,
-    pub favorite: String,
-    pub share: String,
-    /// Length in seconds, so the bar has a total before the player opens. The
-    /// card only carries `MM:SS`, the video info call replaces it with the
-    /// exact figure.
+    pub play: i64,
+    pub like: i64,
+    pub coin: i64,
+    pub favorite: i64,
+    pub share: i64,
+    /// Length in seconds, so the bar has a total before the player opens.
     #[serde(default)]
     pub duration: u64,
     /// When the video was published, as a Unix timestamp; the info pane shows
@@ -151,15 +151,15 @@ impl VideoDetail {
             title: card.title.clone(),
             author: card.author.clone(),
             author_mid: card.author_mid,
-            danmaku: String::new(),
+            danmaku: 0,
             cover: card.cover.clone(),
             desc: String::new(),
-            play: card.play.clone(),
-            like: String::new(),
-            coin: String::new(),
-            favorite: String::new(),
-            share: String::new(),
-            duration: clock_seconds(&card.duration),
+            play: card.play.unwrap_or(0),
+            like: 0,
+            coin: 0,
+            favorite: 0,
+            share: 0,
+            duration: card.duration,
             pubdate: 0,
             parts: Vec::new(),
             following: false,
@@ -209,8 +209,8 @@ mod tests {
             title: "t".to_string(),
             author: "a".to_string(),
             cover: String::new(),
-            play: "1".to_string(),
-            duration: "12:34".to_string(),
+            play: Some(1),
+            duration: 754,
         };
         let detail = VideoDetail::from_card(&card);
         assert_eq!(detail.duration, 754, "the bar needs a total from the start");

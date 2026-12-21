@@ -19,7 +19,11 @@ pub(crate) fn fill_video_info(
             .bold()
             .fg(theme.foreground),
     );
-    let author = Text::new(app, format!("@{}", detail.author)).fg(theme.muted);
+    let author = Text::new(
+        app,
+        format!("@{}", crate::ui::format::clip(&detail.author, 16)),
+    )
+    .fg(theme.muted);
     // The name opens the author's homepage; a row around it gives the click
     // and the hover band a view to attach to.
     let author_row = View::new(app).row().width(Length::Auto);
@@ -42,7 +46,7 @@ pub(crate) fn fill_video_info(
     if detail.pubdate > 0 {
         id.push_str(&format!(
             " · {}",
-            crate::format::format_datetime(detail.pubdate)
+            crate::ui::format::format_datetime(detail.pubdate)
         ));
     }
     info_box.add(&Text::new(app, id).fg(theme.muted));
@@ -51,17 +55,33 @@ pub(crate) fn fill_video_info(
     info_box.add(
         &Text::new(
             app,
-            format!("播放 {} · 弹幕 {}", detail.play, detail.danmaku),
+            format!(
+                "播放 {} · 弹幕 {}",
+                crate::ui::format::count(detail.play),
+                crate::ui::format::count(detail.danmaku)
+            ),
         )
         .fg(theme.muted),
     );
     info_box.add(
-        &Text::new(app, format!("点赞 {} · 投币 {}", detail.like, detail.coin)).fg(theme.muted),
+        &Text::new(
+            app,
+            format!(
+                "点赞 {} · 投币 {}",
+                crate::ui::format::count(detail.like),
+                crate::ui::format::count(detail.coin)
+            ),
+        )
+        .fg(theme.muted),
     );
     info_box.add(
         &Text::new(
             app,
-            format!("收藏 {} · 分享 {}", detail.favorite, detail.share),
+            format!(
+                "收藏 {} · 分享 {}",
+                crate::ui::format::count(detail.favorite),
+                crate::ui::format::count(detail.share)
+            ),
         )
         .fg(theme.muted),
     );

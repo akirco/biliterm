@@ -1,7 +1,7 @@
 //! Message sessions and their text content.
 
 use crate::api::{ApiError, expect_data};
-use crate::format::{clean, clip, strip_control};
+use crate::format::{clean, strip_control};
 use crate::model::{MessageLine, MessageThread, NoticeItem};
 use bili::message::{Message, Session};
 use bili::{BiliClient, Params};
@@ -110,7 +110,7 @@ async fn nicknames(client: &BiliClient, uids: &[i64]) -> HashMap<i64, String> {
         .filter_map(|card| {
             // The list is 24 cells wide and an unread count shares the row:
             // 14 characters leave room for a " (99)" suffix.
-            let name = clip(&clean(&card.name), 14);
+            let name = clean(&card.name);
             (!name.is_empty()).then_some((card.mid, name))
         })
         .collect()
@@ -150,7 +150,7 @@ pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>
     let mut items = Vec::new();
     for item in replies.items {
         items.push(NoticeItem {
-            who: clip(&clean(&item.user.nickname), 16),
+            who: clean(&item.user.nickname),
             action: "回复了你".to_string(),
             detail: clean(&item.item.source_content),
             title: clean(&item.item.title),
@@ -159,7 +159,7 @@ pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>
     }
     for item in ats.items {
         items.push(NoticeItem {
-            who: clip(&clean(&item.user.nickname), 16),
+            who: clean(&item.user.nickname),
             action: "提到了你".to_string(),
             detail: clean(&item.item.source_content),
             title: clean(&item.item.title),
@@ -198,7 +198,7 @@ pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, 
                 clean(&item.item.title)
             };
             NoticeItem {
-                who: clip(&who, 24),
+                who,
                 action: "赞了你的作品".to_string(),
                 detail,
                 title: clean(&item.item.detail_name),
@@ -219,9 +219,9 @@ pub(super) async fn fetch_fans(client: &BiliClient) -> Result<Vec<NoticeItem>, A
         .list
         .into_iter()
         .map(|user| NoticeItem {
-            who: clip(&clean(&user.uname), 16),
+            who: clean(&user.uname),
             action: "关注了你".to_string(),
-            detail: clip(&clean(&user.sign), 40),
+            detail: clean(&user.sign),
             title: String::new(),
             time: user.mtime,
         })

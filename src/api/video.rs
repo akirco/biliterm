@@ -2,7 +2,7 @@
 //! counters shown beside the player.
 
 use crate::api::{ApiError, expect_data};
-use crate::format::{clean, clip, count, format_date};
+use crate::format::clean;
 use crate::model::VideoComment;
 use crate::model::VideoPart;
 use bili::comment::CommentReply;
@@ -12,11 +12,11 @@ use bili::{BiliClient, VideoRef};
 pub(crate) struct VideoExtras {
     pub cid: i64,
     pub desc: String,
-    pub danmaku: String,
-    pub like: String,
-    pub coin: String,
-    pub favorite: String,
-    pub share: String,
+    pub danmaku: i64,
+    pub like: i64,
+    pub coin: i64,
+    pub favorite: i64,
+    pub share: i64,
     /// Exact length in seconds from the video info call.
     pub duration: i64,
     /// When the video was published, from the video info call.
@@ -63,7 +63,7 @@ type Authors = std::collections::HashMap<i64, String>;
 
 fn authors_of(replies: &[CommentReply]) -> Authors {
     fn walk(reply: &CommentReply, into: &mut Authors) {
-        into.insert(reply.rpid, clip(&reply.member.uname, 16));
+        into.insert(reply.rpid, clean(&reply.member.uname));
         for child in &reply.replies {
             walk(child, into);
         }
@@ -73,17 +73,6 @@ fn authors_of(replies: &[CommentReply]) -> Authors {
         walk(reply, &mut authors);
     }
     authors
-}
-
-/// The date of a comment: the API's own text when it has one, the timestamp
-/// formatted otherwise.
-fn comment_time(reply: &CommentReply) -> String {
-    // The API's own text is relative ("5分钟前"), so the timestamp is
-    // formatted into a plain date instead.
-    if reply.ctime > 0 {
-        return format_date(reply.ctime);
-    }
-    reply.reply_control.time_desc.trim().to_string()
 }
 
 fn map_comment(reply: &CommentReply, depth: usize, authors: &Authors) -> VideoComment {
@@ -98,10 +87,10 @@ fn map_comment(reply: &CommentReply, depth: usize, authors: &Authors) -> VideoCo
             .collect()
     };
     VideoComment {
-        author: clip(&reply.member.uname, 16),
+        author: clean(&reply.member.uname),
         text: clean(&reply.content.message),
-        time: comment_time(reply),
-        likes: count(reply.like),
+        time: reply.ctime,
+        likes: reply.like,
         reply_to: parent_author(reply, authors),
         reply_count: reply.rcount.max(0) as usize,
         replies,
@@ -122,7 +111,7 @@ fn parent_author(reply: &CommentReply, authors: &Authors) -> Option<String> {
         .content
         .members
         .first()
-        .map(|member| clip(&member.uname, 16))
+        .map(|member| clean(&member.uname))
 }
 
 /// Resolve a playable progressive stream (durl) for a video.
@@ -187,11 +176,11 @@ pub(crate) async fn fetch_video_extras(
             Some(VideoExtras {
                 cid: info.cid,
                 desc: clean(&info.desc),
-                danmaku: count(info.stat.danmaku),
-                like: count(info.stat.like),
-                coin: count(info.stat.coin),
-                favorite: count(info.stat.favorite),
-                share: count(info.stat.share),
+                danmaku: info.stat.danmaku,
+                like: info.stat.like,
+                coin: info.stat.coin,
+                favorite: info.stat.favorite,
+                share: info.stat.share,
                 duration: info.duration,
                 pubdate: info.pubdate,
                 parts: info

@@ -23,7 +23,7 @@ const DEFAULT_TTL_SECONDS: u64 = 60 * 60;
 /// Bumped when the stored shape changes. An older entry deserializes with the
 /// new fields empty and would be served as if it were complete, so a mismatch
 /// drops the whole cache: it is disposable.
-const SCHEMA: u32 = 2;
+const SCHEMA: u32 = 3;
 
 /// A page as it is stored on disk: the data plus when it was fetched.
 #[derive(Serialize, Deserialize)]
@@ -488,8 +488,8 @@ mod tests {
             title: "标题".to_string(),
             author: "up".to_string(),
             cover: "https://example.com/c.jpg".to_string(),
-            play: "1.0万".to_string(),
-            duration: "00:10".to_string(),
+            play: Some(10_000),
+            duration: 10,
         };
         cache.store_page(&req, Loaded::Cards(vec![card]));
 

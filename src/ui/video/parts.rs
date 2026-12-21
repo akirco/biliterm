@@ -21,7 +21,7 @@ pub(super) fn parts_list(ctx: &DetailCtx) -> Option<View> {
     let (highlight, _) = crate::ui::style::hover_colors(theme);
     let mut rows: Vec<(i64, View)> = Vec::new();
     for part in &detail.parts {
-        let name = crate::format::clip(&format!("P{} {}", part.index, part.title), 24);
+        let name = crate::ui::format::clip(&format!("P{} {}", part.index, part.title), 24);
         let label = Text::new(app, name).fg(theme.foreground);
         let row = View::new(app).row().padding_x(1);
         row.add(&label);

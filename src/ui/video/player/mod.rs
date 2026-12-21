@@ -9,8 +9,8 @@ mod history;
 mod playback;
 
 use super::DetailCtx;
-use crate::format::clock;
 use crate::theme::ThemeExt;
+use crate::ui::format::clock;
 use crate::ui::state::DetailHook;
 use bar::{Bar, bar_width, update_player};
 use history::HistoryReporter;

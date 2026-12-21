@@ -35,8 +35,8 @@ fn card(bvid: &str, title: &str) -> Card {
         title: title.to_string(),
         author: "作者".to_string(),
         cover: String::new(),
-        play: "1".to_string(),
-        duration: "01:00".to_string(),
+        play: Some(1),
+        duration: 60,
     }
 }
 

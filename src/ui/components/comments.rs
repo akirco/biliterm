@@ -36,14 +36,21 @@ fn comment_node(
     header.add(&closed_mark);
     let mut meta = String::new();
     if let Some(name) = &comment.reply_to {
-        meta.push_str(&format!("回复 @{name} · "));
+        meta.push_str(&format!("回复 @{} · ", crate::ui::format::clip(name, 16)));
     }
-    meta.push_str(&format!("{} · 赞 {}", comment.author, comment.likes));
+    meta.push_str(&format!(
+        "{} · 赞 {}",
+        crate::ui::format::clip(&comment.author, 16),
+        crate::ui::format::count(comment.likes)
+    ));
     if comment.reply_count > 0 {
         meta.push_str(&format!(" · {} 回复", comment.reply_count));
     }
-    if !comment.time.is_empty() {
-        meta.push_str(&format!(" · {}", comment.time));
+    if comment.time > 0 {
+        meta.push_str(&format!(
+            " · {}",
+            crate::ui::format::format_date(comment.time)
+        ));
     }
     let meta_text = Text::new(app, meta).fg(theme.muted);
     header.add(&meta_text);

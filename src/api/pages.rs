@@ -4,7 +4,6 @@
 use super::cards::{card_hot, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
-use crate::format::clip;
 use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
 
@@ -71,8 +70,8 @@ pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loade
         .into_iter()
         .map(|user| FollowUser {
             mid: user.mid.0,
-            name: clip(&user.uname, 18),
-            sign: clip(&user.sign, 30),
+            name: user.uname,
+            sign: user.sign,
         })
         .collect();
     Ok(Loaded::Following(users, total))
@@ -90,7 +89,7 @@ pub(super) async fn favorites(client: &BiliClient) -> Result<Loaded, ApiError> {
         .into_iter()
         .map(|folder| Folder {
             media_id: folder.id,
-            title: clip(&folder.title, 18),
+            title: folder.title,
             count: folder.media_count,
         })
         .collect();
@@ -135,11 +134,11 @@ async fn profile(
     // second call is not worth failing the page for.
     let videos = fetch_user_videos(client, mid, 1).await.unwrap_or_default();
     Ok(Loaded::Profile(Profile {
-        name: clip(&user.name, 24),
+        name: user.name,
         uid: user.mid.0,
         level: user.level,
         coins: user.coins,
-        sign: clip(&user.sign, 42),
+        sign: user.sign,
         videos,
         following,
     }))

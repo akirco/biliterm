@@ -14,6 +14,7 @@ use crate::App;
 use crate::model::Profile;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
+use crate::ui::format::clip;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
 use crate::ui::style::titled_panel;
@@ -23,7 +24,7 @@ use opentui::prelude::*;
 fn profile_body(ctx: &App, profile: &Profile, theme: Theme, title: &str) {
     let profile_panel = titled_panel(&ctx.tui, theme, title).gap(1);
     profile_panel.add(
-        &Text::new(&ctx.tui, format!("昵称  {}", profile.name))
+        &Text::new(&ctx.tui, format!("昵称  {}", clip(&profile.name, 24)))
             .bold()
             .fg(theme.accent),
     );
@@ -32,7 +33,8 @@ fn profile_body(ctx: &App, profile: &Profile, theme: Theme, title: &str) {
         .add(&Text::new(&ctx.tui, format!("等级  Lv{}", profile.level)).fg(theme.foreground));
     profile_panel
         .add(&Text::new(&ctx.tui, format!("硬币  {:.1}", profile.coins)).fg(theme.foreground));
-    profile_panel.add(&Text::new(&ctx.tui, format!("签名  {}", profile.sign)).fg(theme.muted));
+    profile_panel
+        .add(&Text::new(&ctx.tui, format!("签名  {}", clip(&profile.sign, 42))).fg(theme.muted));
     *ctx.ui.lists.profile_panel.borrow_mut() = Some(profile_panel.clone());
     ctx.ui.layout.content.add(&profile_panel);
 

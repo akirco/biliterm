@@ -25,7 +25,13 @@ pub(crate) fn render_favorites(ctx: &App, folders: &[Folder]) {
         .unwrap_or(0);
     let options: Vec<String> = folders
         .iter()
-        .map(|folder| format!("{} ({})", folder.title, folder.count))
+        .map(|folder| {
+            format!(
+                "{} ({})",
+                crate::ui::format::clip(&folder.title, 18),
+                folder.count
+            )
+        })
         .collect();
     // The built-in select, like the followed-users list: it draws the rows and
     // reports a move through `on_change`.

@@ -1,6 +1,6 @@
 //! Drawing the progress bar and its buffering sweep.
 
-use crate::format::clock;
+use crate::ui::format::clock;
 use opentui::prelude::*;
 use std::time::Duration;
 

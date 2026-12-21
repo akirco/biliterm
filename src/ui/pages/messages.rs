@@ -47,7 +47,7 @@ pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
             0,
             MessageThread {
                 talker_id: thread.talker,
-                name: thread.name.clone(),
+                name: crate::ui::format::clip(&thread.name, 14),
                 last: String::new(),
                 unread: 0,
             },
@@ -73,9 +73,13 @@ pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
     let list = Select::new(&ctx.tui)
         .options(threads.iter().map(|thread| {
             if thread.unread > 0 {
-                format!("{} ({})", thread.name, thread.unread)
+                format!(
+                    "{} ({})",
+                    crate::ui::format::clip(&thread.name, 14),
+                    thread.unread
+                )
             } else {
-                thread.name.clone()
+                crate::ui::format::clip(&thread.name, 14)
             }
         }))
         .show_description(false)
@@ -127,9 +131,16 @@ pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
     let options: Vec<(String, String)> = items
         .iter()
         .map(|item| {
-            let mut name = format!("@{} {}", item.who, item.action);
+            let mut name = format!(
+                "@{} {}",
+                crate::ui::format::clip(&item.who, 16),
+                item.action
+            );
             if item.time > 0 {
-                name.push_str(&format!("  {}", crate::format::format_datetime(item.time)));
+                name.push_str(&format!(
+                    "  {}",
+                    crate::ui::format::format_datetime(item.time)
+                ));
             }
             let mut description = item.detail.clone();
             if !item.title.is_empty() {
@@ -163,7 +174,7 @@ fn load_messages_into(ctx: &App, right: &View, thread: Thread, force: bool) {
     let pane = Pane::new(ctx, right);
     let backend = ctx.backend.clone();
     let talker = thread.talker;
-    let name = thread.name.clone();
+    let name = crate::ui::format::clip(&thread.name, 14);
     pane::thread(
         &pane,
         talker,
