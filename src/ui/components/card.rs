@@ -181,7 +181,8 @@ impl VideoCard {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use opentui::testing::TestApp;
 
     /// The author name answers the pointer with a background, like the action

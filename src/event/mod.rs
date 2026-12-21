@@ -193,7 +193,8 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
 mod tests {
     use super::*;
     use crate::api::{Backend, BiliBackend};
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use crate::ui::layouts::build;
     use bili::BiliClient;
     use opentui::testing::TestApp;

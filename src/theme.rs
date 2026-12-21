@@ -1,13 +1,5 @@
+use crate::settings::StyleMode;
 use opentui::prelude::*;
-use serde::{Deserialize, Serialize};
-
-#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
-#[serde(rename_all = "lowercase")]
-pub enum StyleMode {
-    #[default]
-    Border,
-    Filled,
-}
 
 /// Which of the two layouts a theme paints.
 pub trait ThemeExt {

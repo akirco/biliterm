@@ -322,7 +322,8 @@ pub(crate) fn on_hover_index(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use opentui::testing::TestApp;
 
     /// A clickable view takes the hover color under the pointer and its own

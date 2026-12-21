@@ -7,7 +7,7 @@
 use crate::model::Card;
 use crate::playback::Stream;
 use crate::settings::NavPosition;
-use crate::theme::StyleMode;
+use crate::settings::StyleMode;
 use crate::ui::components::Nav;
 use crate::ui::layouts::Grid;
 use opentui::prelude::*;

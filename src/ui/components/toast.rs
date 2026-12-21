@@ -29,7 +29,8 @@ pub(crate) fn notify_toast(app: &App, toast: &Toast, message: &str) {
 
 #[cfg(test)]
 mod tests {
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use crate::ui::components::toast::notify;
     use crate::ui::layouts::build;
     use opentui::prelude::*;

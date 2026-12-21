@@ -7,7 +7,8 @@
 use crate::App;
 use crate::r#const::SIDEBAR_WIDTH;
 use crate::settings::NavPosition;
-use crate::theme::{Palette, StyleMode};
+use crate::settings::StyleMode;
+use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login};

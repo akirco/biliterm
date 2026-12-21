@@ -61,7 +61,8 @@ impl Tab {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use opentui::testing::TestApp;
 
     /// A tab answers the pointer by showing the underline the selected tab

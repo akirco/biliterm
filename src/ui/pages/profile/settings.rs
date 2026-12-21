@@ -3,7 +3,8 @@
 
 use crate::App;
 use crate::settings::NavPosition;
-use crate::theme::{StyleMode, ThemeExt};
+use crate::settings::StyleMode;
+use crate::theme::ThemeExt;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
 

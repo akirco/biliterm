@@ -374,7 +374,8 @@ fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use opentui::testing::TestApp;
 
     /// Border mode has no fill to light up, so a framed button changes the

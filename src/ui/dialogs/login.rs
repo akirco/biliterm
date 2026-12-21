@@ -132,7 +132,8 @@ pub(crate) fn show_code(ui: &Ui, theme: Theme, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use opentui::testing::TestApp;
 
     /// The dialog is a hand-built overlay, so this checks it really lands in

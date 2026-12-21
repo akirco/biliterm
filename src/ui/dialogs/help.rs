@@ -84,7 +84,8 @@ pub fn close(ui: &Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::theme::{self, StyleMode};
+    use crate::settings::StyleMode;
+    use crate::theme;
     use crate::ui::layouts::build;
     use opentui::testing::TestApp;
 

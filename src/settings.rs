@@ -10,8 +10,16 @@
 //! and a file written by an older version fills the new fields in.
 
 use crate::paths;
-use crate::theme::StyleMode;
 use serde::{Deserialize, Serialize};
+
+/// Which of the two layouts a theme paints: frames or filled surfaces.
+#[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+pub enum StyleMode {
+    #[default]
+    Border,
+    Filled,
+}
 
 /// Where the sidebar sits: the two sides, and the two bars across the page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
