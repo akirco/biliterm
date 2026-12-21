@@ -31,6 +31,7 @@ mod playback;
 // Plain data, free of widgets and requests.
 mod r#const;
 mod format;
+mod model;
 mod quality;
 mod settings;
 

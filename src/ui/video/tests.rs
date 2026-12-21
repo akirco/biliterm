@@ -2,9 +2,10 @@
 //! handed, so a `TestApp` can render it with no network and no disk cache.
 
 use super::*;
-use crate::api::VideoComment;
-use crate::api::{Backend, BiliBackend, VideoPart};
-use crate::app::page::Screen;
+use crate::api::{Backend, BiliBackend};
+use crate::model::VideoComment;
+use crate::model::VideoPart;
+use crate::model::page::Screen;
 use crate::theme::{self, StyleMode};
 use crate::ui::layouts::build;
 use bili::BiliClient;

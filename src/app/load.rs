@@ -5,10 +5,10 @@
 //! The page generation drops an answer for a screen the user already left.
 
 use crate::App;
-use crate::api::{Loaded, VideoDetail};
 use crate::app::detail::DetailLoad;
-use crate::app::page::{Page, Screen};
 use crate::cache::{self, CachedPage};
+use crate::model::page::{Page, Screen};
+use crate::model::{Loaded, VideoDetail};
 use crate::ui::pages::render;
 use crate::ui::render_video_detail;
 use opentui::prelude::*;

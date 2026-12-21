@@ -6,8 +6,8 @@ mod tabs;
 use tabs::fill_video_comments;
 
 use crate::App;
-use crate::api::VideoDetail;
 use crate::app::detail::{DetailLoad, VideoActions};
+use crate::model::VideoDetail;
 use crate::quality::QualityCell;
 use crate::ui::layouts::detail;
 use opentui::native::ImageFit;

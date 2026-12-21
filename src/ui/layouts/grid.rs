@@ -4,8 +4,8 @@
 //! an `App`. The grid below builds the rows from that geometry and owns the
 //! selection; the card itself is a component the grid places.
 
-use crate::api::Card;
 use crate::r#const::CARD_HEIGHT;
+use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{VideoCard, add_notice};
 use bili::BiliClient;

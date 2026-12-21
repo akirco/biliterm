@@ -4,15 +4,10 @@
 //! sidebar pages, plus `fetch_page`, which only routes. The payloads they
 //! share live in [`types`] and are re-exported here.
 
-use crate::app::page::Page;
+use crate::model::Loaded;
+use crate::model::page::Page;
 use bili::BiliClient;
 use std::sync::atomic::{AtomicBool, Ordering};
-
-pub(crate) mod types;
-pub(crate) use types::{
-    Card, Folder, FollowUser, Loaded, MessageLine, MessageThread, NoticeItem, Profile, Thread,
-    VideoComment, VideoDetail, VideoPart,
-};
 
 mod backend;
 mod cards;

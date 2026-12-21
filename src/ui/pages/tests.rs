@@ -4,7 +4,7 @@
 use super::*;
 use crate::api::Answer;
 use crate::api::Backend;
-use crate::api::{FollowUser, MessageLine, MessageThread, Profile};
+use crate::model::{FollowUser, MessageLine, MessageThread, Profile};
 use crate::theme::{self, StyleMode};
 use crate::ui::layouts::{build, restyle};
 use opentui::testing::TestApp;
@@ -360,7 +360,7 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     let f = fixture();
     let mid = 9_000_000_008;
     crate::cache::remove(&crate::cache::thread_key(mid));
-    f.ctx.page.borrow_mut().message = Some(crate::api::Thread {
+    f.ctx.page.borrow_mut().message = Some(crate::model::Thread {
         talker: mid,
         name: "丙".to_string(),
     });
@@ -386,7 +386,7 @@ fn the_message_page_shows_the_four_tabs_and_notices() {
         page.screen = Screen::List(Page::Messages);
         page.message_tab = 1;
     }
-    let items = [crate::api::NoticeItem {
+    let items = [crate::model::NoticeItem {
         who: "甲".to_string(),
         action: "回复了你".to_string(),
         detail: "你好".to_string(),

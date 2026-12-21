@@ -1,9 +1,10 @@
 //! The detail page's answers: comment trees, the playable stream, and the
 //! counters shown beside the player.
 
-use crate::api::VideoComment;
-use crate::api::{ApiError, VideoPart, expect_data};
+use crate::api::{ApiError, expect_data};
 use crate::format::{clean, clip, count, format_date};
+use crate::model::VideoComment;
+use crate::model::VideoPart;
 use bili::comment::CommentReply;
 use bili::video::PlayurlRequest;
 use bili::{BiliClient, VideoRef};

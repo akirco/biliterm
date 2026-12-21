@@ -1,7 +1,7 @@
 //! The video detail page's state, kept while the user scrolls and plays.
 
-use crate::api::types::Card;
-use crate::app::page::{Page, Screen};
+use crate::model::Card;
+use crate::model::page::{Page, Screen};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;

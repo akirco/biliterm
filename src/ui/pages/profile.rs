@@ -1,5 +1,5 @@
 use crate::App;
-use crate::api::Profile;
+use crate::model::Profile;
 use crate::settings::NavPosition;
 use crate::theme::{StyleMode, ThemeExt};
 use crate::ui::components::toast::notify_toast;
@@ -26,7 +26,7 @@ pub(crate) fn render_profile(ctx: &App, profile: &Profile) {
             // Redraw from the profile already in hand: switching tabs must not
             // go back to the network.
             let loaded = base.page.borrow().last_loaded.clone();
-            if let Some(loaded @ crate::api::Loaded::Profile(_)) = loaded {
+            if let Some(loaded @ crate::model::Loaded::Profile(_)) = loaded {
                 crate::ui::pages::render(&base, loaded);
             } else {
                 let _ = actions.send(Action::LoadPage);

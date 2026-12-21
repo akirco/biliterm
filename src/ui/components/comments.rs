@@ -1,6 +1,6 @@
 //! The foldable comment tree shown under a video.
 
-use crate::api::VideoComment;
+use crate::model::VideoComment;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;

@@ -5,8 +5,8 @@
 //! that is on screen is kept in memory: switching the sidebar loads the entry
 //! back from disk, so a long session does not grow the heap page by page.
 
-use crate::api::{Card, Loaded, MessageLine, VideoDetail};
-use crate::app::page::Page;
+use crate::model::page::Page;
+use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
@@ -449,7 +449,7 @@ pub fn clear() {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::Card;
+    use crate::model::Card;
 
     /// The test owns its directory, so it never touches `$XDG_CACHE_HOME` and
     /// cannot race with the other tests that read the environment.
@@ -513,7 +513,7 @@ mod tests {
         store_thread_in(
             &dir,
             &thread,
-            &[crate::api::MessageLine {
+            &[crate::model::MessageLine {
                 outgoing: true,
                 text: "在吗".to_string(),
             }],

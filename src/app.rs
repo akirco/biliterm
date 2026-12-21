@@ -16,14 +16,15 @@ pub(crate) mod load;
 pub(crate) mod login;
 pub(crate) mod page;
 
-use crate::api::types::Card;
 use crate::api::{Backend, BiliBackend};
 use crate::app::detail::DetailState;
 use crate::app::login::LoginState;
-use crate::app::page::{Page, PageState, Screen};
+use crate::app::page::PageState;
 use crate::cache;
 use crate::r#const::SIDEBAR_WIDTH;
 use crate::event;
+use crate::model::Card;
+use crate::model::page::{Page, Screen};
 use crate::paths;
 use crate::settings::{self, NavPosition};
 use crate::theme;
@@ -150,7 +151,7 @@ impl App {
     pub(crate) fn open_message(&self, uid: i64, name: String) {
         {
             let mut page = self.page.borrow_mut();
-            page.message = Some(crate::api::Thread { talker: uid, name });
+            page.message = Some(crate::model::Thread { talker: uid, name });
             page.message_tab = 0;
         }
         self.go_to(Page::Messages.index());

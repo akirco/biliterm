@@ -3,8 +3,8 @@
 
 use super::DetailCtx;
 use crate::api::fetch_comments;
-use crate::api::{VideoComment, VideoDetail};
 use crate::app::detail::{CommentSort, DetailTab};
+use crate::model::{VideoComment, VideoDetail};
 use crate::ui::components::{Tab, comment_tree};
 use crate::ui::layouts::detail::DetailSide;
 use crate::ui::state::Action;

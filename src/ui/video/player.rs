@@ -58,13 +58,13 @@ impl HistoryReporter {
                     // The 历史 page caches its list: drop it so the next visit
                     // shows the video that was just watched.
                     crate::cache::remove(&crate::cache::key_for(
-                        crate::app::page::Page::History,
+                        crate::model::page::Page::History,
                         1,
                         "",
                         0,
                     ));
                     crate::cache::remove(&crate::cache::key_for(
-                        crate::app::page::Page::History,
+                        crate::model::page::Page::History,
                         1,
                         "",
                         1,

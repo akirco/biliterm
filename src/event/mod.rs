@@ -4,7 +4,7 @@
 mod keys;
 
 use crate::App;
-use crate::app::page::{Page, Screen};
+use crate::model::page::{Page, Screen};
 use crate::ui::NAV;
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login};

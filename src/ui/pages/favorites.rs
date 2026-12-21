@@ -1,6 +1,6 @@
 use crate::App;
-use crate::api::{Card, Folder};
-use crate::app::page::{Page, Screen};
+use crate::model::page::{Page, Screen};
+use crate::model::{Card, Folder};
 use crate::ui::components::add_notice;
 use crate::ui::pane::{self, Cards, Pane};
 use opentui::prelude::*;

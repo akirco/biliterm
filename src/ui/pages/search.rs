@@ -1,5 +1,5 @@
 use crate::App;
-use crate::api::Card;
+use crate::model::Card;
 use crate::ui::components::add_notice;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
@@ -215,7 +215,7 @@ fn build_hot_page(ctx: &App) {
 pub(crate) fn move_hot(ctx: &App, delta: i32) -> bool {
     {
         let page = ctx.page.borrow();
-        if page.screen != crate::app::page::Screen::List(crate::app::page::Page::Search)
+        if page.screen != crate::model::page::Screen::List(crate::model::page::Page::Search)
             || !page.keyword.is_empty()
         {
             return false;
@@ -241,7 +241,7 @@ pub(crate) fn move_hot(ctx: &App, delta: i32) -> bool {
 pub(crate) fn turn_hot_page(ctx: &App, delta: i32) -> bool {
     {
         let page = ctx.page.borrow();
-        if page.screen != crate::app::page::Screen::List(crate::app::page::Page::Search)
+        if page.screen != crate::model::page::Screen::List(crate::model::page::Page::Search)
             || !page.keyword.is_empty()
         {
             return false;

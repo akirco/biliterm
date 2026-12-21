@@ -10,8 +10,8 @@
 //! `user-42-3`, so nothing above this module knows how entries are named.
 
 use crate::App;
-use crate::api::{Card, Loaded, MessageLine};
 use crate::cache::{self, CachedPage};
+use crate::model::{Card, Loaded, MessageLine};
 use opentui::prelude::App as Tui;
 use opentui::prelude::*;
 use std::future::Future;

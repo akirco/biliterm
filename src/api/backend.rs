@@ -8,8 +8,8 @@
 //! client into the returned future, which keeps the future `'static` and lets
 //! `App::spawn` take it as-is.
 
-use crate::api::{Card, Loaded, MessageLine};
-use crate::app::page::Page;
+use crate::model::page::Page;
+use crate::model::{Card, Loaded, MessageLine};
 use bili::BiliClient;
 use std::future::Future;
 use std::pin::Pin;

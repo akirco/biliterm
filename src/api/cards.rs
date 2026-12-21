@@ -1,8 +1,8 @@
 //! API answers to card lists: one mapping per endpoint, all pure.
 
-use crate::api::Card;
 use crate::api::{ApiError, expect_data};
 use crate::format::{clean, clip, count, duration, normalize_pic};
+use crate::model::Card;
 use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;

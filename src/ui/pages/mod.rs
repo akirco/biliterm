@@ -16,10 +16,10 @@ use search::render_search;
 pub(crate) use search::{move_hot, turn_hot_page};
 
 use crate::App;
-use crate::api::{Card, Loaded};
 use crate::app::WeakApp;
 use crate::app::detail::DetailLoad;
-use crate::app::page::{Page, Screen};
+use crate::model::page::{Page, Screen};
+use crate::model::{Card, Loaded};
 use crate::ui::components::add_notice;
 use crate::ui::layouts::Grid;
 use crate::ui::pane::Pane;

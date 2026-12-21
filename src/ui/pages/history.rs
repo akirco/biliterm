@@ -1,5 +1,5 @@
 use crate::App;
-use crate::api::Card;
+use crate::model::Card;
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;

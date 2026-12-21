@@ -4,7 +4,7 @@
 //! These live above the components and below the pages. Keeping them out of the
 //! domain types means `api` and the controller never know about views.
 
-use crate::api::types::Card;
+use crate::model::Card;
 use crate::playback::Stream;
 use crate::settings::NavPosition;
 use crate::theme::StyleMode;

@@ -1,8 +1,8 @@
 //! One video card: the cover, the title, the author, and the stats line.
 
-use crate::api::Card;
 use crate::r#const::CARD_HEIGHT;
 use crate::format::clip_cells;
+use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::state::Action;
 use bili::BiliClient;

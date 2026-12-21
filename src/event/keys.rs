@@ -6,7 +6,7 @@
 
 use crate::App;
 use crate::app::load::refetch;
-use crate::app::page::{Page, Screen};
+use crate::model::page::{Page, Screen};
 use crate::theme::StyleMode;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::dialogs::help;

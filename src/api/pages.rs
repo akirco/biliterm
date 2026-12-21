@@ -4,8 +4,8 @@
 use super::cards::{card_hot, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
-use crate::api::{Folder, FollowUser, Loaded, Profile};
 use crate::format::clip;
+use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
 
 /// The note a page shows when it needs an account. `what` names the page, so

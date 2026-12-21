@@ -1,6 +1,6 @@
 use crate::App;
-use crate::api::{MessageLine, MessageThread, NoticeItem, Thread};
-use crate::app::page::{Page, Screen};
+use crate::model::page::{Page, Screen};
+use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::pane::{self, Pane};
 use crate::ui::state::Action;
@@ -246,7 +246,7 @@ fn fill_thread(pane: &Pane, thread: &Thread, result: Result<Vec<MessageLine>, St
                     // list's "last message" is stale too, so drop it as well.
                     crate::cache::remove(&crate::cache::thread_key(talker));
                     crate::cache::remove(&crate::cache::key_for(
-                        crate::app::page::Page::Messages,
+                        crate::model::page::Page::Messages,
                         1,
                         "",
                         0,

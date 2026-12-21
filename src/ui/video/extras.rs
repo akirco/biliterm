@@ -9,10 +9,10 @@
 use super::DetailCtx;
 use super::tabs::{fill_video_comments, fill_video_info};
 use crate::App;
-use crate::api::Loaded;
-use crate::api::VideoDetail;
 use crate::api::fetch_video_extras;
-use crate::app::page::Screen;
+use crate::model::Loaded;
+use crate::model::VideoDetail;
+use crate::model::page::Screen;
 
 use opentui::prelude::*;
 use std::cell::Cell;
