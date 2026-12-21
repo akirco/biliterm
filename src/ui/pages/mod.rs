@@ -15,118 +15,86 @@ use profile::{render_profile, render_user};
 use search::render_search;
 pub(crate) use search::{move_hot, turn_hot_page};
 
-use crate::App;
-use crate::app::WeakApp;
-use crate::app::detail::DetailLoad;
-use crate::app::load::pane::Pane;
 use crate::model::page::{Page, Screen};
+use crate::model::view::DetailLoad;
 use crate::model::{Card, Loaded};
 use crate::ui::components::add_notice;
+use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;
 use crate::ui::render_video_detail;
-use crate::ui::state::{Action, Ui};
+use crate::ui::state::Action;
 use opentui::prelude::*;
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::time::Duration;
-
-/// How long a side list's selection has to stay still before the page
-/// reloads. Wheel scrolling moves the selection many times a second.
-const LIST_DEBOUNCE: Duration = Duration::from_millis(150);
-
-/// Queue one page reload after the side list's selection settles. `screen` is
-/// the page that owns the list: a timer that fires after the user left it is
-/// dropped instead of reloading whatever is on screen now.
-pub(crate) fn debounce_reload(
-    cx: &mut Cx<'_>,
-    slot: &Rc<RefCell<Option<TimerId>>>,
-    screen: Screen,
-    weak: &WeakApp,
-    actions: &AppProxy,
-) {
-    if let Some(timer) = slot.borrow_mut().take() {
-        cx.app().cancel_timer(timer);
-    }
-    let actions = actions.clone();
-    let weak = weak.clone();
-    let callback_slot = slot.clone();
-    let timer = cx.app().set_timeout(LIST_DEBOUNCE, move |_cx| {
-        callback_slot.borrow_mut().take();
-        if let Some(base) = weak.upgrade()
-            && base.page.borrow().screen == screen
-        {
-            let _ = actions.send(Action::LoadPage);
-        }
-    });
-    *slot.borrow_mut() = Some(timer);
-}
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
 /// then the cards. An empty list is a muted message, an error a red one. The
 /// grid becomes the active one, so Enter opens from this pane.
 pub(crate) fn fill_side_cards(
-    pane: &Pane,
+    ctx: &ViewContext,
+    target: &View,
     header: String,
     subtitle: Option<&str>,
     empty: &str,
     result: Result<Vec<Card>, String>,
 ) {
-    let theme = pane.tui.theme();
-    let target = &pane.target;
+    let theme = ctx.tui.theme();
     target.clear();
     if !header.is_empty() {
-        target.add(&Text::new(&pane.tui, header).bold().fg(theme.accent));
+        target.add(&Text::new(&ctx.tui, header).bold().fg(theme.accent));
     }
     if let Some(subtitle) = subtitle {
-        target.add(&Text::new(&pane.tui, subtitle.to_string()).fg(theme.muted));
+        target.add(&Text::new(&ctx.tui, subtitle.to_string()).fg(theme.muted));
     }
-    fill_side_results(pane, empty, result);
+    fill_side_results(ctx, target, empty, result);
 }
 
 /// Draw the cards (or the empty/error line) after a side pane's header has
 /// already been placed.
-pub(crate) fn fill_side_results(pane: &Pane, empty: &str, result: Result<Vec<Card>, String>) {
-    let theme = pane.tui.theme();
-    let target = &pane.target;
+pub(crate) fn fill_side_results(
+    ctx: &ViewContext,
+    target: &View,
+    empty: &str,
+    result: Result<Vec<Card>, String>,
+) {
+    let theme = ctx.tui.theme();
     match result {
         Ok(cards) => {
             if cards.is_empty() {
-                target.add(&Text::new(&pane.tui, empty.to_string()).fg(theme.muted));
+                target.add(&Text::new(&ctx.tui, empty.to_string()).fg(theme.muted));
             } else {
-                let grid = grid_in_pane(pane, &cards, 2, None);
+                let grid = grid_in_pane(ctx, target, &cards, 2, None);
                 if let Some(grid) = &grid {
                     grid.lock_columns();
                 }
-                *pane.ui.lists.active_grid.borrow_mut() = grid;
+                *ctx.ui.lists.active_grid.borrow_mut() = grid;
             }
         }
         Err(error) => {
-            target.add(&Text::new(&pane.tui, format!("加载失败：{error}")).fg(theme.error));
+            target.add(&Text::new(&ctx.tui, format!("加载失败：{error}")).fg(theme.error));
         }
     }
 }
 
-/// Build a card grid inside `pane` and make its double click open the video.
-/// Every page did this by hand: the same five arguments, the same handler.
+/// Build a card grid inside \`target\` and make its double click open the video.
 pub(crate) fn grid_in_pane(
-    pane: &Pane,
+    ctx: &ViewContext,
+    target: &View,
     cards: &[Card],
     columns: usize,
     viewport_width: Option<u32>,
 ) -> Option<Grid> {
     let grid = Grid::new(
-        &pane.tui,
-        &pane.backend,
-        &pane.target,
-        pane.tui.theme(),
-        pane.ui.prefs.border.get(),
+        &ctx.tui,
+        &ctx.images,
+        target,
+        ctx.tui.theme(),
+        ctx.ui.prefs.border.get(),
         cards,
         columns,
         viewport_width,
-        &pane.ui.hover,
+        &ctx.ui.hover,
     );
     if let Some(grid) = &grid {
-        let actions = pane.ui.actions.clone();
+        let actions = ctx.actions.clone();
         grid.on_open(move |_app, card| {
             let _ = actions.send(Action::OpenVideo(card));
         });
@@ -134,31 +102,31 @@ pub(crate) fn grid_in_pane(
     grid
 }
 
-pub(crate) fn main_columns(ui: &Ui) -> usize {
-    if ui.prefs.nav_position.get().horizontal() {
+pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
+    if ctx.ui.prefs.nav_position.get().horizontal() {
         4
     } else {
         3
     }
 }
 
-/// Draw `cards` as the page's main grid: the column count and viewport come
+/// Draw \`cards\` as the page's main grid: the column count and viewport come
 /// from the layout, and the result becomes the grid Enter opens from.
-pub(crate) fn main_grid(ctx: &App, target: &View, cards: &[Card]) {
-    let pane = Pane::new(ctx, target);
+pub(crate) fn main_grid(ctx: &ViewContext, target: &View, cards: &[Card]) {
     *ctx.ui.lists.active_grid.borrow_mut() = grid_in_pane(
-        &pane,
+        ctx,
+        target,
         cards,
-        main_columns(&ctx.ui),
+        main_columns(ctx),
         Some(ctx.ui.layout.viewport_width.get()),
     );
 }
 
-pub(crate) fn render(ctx: &App, loaded: Loaded) {
-    let screen = ctx.page.borrow().screen;
+pub(crate) fn render(ctx: &ViewContext, loaded: Loaded) {
+    let screen = ctx.page.screen;
     ctx.ui.layout.content.clear();
     // The clickable views of the page that is going away: their hover
-    // handlers hold a `Weak` to this slot, so dropping the entries is what
+    // handlers hold a \`Weak\` to this slot, so dropping the entries is what
     // lets the old page's views be freed.
     ctx.ui.hover.borrow_mut().clear();
     ctx.ui.hot.borrow_mut().clear();
@@ -168,14 +136,8 @@ pub(crate) fn render(ctx: &App, loaded: Loaded) {
     ctx.ui.lists.split_panels.borrow_mut().take();
     ctx.ui.lists.profile_panel.borrow_mut().take();
 
-    // Every payload lands on one page. A payload the page does not draw is a
-    // the load path made a mistake, not a state the UI can recover from, so it says
-    // so instead of drawing an empty screen.
     match screen {
         Screen::Video => match loaded {
-            // A detail without a cid is still the card seed: the background
-            // fetch has not landed yet, so a re-render must request it again
-            // instead of drawing a page with empty info and comments.
             Loaded::Video(detail) => {
                 let load = if detail.cid == 0 {
                     DetailLoad::Seed
@@ -198,7 +160,7 @@ pub(crate) fn render(ctx: &App, loaded: Loaded) {
 }
 
 /// Draw a sidebar page with the payload the load path brought back for it.
-fn render_list(ctx: &App, page: Page, loaded: Loaded) {
+fn render_list(ctx: &ViewContext, page: Page, loaded: Loaded) {
     let theme = ctx.tui.theme();
     let notice = |text: &str| add_notice(&ctx.tui, &ctx.ui.layout.content, theme, text);
     match (page, loaded) {

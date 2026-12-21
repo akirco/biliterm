@@ -1,8 +1,8 @@
 //! One video card: the cover, the title, the author, and the stats line.
 
-use crate::api::Backend;
 use crate::model::Card;
 use crate::theme::ThemeExt;
+use crate::ui::context::Images;
 use crate::ui::dims::CARD_HEIGHT;
 use crate::ui::format::{clip_cells, count, duration};
 use crate::ui::state::Action;
@@ -27,7 +27,7 @@ impl VideoCard {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
-        backend: &std::sync::Arc<dyn Backend>,
+        images: &Images,
         theme: Theme,
         border: BorderStyle,
         card: &Card,
@@ -49,10 +49,8 @@ impl VideoCard {
         view.add(&image);
         if !card.cover.is_empty() {
             let url = card.cover.clone();
-            let backend = backend.clone();
             let image = image;
-            let future = async move { backend.cover(url).await.map_err(|error| error.to_string()) };
-            let _ = app.spawn(future, move |_cx, result| {
+            images.load(url, move |result| {
                 if let Ok(bytes) = result {
                     let _ = image.load(&bytes);
                 }
@@ -193,9 +191,7 @@ mod tests {
         let app = TestApp::new(60, 20);
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
         app.app().set_theme(theme);
-        let client = bili::BiliClient::builder().build().expect("client");
-        let backend: std::sync::Arc<dyn Backend> =
-            std::sync::Arc::new(crate::api::BiliBackend::new(&client));
+        let images = Images::new(|_, _| {});
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
             bvid: "BV1".to_string(),
@@ -209,7 +205,7 @@ mod tests {
         };
         let view = VideoCard::new(
             &app,
-            &backend,
+            &images,
             theme,
             BorderStyle::Single,
             &card,

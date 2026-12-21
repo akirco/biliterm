@@ -4,14 +4,13 @@
 //! Built once at startup and reused by the tests, which need the same layout as
 //! the app to render a page headlessly.
 
-use crate::App;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::Nav;
+use crate::ui::context::ViewContext;
 use crate::ui::dialogs::{help, login};
-use crate::ui::pages::render;
 use crate::ui::state::{Detail, Dialogs, Layout, List, Prefs, Toast, Ui};
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
 use opentui::prelude::App as Tui;
@@ -129,7 +128,10 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
     }
 }
 
-pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
+/// Repaint the whole layout in a new theme. Returns true when an active grid
+/// already absorbed the change; otherwise the controller re-renders the page
+/// from its remembered payload.
+pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> bool {
     let theme = palette.theme(mode);
     let border = ctx.ui.prefs.border.get();
     ctx.tui.set_theme(theme);
@@ -156,13 +158,9 @@ pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
 
     if let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref() {
         grid.set_theme(theme, border);
-        return;
+        return true;
     }
-
-    let loaded = { ctx.page.borrow().last_loaded.clone() };
-    if let Some(loaded) = loaded {
-        render(ctx, loaded);
-    }
+    false
 }
 
 #[cfg(test)]

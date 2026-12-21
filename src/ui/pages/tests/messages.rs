@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn an_empty_message_list_says_so() {
     let f = fixture();
-    render_messages(&f.ctx, &[]);
+    render_messages(&f.ctx.view_context(), &[]);
     let screen = f.app.render().text();
     assert!(screen.contains("暂无消息会话"), "{screen}");
 }
@@ -21,7 +21,7 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     });
     let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_backend(backend);
-    render_messages(&ctx, &[]);
+    render_messages(&ctx.view_context(), &[]);
     let screen = f.app.render().text();
     assert!(screen.contains("丙"), "{screen}");
     assert!(
@@ -48,7 +48,7 @@ fn the_message_page_shows_the_four_tabs_and_notices() {
         title: "视频标题".to_string(),
         time: 0,
     }];
-    render_notices(&f.ctx, &items);
+    render_notices(&f.ctx.view_context(), &items);
     let screen = f.app.render().text();
     for tab in ["私信", "回复与@", "收到喜欢", "新增粉丝"] {
         assert!(screen.contains(tab), "missing tab {tab}: {screen}");
@@ -83,7 +83,7 @@ fn the_message_list_shows_only_the_names() {
     }
     let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_backend(backend);
-    render_messages(&ctx, &threads);
+    render_messages(&ctx.view_context(), &threads);
     let screen = f.app.render().text();
     assert!(screen.contains("甲 (2)"), "{screen}");
     assert!(screen.contains("乙"), "{screen}");

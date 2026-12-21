@@ -1,8 +1,8 @@
 //! The 分P picker of a multi-part video.
 
 use super::DetailCtx;
+use crate::ui::state::Action;
 use opentui::prelude::*;
-use std::time::Duration;
 
 /// The parts of a multi-part video (分P), one clickable line each. The part
 /// being played carries a highlight background; the text stays the normal
@@ -56,34 +56,29 @@ fn hover_part(ctx: &DetailCtx, row: &View, cid: i64, highlight: Color) {
 /// Switch the player to another part: the old stream and player belong to the
 /// previous part's file, so they are dropped and the new part starts at zero.
 fn switch_parts(ctx: &DetailCtx, rows: &[(i64, View)], highlight: Color) {
-    let weak = ctx.weak();
     let cid_cell = ctx.cid.clone();
-    let detail_state = ctx.detail.clone();
     let video = ctx.video.clone();
+    let actions = ctx.actions.clone();
+    let playback = ctx.playback.clone();
+    let stream_slot = ctx.ui.detail.player.stream.clone();
+    let play = ctx.ui.detail.player.play.clone();
     let rows = rows.to_vec();
     // One handler for the whole list: a click on any row switches to that
     // part, and the highlight moves with it before the player reopens.
     for (cid, row) in &rows {
         let cid = *cid;
-        let weak = weak.clone();
         let cid_cell = cid_cell.clone();
-        let detail_state = detail_state.clone();
         let video = video.clone();
+        let actions = actions.clone();
+        let playback = playback.clone();
+        let stream_slot = stream_slot.clone();
+        let play = play.clone();
         let rows = rows.clone();
         row.on_click(move |_cx, _event| {
             if cid_cell.get() == cid {
                 return;
             }
-            let Some(base) = weak.upgrade() else {
-                return;
-            };
             cid_cell.set(cid);
-            {
-                let mut state = detail_state.borrow_mut();
-                state.part_cid = Some(cid);
-                state.position = Duration::ZERO;
-                state.media = None;
-            }
             for (part, row) in &rows {
                 row.bg(if *part == cid {
                     highlight
@@ -91,12 +86,12 @@ fn switch_parts(ctx: &DetailCtx, rows: &[(i64, View)], highlight: Color) {
                     Color::TRANSPARENT
                 });
             }
-            crate::playback::stop(&mut base.ui.detail.player.stream.borrow_mut());
+            let _ = actions.send(Action::SelectPart(cid));
+            playback.stop(&mut stream_slot.borrow_mut());
             if video.info().is_some() {
                 video.close();
             }
-            let play = base.ui.detail.player.play.borrow().clone();
-            if let Some(play) = play {
+            if let Some(play) = play.borrow().clone() {
                 play();
             }
         });

@@ -1,6 +1,6 @@
 //! The layouts of the list pages: a two-column split, and the results column.
 
-use crate::App;
+use crate::ui::context::ViewContext;
 use crate::ui::dims::SUB_LIST_WIDTH;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
@@ -8,7 +8,7 @@ use opentui::prelude::*;
 /// The two-column page skeleton: a fixed-width side list on the left and the
 /// content pane on the right, both already added to the page. The pages that
 /// split this way only fill the two views they get back.
-pub(crate) fn split_page(ctx: &App, left_title: &str, right_title: &str) -> (View, View) {
+pub(crate) fn split_page(ctx: &ViewContext, left_title: &str, right_title: &str) -> (View, View) {
     let theme = ctx.tui.theme();
     let body = View::new(&ctx.tui).row().gap(1).grow(1.0);
     let border = ctx.ui.prefs.border.get();
@@ -23,7 +23,7 @@ pub(crate) fn split_page(ctx: &App, left_title: &str, right_title: &str) -> (Vie
 }
 
 /// The growing column a page's card grid lands in, already added to the page.
-pub(crate) fn results_view(ctx: &App) -> View {
+pub(crate) fn results_view(ctx: &ViewContext) -> View {
     let view = View::new(&ctx.tui).grow(1.0).column();
     ctx.ui.layout.content.add(&view);
     view

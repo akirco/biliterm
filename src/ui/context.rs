@@ -1,0 +1,86 @@
+//! The narrow context a view receives: widget handles, read-only snapshots,
+//! and the message channel back to the controller.
+//!
+//! A view never owns the controller or the outside world. Mutations travel as
+//! [`Action`]s; the controller updates state and asks the view to draw again.
+
+use crate::model::view::{DetailView, PageView, Viewer};
+use crate::playback::Stream;
+use crate::ui::state::{Action, Ui};
+use opentui::prelude::{App as Tui, AppProxy};
+use std::rc::Rc;
+use std::sync::Arc;
+
+/// Loads a cover image off the UI thread and hands the bytes back on the UI
+/// thread. The view does not know which network client backs it.
+type CoverDone = Box<dyn FnOnce(Result<Vec<u8>, String>)>;
+type CoverLoader = Rc<dyn Fn(String, CoverDone)>;
+
+#[derive(Clone)]
+pub(crate) struct Images {
+    load: CoverLoader,
+}
+
+impl Images {
+    pub(crate) fn new(
+        loader: impl Fn(String, Box<dyn FnOnce(Result<Vec<u8>, String>)>) + 'static,
+    ) -> Self {
+        Self {
+            load: Rc::new(loader),
+        }
+    }
+
+    pub(crate) fn load(&self, url: String, done: impl FnOnce(Result<Vec<u8>, String>) + 'static) {
+        (self.load)(url, Box::new(done));
+    }
+}
+
+/// Starts and stops the stream download for a video. The view decides which
+/// file to open; the controller/service owns the transfer.
+type StreamStart = Rc<dyn Fn(String, i64, u8) -> Arc<Stream>>;
+type StreamStop = Rc<dyn Fn(&mut Option<Arc<Stream>>)>;
+
+#[derive(Clone)]
+pub(crate) struct PlaybackService {
+    start: StreamStart,
+    stop: StreamStop,
+}
+
+impl PlaybackService {
+    pub(crate) fn new(
+        start: impl Fn(String, i64, u8) -> Arc<Stream> + 'static,
+        stop: impl Fn(&mut Option<Arc<Stream>>) + 'static,
+    ) -> Self {
+        Self {
+            start: Rc::new(start),
+            stop: Rc::new(stop),
+        }
+    }
+
+    pub(crate) fn start(&self, bvid: String, cid: i64, quality: u8) -> Arc<Stream> {
+        (self.start)(bvid, cid, quality)
+    }
+
+    pub(crate) fn stop(&self, slot: &mut Option<Arc<Stream>>) {
+        (self.stop)(slot);
+    }
+}
+
+/// What every render pass and widget handler receives.
+#[derive(Clone)]
+pub(crate) struct ViewContext {
+    pub tui: Tui,
+    pub ui: Ui,
+    pub page: PageView,
+    pub detail: DetailView,
+    pub viewer: Viewer,
+    pub actions: AppProxy,
+    pub images: Images,
+    pub playback: PlaybackService,
+}
+
+impl ViewContext {
+    pub(crate) fn send(&self, action: Action) {
+        let _ = self.actions.send(action);
+    }
+}

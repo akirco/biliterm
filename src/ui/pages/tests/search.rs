@@ -5,7 +5,7 @@ fn search_draws_the_cards_it_was_handed() {
     let f = fixture();
     f.ctx.page.borrow_mut().keyword = "测试".to_string();
     render_search(
-        &f.ctx,
+        &f.ctx.view_context(),
         &[card("BV1", "第一个结果"), card("BV2", "第二个结果")],
         None,
     );
@@ -18,7 +18,7 @@ fn search_draws_the_cards_it_was_handed() {
 #[test]
 fn search_lists_the_trending_queries_before_anything_is_typed() {
     let f = fixture();
-    render_search(&f.ctx, &[], None);
+    render_search(&f.ctx.view_context(), &[], None);
     let screen = f.app.render().text();
     assert!(screen.contains("热搜"), "{screen}");
     assert!(
@@ -38,7 +38,10 @@ fn a_notice_on_the_search_page_keeps_the_search_bar() {
         // A notice is shown with a query; an empty one gets the trending list.
         page.keyword = "测试".to_string();
     }
-    render(&f.ctx, Loaded::Notice("需要登录".to_string()));
+    render(
+        &f.ctx.view_context(),
+        Loaded::Notice("需要登录".to_string()),
+    );
     let screen = f.app.render().text();
     assert!(screen.contains("需要登录"), "{screen}");
     assert!(screen.contains("搜索"), "the bar stays: {screen}");
@@ -52,7 +55,7 @@ fn the_search_field_matches_the_comment_field() {
     let f = fixture();
     let theme = theme::palettes()[1].theme(StyleMode::Border);
     f.app.app().set_theme(theme);
-    render_search(&f.ctx, &[], None);
+    render_search(&f.ctx.view_context(), &[], None);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "输").expect("search placeholder");
     assert_ne!(
@@ -65,7 +68,7 @@ fn the_search_field_matches_the_comment_field() {
     let f = fixture();
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
     f.app.app().set_theme(theme);
-    render_search(&f.ctx, &[], None);
+    render_search(&f.ctx.view_context(), &[], None);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "输").expect("search placeholder");
     assert_eq!(
@@ -92,7 +95,7 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
         page.keyword = "rust".to_string();
     }
     render(
-        &f.ctx,
+        &f.ctx.view_context(),
         Loaded::Cards(vec![
             card("BV1", "一"),
             card("BV2", "二"),
@@ -125,7 +128,10 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
         page.screen = Screen::List(Page::Search);
         page.keyword = "rust".to_string();
     }
-    render(&f.ctx, Loaded::Cards(vec![card("BV1", "一")]));
+    render(
+        &f.ctx.view_context(),
+        Loaded::Cards(vec![card("BV1", "一")]),
+    );
     f.app.render();
     let input = f
         .ctx
@@ -163,9 +169,8 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
         let mut page = f.ctx.page.borrow_mut();
         page.screen = Screen::List(Page::Search);
         page.keyword = String::new();
-        page.hot_pick = None;
     }
-    render(&f.ctx, Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
     assert!(screen.contains("1. 甲热搜"), "{screen}");
     assert!(screen.contains("2. 乙热搜"), "{screen}");
@@ -173,7 +178,7 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
     // Down moves the highlight to the second row...
     f.app.press("down");
     assert_eq!(
-        f.ctx.page.borrow().hot_pick.as_deref(),
+        f.ctx.ui.hot.borrow().picked.as_deref(),
         Some("乙热搜"),
         "Down should move the highlight"
     );
@@ -218,9 +223,8 @@ fn the_hot_list_pages_with_n_and_p() {
         let mut page = f.ctx.page.borrow_mut();
         page.screen = Screen::List(Page::Search);
         page.keyword = String::new();
-        page.hot_pick = None;
     }
-    render(&f.ctx, Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
     assert!(screen.contains("热搜 1/2"), "{screen}");
     assert!(screen.contains("1. 词1"), "{screen}");
@@ -232,7 +236,7 @@ fn the_hot_list_pages_with_n_and_p() {
     assert!(screen.contains("热搜 2/2"), "{screen}");
     assert!(screen.contains("26. 词26"), "{screen}");
     assert_eq!(
-        f.ctx.page.borrow().hot_pick.as_deref(),
+        f.ctx.ui.hot.borrow().picked.as_deref(),
         Some("词26"),
         "the first row of the new page is picked"
     );

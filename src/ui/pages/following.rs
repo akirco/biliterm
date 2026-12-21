@@ -1,13 +1,13 @@
-use crate::App;
-use crate::app::load::pane::{self, Cards, Pane};
-use crate::model::page::{Page, Screen};
-use crate::model::{Card, FollowUser};
+use crate::model::Card;
+use crate::model::FollowUser;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::components::text_button;
+use crate::ui::context::ViewContext;
+use crate::ui::state::Action;
 use opentui::prelude::*;
 
-pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
+pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i64) {
     let theme = ctx.tui.theme();
     if users.is_empty() {
         add_notice(
@@ -26,7 +26,7 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
     } else {
         1
     };
-    let page_no = ctx.page.borrow().page_no.max(1) as usize;
+    let page_no = ctx.page.page_no.max(1) as usize;
     let title = format!(" 关注 {}/{} ", page_no.min(pages), pages);
     let (left, right) = crate::ui::layouts::split_page(ctx, &title, " 投稿 ");
     // A borderless panel has no frame to carry its title, so the page number
@@ -34,10 +34,7 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
     if theme.filled() {
         left.add(&Text::new(&ctx.tui, title.trim()).bold().fg(theme.accent));
     }
-    let (wanted_mid, page) = {
-        let page_state = ctx.page.borrow();
-        (page_state.following_mid, page_state.following_page.max(1))
-    };
+    let wanted_mid = ctx.page.following_mid;
     let selected_index = wanted_mid
         .and_then(|mid| users.iter().position(|user| user.mid == mid))
         .unwrap_or(0);
@@ -46,7 +43,7 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
         .map(|user| crate::ui::format::clip(&user.name, 18))
         .collect();
     // The built-in select: it draws the list, handles clicks and scrolling,
-    // and reports a move through `on_change`.
+    // and reports a move through on_change.
     let list = Select::new(&ctx.tui)
         .options(options)
         .show_description(false)
@@ -58,41 +55,21 @@ pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
     left.add(&list);
     *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
 
-    // The change handler records the selection and debounces the reload: a
-    // fast wheel scroll crosses many users, and only the one it stops on
-    // should fetch its uploads. The handler does not own the view tree.
-    let page_state = ctx.page.clone();
-    let actions = ctx.ui.actions.clone();
-    let timer_slot = ctx.ui.lists.list_timer.clone();
-    let weak = ctx.weak();
+    // The change handler asks the controller to select the user; the
+    // controller records the choice and debounces the reload.
+    let actions = ctx.actions.clone();
     let users_for_list = users.to_vec();
-    list.on_change(move |cx, index, _option| {
+    list.on_change(move |_cx, index, _option| {
         if let Some(user) = users_for_list.get(index) {
-            {
-                let mut page = page_state.borrow_mut();
-                page.following_mid = Some(user.mid);
-                page.following_page = 1;
-            }
-            super::debounce_reload(
-                cx,
-                &timer_slot,
-                Screen::List(Page::Following),
-                &weak,
-                &actions,
-            );
+            let _ = actions.send(Action::SelectFollowing(user.mid));
         }
     });
 
-    let first = users[selected_index].clone();
-    if wanted_mid != Some(first.mid) {
-        ctx.page.borrow_mut().following_mid = Some(first.mid);
-    }
-    let pane = Pane::new(ctx, &right);
-    load_user_videos(&pane, first.mid, first.name, first.sign, page);
+    right.add(&Text::new(&ctx.tui, "加载中…").fg(theme.muted));
 }
 
-/// The right pane's header: the nickname line with the 取关 button at its
-/// right edge, then the signature.
+/// The right pane's header: the nickname line with the button at its right
+/// edge, then the signature.
 fn user_header(
     app: &opentui::prelude::App,
     right: &View,
@@ -120,56 +97,38 @@ fn user_header(
     right.add(&Text::new(app, crate::ui::format::clip(sign, 30)).fg(theme.muted));
 }
 
-/// The 取关 button in the header row: unfollows the selected user and reloads
-/// the following page so they leave the list.
-fn unfollow_button(pane: &Pane, mid: i64) -> View {
-    let app = &pane.tui;
-    let theme = app.theme();
+/// The unfollow button in the header row: asks the controller to unfollow the
+/// selected user and refresh the page.
+fn unfollow_button(ctx: &ViewContext, mid: i64) -> View {
+    let theme = ctx.tui.theme();
     let (button, _) = text_button(
-        app,
+        &ctx.tui,
         theme,
         "取关",
         8.0,
         6.0,
-        &pane.ui.hover,
-        pane.ui.prefs.border.get(),
+        &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
     );
-    let weak = pane.weak();
+    let actions = ctx.actions.clone();
     button.on_click(move |_cx, _event| {
-        let Some(base) = weak.upgrade() else {
-            return;
-        };
-        crate::app::actions::following::unfollow(&base, mid);
+        let _ = actions.send(Action::Unfollow(mid));
     });
     button
 }
 
-fn load_user_videos(pane: &Pane, mid: i64, name: String, sign: String, page: u32) {
-    let backend = pane.backend.clone();
-    let fill_name = name.clone();
-    let fill_sign = sign.clone();
-    pane::cards(
-        pane,
-        &Cards::User { mid, page },
-        move |app, right| {
-            user_header(app, right, &name, &sign, None);
-            right.add(&Text::new(app, "加载中…").fg(app.theme().muted));
-        },
-        async move { backend.user_videos(mid, page).await },
-        move |pane, result| fill_user_videos(pane, mid, &fill_name, &fill_sign, result),
-    );
-}
-
-fn fill_user_videos(
-    pane: &Pane,
+/// Fill the right pane once the controller has fetched the selected user's
+/// uploads.
+pub(crate) fn fill_user_videos(
+    ctx: &ViewContext,
+    target: &View,
     mid: i64,
     name: &str,
     sign: &str,
     result: Result<Vec<Card>, String>,
 ) {
-    let target = &pane.target;
     target.clear();
-    let button = unfollow_button(pane, mid);
-    user_header(&pane.tui, target, name, sign, Some(&button));
-    super::fill_side_results(pane, "该用户没有可见投稿", result);
+    let button = unfollow_button(ctx, mid);
+    user_header(&ctx.tui, target, name, sign, Some(&button));
+    super::fill_side_results(ctx, target, "该用户没有可见投稿", result);
 }

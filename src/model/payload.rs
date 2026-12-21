@@ -43,7 +43,7 @@ pub struct MessageThread {
 
 /// The conversation a message page has open: the id the API needs, and the
 /// name the header and the message prefixes show.
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub struct Thread {
     pub talker: i64,
     pub name: String,

@@ -5,6 +5,7 @@
 //! domain types means `api` and the controller never know about views.
 
 use crate::model::Card;
+use crate::model::Thread;
 use crate::playback::Stream;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
@@ -19,23 +20,95 @@ use std::sync::Arc;
 /// `ui` never depends on `app`; the handler in `app` owns the work.
 #[derive(Clone)]
 pub(crate) enum Action {
+    // Navigation.
     OpenVideo(Card),
     CloseVideo,
-    /// Open a user's homepage by mid.
     OpenUser(i64),
-    /// Leave a user homepage and go back to the page it was opened from.
     CloseUser,
-    /// Open the 消息 page on a conversation with this user.
     OpenMessage {
         uid: i64,
         name: String,
     },
-    /// Load the current screen again.
     LoadPage,
-    /// Fetch the current screen again, ignoring the cache.
     RefreshPage,
-    /// Switch the sidebar to the page at this index.
     GoTo(usize),
+
+    // List pages.
+    SubmitSearch(String),
+    ClearSearch,
+    SetHistoryTab(usize),
+    SetMessageTab(usize),
+    SetMineTab(usize),
+    SelectFollowing(i64),
+    SelectFolder(i64),
+    SelectThread(Thread),
+    LoadHot,
+    Unfollow(i64),
+    SendMessage {
+        talker: i64,
+        text: String,
+    },
+    PlaySelected,
+    QueuePlaylist,
+
+    // Video detail.
+    SetDetailTab(crate::model::view::DetailTab),
+    SetCommentSort {
+        aid: i64,
+        order: crate::model::view::CommentSort,
+    },
+    SelectPart(i64),
+    SetQuality(crate::quality::Quality),
+    PlaybackTick {
+        aid: i64,
+        cid: i64,
+        playing: bool,
+        position: std::time::Duration,
+    },
+    PlaybackOpened(std::path::PathBuf),
+    SetPlaying(bool),
+    ClearPlayback,
+    ToggleLike {
+        bvid: String,
+        aid: i64,
+    },
+    Coin {
+        bvid: String,
+        aid: i64,
+    },
+    ToggleFavorite {
+        bvid: String,
+        aid: i64,
+    },
+    ToggleFollow {
+        bvid: String,
+        mid: i64,
+    },
+    SetUserFollowing {
+        mid: i64,
+        following: bool,
+    },
+    AddToview {
+        bvid: String,
+    },
+    AddComment {
+        aid: i64,
+        text: String,
+    },
+    PlayExternal {
+        bvid: String,
+        cid: i64,
+        quality: crate::quality::Quality,
+        title: String,
+    },
+
+    // Preferences.
+    SetStyleMode(crate::settings::StyleMode),
+    SetTheme(usize),
+    SetNavPosition(crate::settings::NavPosition),
+    SetTtl(u32),
+    SetMpvBackground(bool),
+    SetBorderStyle(crate::settings::BorderKind),
 }
 
 /// A shared action the detail page exposes to the key handler.
@@ -92,6 +165,10 @@ pub(crate) struct HotList {
     pub words: Vec<String>,
     /// 1-based page of `words` on screen.
     pub page: usize,
+    /// The highlighted keyword, for Enter on an empty search field.
+    pub picked: Option<String>,
+    /// Whether the view has already asked the controller to fetch the list.
+    pub requested: bool,
 }
 
 impl HotList {
@@ -144,6 +221,10 @@ pub(crate) struct PlayerSlots {
     /// The quality label of the current render; its click handler reads it
     /// through a \`Weak\` so it does not capture the text it is registered on.
     pub quality_label: Rc<RefCell<Option<Text>>>,
+    /// The current part's cid, shared with the controller's background extras.
+    pub cid: Rc<Cell<i64>>,
+    /// The known length in seconds, shared with the background extras.
+    pub known_length: Rc<Cell<u64>>,
 }
 
 /// The action buttons' labels. A toggle repaints its own button through these

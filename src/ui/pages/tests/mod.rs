@@ -2,6 +2,7 @@
 //! `TestApp` can render it without a network or a disk cache.
 
 use super::*;
+use crate::App;
 use crate::api::Answer;
 use crate::api::Backend;
 use crate::model::{FollowUser, MessageLine, MessageThread, Profile};

@@ -4,10 +4,10 @@
 //! an `App`. The grid below builds the rows from that geometry and owns the
 //! selection; the card itself is a component the grid places.
 
-use crate::api::Backend;
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{VideoCard, add_notice};
+use crate::ui::context::Images;
 use crate::ui::dims::CARD_HEIGHT;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -257,7 +257,7 @@ impl Grid {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
-        backend: &std::sync::Arc<dyn Backend>,
+        images: &Images,
         parent: &View,
         theme: Theme,
         border: BorderStyle,
@@ -286,7 +286,7 @@ impl Grid {
             for card in chunk {
                 let card = VideoCard::new(
                     app,
-                    backend,
+                    images,
                     theme,
                     border,
                     card,

@@ -14,6 +14,7 @@
 pub(crate) mod actions;
 mod bootstrap;
 pub(crate) mod detail;
+pub(crate) mod dispatch;
 mod lifecycle;
 pub(crate) mod load;
 pub(crate) mod login;
@@ -24,11 +25,14 @@ mod prefs;
 pub use bootstrap::run;
 
 use crate::api::Backend;
-use crate::app::detail::{DetailState, Flag};
+use crate::app::detail::DetailState;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
-use crate::ui::state::{Action, Ui};
+use crate::model::view::Flag;
+use crate::model::view::Viewer;
+use crate::ui::context::{Images, PlaybackService, ViewContext};
+use crate::ui::state::Ui;
 
 use bili::BiliClient;
 use opentui::prelude::App as Tui;
@@ -70,7 +74,7 @@ impl Deref for App {
 
 impl App {
     pub(crate) fn new(tui: &Tui, client: &BiliClient, backend: Arc<dyn Backend>, ui: &Ui) -> Self {
-        Self(Rc::new(AppInner {
+        let app = Self(Rc::new(AppInner {
             tui: tui.clone(),
             client: client.clone(),
             backend,
@@ -79,7 +83,9 @@ impl App {
             detail: Rc::new(RefCell::new(DetailState::default())),
             login: Rc::new(RefCell::new(LoginState::default())),
             ui: ui.clone(),
-        }))
+        }));
+        app.install_actions();
+        app
     }
 
     /// A copy of this app that shares its state and view handles but talks to
@@ -104,21 +110,47 @@ impl App {
         WeakApp(Rc::downgrade(&self.0))
     }
 
+    /// The narrow context a render pass or widget handler receives: read-only
+    /// snapshots, widget handles, a message channel, and the two view-facing
+    /// services (cover images and stream start/stop).
+    pub(crate) fn view_context(&self) -> ViewContext {
+        let images = {
+            let backend = self.backend.clone();
+            let tui = self.tui.clone();
+            Images::new(move |url, done| {
+                let backend = backend.clone();
+                let future =
+                    async move { backend.cover(url).await.map_err(|error| error.to_string()) };
+                let _ = tui.spawn(future, move |_cx, result| done(result));
+            })
+        };
+        let playback = {
+            let tui = self.tui.clone();
+            let client = self.client.clone();
+            PlaybackService::new(
+                move |bvid, cid, quality| crate::playback::start(&tui, &client, bvid, cid, quality),
+                crate::playback::stop,
+            )
+        };
+        let viewer = Viewer {
+            current_uid: self.backend.current_uid(),
+        };
+        ViewContext {
+            tui: self.tui.clone(),
+            ui: self.ui.clone(),
+            page: self.page.borrow().view(),
+            detail: self.detail.borrow().view(),
+            viewer,
+            actions: self.ui.actions.clone(),
+            images,
+            playback,
+        }
+    }
+
     /// Dispatch the messages views send: the only place a view can change the
     /// screen. Installed once, before the first page loads.
     fn install_actions(&self) {
-        let tui = self.tui.clone();
-        let app = self.clone();
-        tui.on_message(move |_cx, action: &Action| match action {
-            Action::OpenVideo(card) => app.open_video(card.clone()),
-            Action::CloseVideo => app.close_video(),
-            Action::OpenUser(mid) => app.open_user(*mid),
-            Action::CloseUser => app.close_user(),
-            Action::LoadPage => load::load(&app),
-            Action::RefreshPage => load::refetch(&app),
-            Action::GoTo(index) => app.go_to(*index),
-            Action::OpenMessage { uid, name } => app.open_message(*uid, name.clone()),
-        });
+        dispatch::install(self);
     }
 
     /// Gate an account action: return \`true\` when signed in, otherwise open

@@ -8,9 +8,9 @@ pub(crate) mod pane;
 pub(crate) mod video_extras;
 
 use crate::App;
-use crate::app::detail::DetailLoad;
 use crate::app::page::Generation;
 use crate::model::page::{Page, PageRequest, Screen};
+use crate::model::view::DetailLoad;
 use crate::model::{Loaded, VideoDetail};
 use crate::ui::pages::render;
 use crate::ui::render_video_detail;
@@ -38,13 +38,179 @@ where
     });
 }
 
-/// Remember the payload behind the current screen so resize and restyle can
-/// redraw it without fetching again.
-fn remember_loaded(ctx: &App, loaded: &Loaded) {
+/// Record the selection a freshly loaded list page implies, so the snapshot
+/// handed to the view already names a selected user, folder, or conversation.
+fn normalize_selection(ctx: &App, loaded: &Loaded) {
+    match loaded {
+        Loaded::Following(users, _) if !users.is_empty() => {
+            let mut page = ctx.page.borrow_mut();
+            let missing = page
+                .following_mid
+                .is_none_or(|mid| !users.iter().any(|user| user.mid == mid));
+            if missing {
+                page.following_mid = Some(users[0].mid);
+            }
+        }
+        Loaded::Favorites(folders) if !folders.is_empty() => {
+            let mut page = ctx.page.borrow_mut();
+            let missing = page
+                .favorite_media_id
+                .is_none_or(|id| !folders.iter().any(|folder| folder.media_id == id));
+            if missing {
+                page.favorite_media_id = Some(folders[0].media_id);
+            }
+        }
+        Loaded::Messages(threads) if !threads.is_empty() => {
+            let mut page = ctx.page.borrow_mut();
+            if page.message.is_none() {
+                page.message = Some(crate::model::Thread::of(&threads[0]));
+            }
+        }
+        _ => {}
+    }
+}
+
+/// Debounce a side-list selection: a fast wheel scroll crosses many rows, so
+/// only the row it stops on triggers a page load.
+pub(crate) fn debounce_reload(app: &App, screen: Screen) {
+    let timer_slot = app.ui.lists.list_timer.clone();
+    if let Some(timer) = timer_slot.borrow_mut().take() {
+        app.tui.cancel_timer(timer);
+    }
+    let weak = app.weak();
+    let slot = timer_slot.clone();
+    let timer = app
+        .tui
+        .set_timeout(std::time::Duration::from_millis(150), move |_cx| {
+            slot.borrow_mut().take();
+            if let Some(base) = weak.upgrade()
+                && base.page.borrow().screen == screen
+            {
+                load(&base);
+            }
+        });
+    *timer_slot.borrow_mut() = Some(timer);
+}
+
+/// Record the selection a freshly loaded list page implies, normalize the selection,
+/// and draw it with a fresh read-only view context.
+pub(crate) fn present(ctx: &App, loaded: Loaded) {
+    normalize_selection(ctx, &loaded);
     let screen = ctx.page.borrow().screen;
-    let mut page = ctx.page.borrow_mut();
-    page.last_loaded = Some(loaded.clone());
-    page.last_loaded_page = screen.list();
+    {
+        let mut page = ctx.page.borrow_mut();
+        page.last_loaded = Some(loaded.clone());
+        page.last_loaded_page = screen.list();
+    }
+    let seed_video = matches!(&loaded, Loaded::Video(detail) if detail.cid == 0);
+    let view = ctx.view_context();
+    render(&view, loaded);
+    load_side_pane(ctx);
+    if seed_video {
+        video_extras::spawn_current(ctx);
+    }
+}
+
+/// Load the right pane of a split page after the page itself has been drawn.
+fn load_side_pane(app: &App) {
+    let Some(right) = app
+        .ui
+        .lists
+        .split_panels
+        .borrow()
+        .as_ref()
+        .map(|(_, right)| right.clone())
+    else {
+        return;
+    };
+    let screen = app.page.borrow().screen;
+    match screen {
+        Screen::List(Page::Following) => {
+            let (mid, name, sign, page) = {
+                let page_state = app.page.borrow();
+                let Some(Loaded::Following(users, _)) = page_state.last_loaded.as_ref() else {
+                    return;
+                };
+                let Some(mid) = page_state.following_mid else {
+                    return;
+                };
+                let Some(user) = users.iter().find(|user| user.mid == mid) else {
+                    return;
+                };
+                (
+                    user.mid,
+                    user.name.clone(),
+                    user.sign.clone(),
+                    page_state.following_page.max(1),
+                )
+            };
+            let backend = app.backend.clone();
+            let source = pane::Cards::User { mid, page };
+            pane::cards(
+                app,
+                &right,
+                &source,
+                async move { backend.user_videos(mid, page).await },
+                move |ctx, target, result| {
+                    crate::ui::pages::following::fill_user_videos(
+                        ctx, target, mid, &name, &sign, result,
+                    );
+                },
+            );
+        }
+        Screen::List(Page::Favorites) => {
+            let (media_id, page) = {
+                let page_state = app.page.borrow();
+                let Some(Loaded::Favorites(folders)) = page_state.last_loaded.as_ref() else {
+                    return;
+                };
+                let Some(media_id) = page_state.favorite_media_id else {
+                    return;
+                };
+                if !folders.iter().any(|folder| folder.media_id == media_id) {
+                    return;
+                }
+                (media_id, page_state.favorite_page.max(1))
+            };
+            let backend = app.backend.clone();
+            let source = pane::Cards::Folder { media_id, page };
+            pane::cards(
+                app,
+                &right,
+                &source,
+                async move { backend.folder_items(media_id, page).await },
+                move |ctx, target, result| {
+                    crate::ui::pages::favorites::fill_folder_items(ctx, target, result);
+                },
+            );
+        }
+        Screen::List(Page::Messages) => {
+            let thread = {
+                let page_state = app.page.borrow();
+                if page_state.message_tab != 0 {
+                    return;
+                }
+                let Some(thread) = page_state.message.clone() else {
+                    return;
+                };
+                thread
+            };
+            let backend = app.backend.clone();
+            let fill_thread = thread.clone();
+            let talker = thread.talker;
+            pane::thread(
+                app,
+                &right,
+                talker,
+                false,
+                async move { backend.messages(talker).await },
+                move |ctx, target, result| {
+                    crate::ui::pages::messages::fill_thread(ctx, target, &fill_thread, result);
+                },
+            );
+        }
+        _ => {}
+    }
 }
 
 /// Show the loading placeholder in the content pane.
@@ -119,7 +285,10 @@ fn load_inner(ctx: &App, force: bool) {
                 } else {
                     DetailLoad::Full
                 };
-                render_video_detail(ctx, &detail, load);
+                render_video_detail(&ctx.view_context(), &detail, load);
+                if load == DetailLoad::Seed {
+                    video_extras::spawn_current(ctx);
+                }
                 return;
             }
             let detail = VideoDetail::from_card(&seed);
@@ -132,7 +301,8 @@ fn load_inner(ctx: &App, force: bool) {
                 page_state.last_loaded = Some(Loaded::Video(Box::new(detail.clone())));
                 page_state.last_loaded_page = None;
             }
-            render_video_detail(ctx, &detail, DetailLoad::Seed);
+            render_video_detail(&ctx.view_context(), &detail, DetailLoad::Seed);
+            video_extras::spawn_current(ctx);
             return;
         }
         ctx.ui
@@ -148,12 +318,7 @@ fn load_inner(ctx: &App, force: bool) {
         };
         // A cached homepage for this user renders without a request.
         if !force && let Some(loaded) = ctx.cache.load_homepage(mid) {
-            {
-                let mut page_state = ctx.page.borrow_mut();
-                page_state.last_loaded = Some(loaded.clone());
-                page_state.last_loaded_page = None;
-            }
-            render(ctx, loaded);
+            present(ctx, loaded);
             return;
         }
 
@@ -170,10 +335,7 @@ fn load_inner(ctx: &App, force: bool) {
             result
         };
         spawn_answer(ctx, generation, future, |done, result| match result {
-            Ok(loaded) => {
-                remember_loaded(done, &loaded);
-                render(done, loaded);
-            }
+            Ok(loaded) => present(done, loaded),
             Err(error) => show_error(done, &error.to_string()),
         });
         return;
@@ -192,12 +354,7 @@ fn load_inner(ctx: &App, force: bool) {
     // A cached page is read back from disk, so switching the sidebar does not
     // fetch again and does not keep every visited page in memory.
     if !force && let Some(loaded) = ctx.cache.load_page(&request) {
-        {
-            let mut page_state = ctx.page.borrow_mut();
-            page_state.last_loaded = Some(loaded.clone());
-            page_state.last_loaded_page = Some(page);
-        }
-        render(ctx, loaded);
+        present(ctx, loaded);
         return;
     }
 
@@ -229,10 +386,7 @@ fn load_inner(ctx: &App, force: bool) {
             return;
         }
         match result {
-            Ok(loaded) => {
-                remember_loaded(done, &loaded);
-                render(done, loaded);
-            }
+            Ok(loaded) => present(done, loaded),
             Err(error) => show_error(done, &error.to_string()),
         }
     });

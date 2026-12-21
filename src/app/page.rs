@@ -2,6 +2,7 @@
 //! the selection each page keeps.
 
 use crate::model::page::{Page, Screen};
+use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
 
 /// A counter that marks the latest request for a screen. An answer carrying an
@@ -31,8 +32,6 @@ pub struct PageState {
     pub screen: Screen,
     pub page_no: u32,
     pub keyword: String,
-    /// The trending query under the pointer, for Enter on an empty field.
-    pub hot_pick: Option<String>,
     pub history_tab: usize,
     /// The 消息 page's tab: 0 私信, 1 回复与@, 2 收到喜欢, 3 新增粉丝.
     pub message_tab: usize,
@@ -64,7 +63,6 @@ impl Default for PageState {
             screen: Screen::List(Page::Recommend),
             page_no: 1,
             keyword: String::new(),
-            hot_pick: None,
             history_tab: 0,
             message_tab: 0,
             mine_tab: 0,
@@ -79,6 +77,24 @@ impl Default for PageState {
             user_back: Screen::List(Page::Recommend),
             user_following: None,
             message: None,
+        }
+    }
+}
+
+impl PageState {
+    /// Read-only snapshot handed to the view.
+    pub(crate) fn view(&self) -> PageView {
+        PageView {
+            screen: self.screen,
+            page_no: self.page_no,
+            keyword: self.keyword.clone(),
+            history_tab: self.history_tab,
+            message_tab: self.message_tab,
+            mine_tab: self.mine_tab,
+            following_mid: self.following_mid,
+            favorite_media_id: self.favorite_media_id,
+            user_following: self.user_following,
+            message: self.message.clone(),
         }
     }
 }

@@ -5,7 +5,6 @@ use crate::model::VideoDetail;
 use crate::model::page::{Page, PageRequest};
 use crate::settings::{self, NavPosition};
 use crate::theme;
-use std::sync::Arc;
 
 impl App {
     /// Apply a new cache lifetime in minutes immediately.
@@ -21,16 +20,6 @@ impl App {
     /// Cache a complete video detail.
     pub(crate) fn store_video_detail(&self, detail: &VideoDetail) {
         self.cache.store_video(detail);
-    }
-
-    /// Start (or resume) the stream for a video part and quality.
-    pub(crate) fn start_stream(
-        &self,
-        bvid: String,
-        cid: i64,
-        quality: u8,
-    ) -> Arc<crate::playback::Stream> {
-        crate::playback::start(&self.tui, &self.client, bvid, cid, quality)
     }
 
     /// Read the cached trending searches, if any.
@@ -88,12 +77,32 @@ impl App {
         });
     }
 
+    /// Repaint the current look. An active grid repaints in place; otherwise
+    /// the page is drawn again from the remembered payload.
+    fn repaint(&self, palette: crate::theme::Palette, mode: crate::settings::StyleMode) {
+        let view = self.view_context();
+        if !crate::ui::layouts::restyle(&view, palette, mode)
+            && let Some(loaded) = self.page.borrow().last_loaded.clone()
+        {
+            crate::app::load::present(self, loaded);
+        }
+    }
+
     /// Cycle the palette and repaint in it; the shortcut persists the choice.
     pub(crate) fn next_theme(&self) {
         let palettes = crate::theme::palettes();
         let next = (self.ui.prefs.theme_index.get() + 1) % palettes.len();
-        self.ui.prefs.theme_index.set(next);
-        crate::ui::layouts::restyle(self, palettes[next], self.ui.prefs.style_mode.get());
+        self.apply_theme(next);
+    }
+
+    /// Switch to a palette index, repaint, and save.
+    pub(crate) fn apply_theme(&self, index: usize) {
+        let palettes = crate::theme::palettes();
+        let Some(palette) = palettes.get(index).copied() else {
+            return;
+        };
+        self.ui.prefs.theme_index.set(index);
+        self.repaint(palette, self.ui.prefs.style_mode.get());
         self.save_settings();
     }
 
@@ -103,9 +112,62 @@ impl App {
             crate::settings::StyleMode::Border => crate::settings::StyleMode::Filled,
             crate::settings::StyleMode::Filled => crate::settings::StyleMode::Border,
         };
+        self.apply_style_mode(mode);
+    }
+
+    /// Choose the startup render mode, repaint, and save.
+    pub(crate) fn apply_style_mode(&self, mode: crate::settings::StyleMode) {
         self.ui.prefs.style_mode.set(mode);
         let palettes = crate::theme::palettes();
-        crate::ui::layouts::restyle(self, palettes[self.ui.prefs.theme_index.get()], mode);
+        self.repaint(palettes[self.ui.prefs.theme_index.get()], mode);
+        self.save_settings();
+    }
+
+    /// Choose and remember the sidebar position, repaint, and save.
+    pub(crate) fn apply_nav_position(&self, position: NavPosition) {
+        self.remember_nav_position(position);
+        let palettes = crate::theme::palettes();
+        self.repaint(
+            palettes[self.ui.prefs.theme_index.get()],
+            self.ui.prefs.style_mode.get(),
+        );
+        self.save_settings();
+    }
+
+    /// Apply and save a new cache lifetime.
+    pub(crate) fn apply_ttl(&self, minutes: u32) {
+        self.ui.prefs.ttl_minutes.set(minutes);
+        self.set_cache_ttl(minutes);
+        let palettes = crate::theme::palettes();
+        self.repaint(
+            palettes[self.ui.prefs.theme_index.get()],
+            self.ui.prefs.style_mode.get(),
+        );
+        self.save_settings();
+    }
+
+    /// Apply and save the external-player mode.
+    pub(crate) fn apply_mpv_background(&self, enabled: bool) {
+        self.set_mpv_background(enabled);
+        let palettes = crate::theme::palettes();
+        self.repaint(
+            palettes[self.ui.prefs.theme_index.get()],
+            self.ui.prefs.style_mode.get(),
+        );
+        self.save_settings();
+    }
+
+    /// Apply and save the border style.
+    pub(crate) fn apply_border(&self, kind: crate::settings::BorderKind) {
+        self.ui
+            .prefs
+            .border
+            .set(crate::ui::style::border_style_of(kind));
+        let palettes = crate::theme::palettes();
+        self.repaint(
+            palettes[self.ui.prefs.theme_index.get()],
+            self.ui.prefs.style_mode.get(),
+        );
         self.save_settings();
     }
 
@@ -119,8 +181,7 @@ impl App {
         drop(page);
         if settings_open {
             let palettes = crate::theme::palettes();
-            crate::ui::layouts::restyle(
-                self,
+            self.repaint(
                 palettes[self.ui.prefs.theme_index.get()],
                 self.ui.prefs.style_mode.get(),
             );
@@ -150,8 +211,6 @@ impl App {
                 let Some(page) = page_state.screen.list() else {
                     return;
                 };
-                // Every card page reflows on a width change. 消息 is left out
-                // on purpose: rebuilding it would discard a half-typed message.
                 if !matches!(
                     page,
                     Page::Recommend
@@ -171,7 +230,7 @@ impl App {
                 loaded
             }
         };
-        crate::ui::pages::render(self, loaded);
+        crate::app::load::present(self, loaded);
     }
 
     /// Change the mpv background choice and start the idle player when it is

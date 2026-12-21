@@ -85,13 +85,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
             return;
         }
         if !keys.ctx.page.borrow().keyword.is_empty() {
-            {
-                let mut page = keys.ctx.page.borrow_mut();
-                page.keyword.clear();
-                page.page_no = 1;
-                page.hot_pick = None;
-            }
-            let _ = keys.ctx.ui.actions.send(Action::LoadPage);
+            let _ = keys.ctx.ui.actions.send(Action::ClearSearch);
             return;
         }
     }
@@ -115,14 +109,14 @@ fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if crate::ui::pages::turn_hot_page(&keys.ctx, -1) {
+    if crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), -1) {
         return;
     }
     keys.ctx.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if crate::ui::pages::turn_hot_page(&keys.ctx, 1) {
+    if crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), 1) {
         return;
     }
     keys.ctx.change_page(1);
@@ -132,17 +126,14 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     // Before a query is typed, the search page shows the trending list: Enter
     // runs the highlighted one instead of opening a card.
     {
-        let mut page = keys.ctx.page.borrow_mut();
-        if page.screen == Screen::List(Page::Search)
-            && page.keyword.is_empty()
-            && let Some(word) = page.hot_pick.clone()
-        {
-            page.keyword = word;
-            page.page_no = 1;
-            page.hot_pick = None;
+        let page = keys.ctx.page.borrow();
+        if page.screen == Screen::List(Page::Search) && page.keyword.is_empty() {
+            let word = keys.ctx.ui.hot.borrow().picked.clone();
             drop(page);
-            let _ = keys.ctx.ui.actions.send(Action::LoadPage);
-            return;
+            if let Some(word) = word {
+                let _ = keys.ctx.ui.actions.send(Action::SubmitSearch(word));
+                return;
+            }
         }
     }
     let card = keys
@@ -159,7 +150,7 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
-    crate::app::actions::media::queue_selected(&keys.ctx);
+    let _ = keys.ctx.ui.actions.send(Action::QueuePlaylist);
 }
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -167,7 +158,7 @@ fn space(_cx: &mut Cx<'_>, keys: &Keys) {
         keys.ctx.toggle_playback();
         return;
     }
-    crate::app::actions::media::play_selected(&keys.ctx);
+    let _ = keys.ctx.ui.actions.send(Action::PlaySelected);
 }
 
 /// `z`: the next sidebar position, for this run only. The settings row is

@@ -9,11 +9,12 @@ pub(crate) use actions::paint_flag;
 pub(crate) use comments::fill_video_comments;
 pub(crate) use info::fill_video_info;
 
-use crate::App;
-use crate::app::detail::{DetailLoad, VideoActions};
 use crate::model::VideoDetail;
+use crate::model::view::{DetailLoad, VideoActions};
 use crate::quality::QualityCell;
+use crate::ui::context::ViewContext;
 use crate::ui::layouts::detail;
+use crate::ui::state::Action;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::Cell;
@@ -22,30 +23,29 @@ use std::rc::Rc;
 use std::sync::Arc;
 use std::time::Duration;
 
-/// Everything the video page's regions share: the app handles, plus the
+/// Everything the video page's regions share: the view context, plus the
 /// widgets and the state of the video on screen.
-///
-/// It derefs to [`App`], so a region reads `ctx.tui` and `ctx.detail` like any
-/// other caller and only the page-local fields are new.
 #[derive(Clone)]
 pub(crate) struct DetailCtx {
-    pub base: App,
+    pub base: ViewContext,
     pub info: VideoDetail,
     pub known: VideoActions,
     pub video: VideoView,
     pub quality: Arc<QualityCell>,
     pub cid: Rc<Cell<i64>>,
+    /// The playback position shared with the toggle closure.
+    pub position: Rc<Cell<Duration>>,
 }
 
 impl Deref for DetailCtx {
-    type Target = App;
+    type Target = ViewContext;
 
-    fn deref(&self) -> &App {
+    fn deref(&self) -> &ViewContext {
         &self.base
     }
 }
 
-pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailLoad) {
+pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load: DetailLoad) {
     let app = &ctx.tui;
     let ui = &ctx.ui;
 
@@ -60,7 +60,6 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // comes from the detail, so a cached page shows 已关注 without a request.
     let known_actions = ctx
         .detail
-        .borrow()
         .actions
         .get(&detail.bvid)
         .copied()
@@ -71,8 +70,9 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // The cid arrives with the background data; the play button reads it here.
     // A part the user picked is kept in the state, so a re-render plays the
     // same part instead of dropping back to the first.
-    let selected_cid = ctx.detail.borrow().part_cid.unwrap_or(detail.cid);
-    let cid_cell = Rc::new(Cell::new(selected_cid));
+    let selected_cid = ctx.detail.part_cid.unwrap_or(detail.cid);
+    let cid_cell = ui.detail.player.cid.clone();
+    cid_cell.set(selected_cid);
 
     let comments_box = View::new(app).column().gap(1);
     // The page was rendered from a complete detail, so its comments are
@@ -102,13 +102,14 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     let cover_image = image.clone();
     // A re-render (a theme change) builds a new player, so it picks the file
     // the old one had open and keeps playing it.
-    let restore = ctx.detail.borrow().media.clone();
-    let was_playing = ctx.detail.borrow().playing;
-    let restore_position = ctx.detail.borrow().position;
+    let restore = ctx.detail.media.clone();
+    let was_playing = ctx.detail.playing;
+    let restore_position = ctx.detail.position;
+    let position_cell = Rc::new(Cell::new(restore_position));
     // The quality the stream is fetched with. Reused from the state, so a
     // re-render (theme change, action button, first play) keeps the user's
     // choice instead of dropping back to the default.
-    let quality = Arc::new(QualityCell::new(ctx.detail.borrow().quality));
+    let quality = Arc::new(QualityCell::new(ctx.detail.quality));
 
     // The page's shared context: every region takes this instead of the five
     // handles it used to clone one by one.
@@ -119,6 +120,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
         video: video_view.clone(),
         quality,
         cid: cid_cell,
+        position: position_cell,
     };
     let top = actions::top_bar(&page_ctx);
     let frame = detail::build(app, theme, &top, ctx.ui.prefs.border.get());
@@ -128,7 +130,11 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
         cover_box.add(&image);
     }
     if !detail.cover.is_empty() && !player_has_file {
-        crate::app::load::video_extras::load_cover(ctx, detail.cover.clone(), image);
+        ctx.images.load(detail.cover.clone(), move |result| {
+            if let Ok(bytes) = result {
+                let _ = image.load(&bytes);
+            }
+        });
     }
 
     let player = player::build(&page_ctx);
@@ -145,7 +151,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // are re-stored on every render, so they always point at the widgets on
     // screen.
     *ui.detail.content.info_col.borrow_mut() = Some(frame.side.info_col.clone());
-    *ui.detail.content.comments_box.borrow_mut() = Some(comments_box.clone());
+    *ui.detail.content.comments_box.borrow_mut() = Some(comments_box);
     cover_box.add(&player.actions);
     cover_box.add(&player.status);
 
@@ -175,9 +181,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
                 cover_box.add(&player.row);
                 cover_box.add(&player.actions);
                 cover_box.add(&player.status);
-                let mut detail_state = ctx.detail.borrow_mut();
-                detail_state.media = None;
-                detail_state.playing = false;
+                ctx.send(Action::ClearPlayback);
             }
         }
     } else {
@@ -194,14 +198,9 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // A detail that came back from the disk cache already carries the cid and
     // the comments; only a detail seeded from a card still needs the
     // background fetch. The caller says which one it handed over.
-    if load == DetailLoad::Seed {
-        crate::app::load::video_extras::spawn(
-            &page_ctx,
-            &frame.side.info_col,
-            &comments_box,
-            &player.known_length,
-        );
-    }
+    // A detail seeded from a card still needs the background fetch; the
+    // controller starts it after this render returns.
+    let _ = (load, &player.known_length);
 }
 
 #[cfg(test)]

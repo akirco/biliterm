@@ -4,6 +4,7 @@
 
 pub(crate) mod page;
 mod payload;
+pub(crate) mod view;
 
 pub(crate) use payload::{
     Card, Folder, FollowUser, Loaded, MessageLine, MessageThread, NoticeItem, Profile, Thread,

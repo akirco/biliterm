@@ -2,6 +2,7 @@
 //! handed, so a `TestApp` can render it with no network and no disk cache.
 
 use super::*;
+use crate::App;
 use crate::api::{Backend, BiliBackend};
 use crate::model::VideoComment;
 use crate::model::VideoPart;

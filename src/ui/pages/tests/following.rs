@@ -20,7 +20,7 @@ fn the_following_title_shows_the_page_number() {
         page.page_no = 2;
     }
     render_following(
-        &ctx,
+        &ctx.view_context(),
         &[FollowUser {
             mid,
             name: "甲".to_string(),
@@ -47,7 +47,7 @@ fn the_following_title_shows_the_page_number() {
         page.page_no = 2;
     }
     render_following(
-        &ctx,
+        &ctx.view_context(),
         &[FollowUser {
             mid,
             name: "甲".to_string(),
@@ -62,7 +62,7 @@ fn the_following_title_shows_the_page_number() {
 #[test]
 fn an_empty_following_list_says_so() {
     let f = fixture();
-    render_following(&f.ctx, &[], 0);
+    render_following(&f.ctx.view_context(), &[], 0);
     let screen = f.app.render().text();
     assert!(screen.contains("还没有关注任何用户"), "{screen}");
 }
@@ -92,9 +92,10 @@ fn scrolling_the_following_list_debounces_the_reload() {
             .remove_cards(&crate::cache::Cache::user_key(user.mid, 1));
     }
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
-    render_following(&ctx, &users, users.len() as i64);
+    render_following(&ctx.view_context(), &users, users.len() as i64);
     let list = ctx.ui.lists.secondary.borrow().clone().expect("list");
     list.perform(opentui::prelude::SelectAction::MoveDown);
+    f.app.advance(Duration::ZERO);
     assert_eq!(
         ctx.page.borrow().following_mid,
         Some(9_000_000_012),
@@ -119,7 +120,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
 #[test]
 fn an_empty_favorites_list_says_so() {
     let f = fixture();
-    render_favorites(&f.ctx, &[]);
+    render_favorites(&f.ctx.view_context(), &[]);
     let screen = f.app.render().text();
     assert!(screen.contains("还没有创建收藏夹"), "{screen}");
 }
@@ -137,15 +138,17 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
         videos: vec![card("BV1", "假后端给的视频")],
     });
     let ctx = f.ctx.with_backend(backend);
-
-    render_following(
+    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    crate::app::load::present(
         &ctx,
-        &[FollowUser {
-            mid,
-            name: "测试UP".to_string(),
-            sign: String::new(),
-        }],
-        1,
+        Loaded::Following(
+            vec![FollowUser {
+                mid,
+                name: "测试UP".to_string(),
+                sign: String::new(),
+            }],
+            1,
+        ),
     );
     let filled = f.app.wait_until(Duration::from_secs(2), || {
         f.app.render().text().contains("假后端给的视频")
@@ -163,14 +166,17 @@ fn the_following_pane_has_an_unfollow_button() {
     f.ctx.cache.store_cards(&key, 1, &[]);
     let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_backend(backend);
-    render_following(
+    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    crate::app::load::present(
         &ctx,
-        &[FollowUser {
-            mid,
-            name: "甲".to_string(),
-            sign: String::new(),
-        }],
-        1,
+        Loaded::Following(
+            vec![FollowUser {
+                mid,
+                name: "甲".to_string(),
+                sign: String::new(),
+            }],
+            1,
+        ),
     );
     let screen = f.app.render().text();
     f.ctx.cache.remove_cards(&key);
@@ -190,7 +196,7 @@ fn clicking_a_followed_user_selects_them() {
     let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_backend(backend);
     render_following(
-        &ctx,
+        &ctx.view_context(),
         &[
             FollowUser {
                 mid: 1,
@@ -208,6 +214,7 @@ fn clicking_a_followed_user_selects_them() {
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "乙").expect("the second user");
     f.app.click(x as u16, y as u16);
+    f.app.advance(Duration::ZERO);
     f.ctx.cache.remove_cards(&key);
     assert_eq!(
         ctx.page.borrow().following_mid,
@@ -234,14 +241,17 @@ fn a_style_switch_reframes_a_split_page() {
         .app()
         .set_theme(theme::palettes()[0].theme(StyleMode::Border));
     let ctx = f.ctx.with_backend(backend);
-    render_following(
+    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    crate::app::load::present(
         &ctx,
-        &[FollowUser {
-            mid,
-            name: "甲".to_string(),
-            sign: String::new(),
-        }],
-        1,
+        Loaded::Following(
+            vec![FollowUser {
+                mid,
+                name: "甲".to_string(),
+                sign: String::new(),
+            }],
+            1,
+        ),
     );
 
     let capture = f.app.render();
@@ -264,7 +274,7 @@ fn a_style_switch_reframes_a_split_page() {
         );
     }
 
-    restyle(&ctx, theme::palettes()[0], StyleMode::Filled);
+    restyle(&ctx.view_context(), theme::palettes()[0], StyleMode::Filled);
     let capture = f.app.render();
     for pane in [&panes.0, &panes.1] {
         let frame = pane.rect();

@@ -1,15 +1,16 @@
-use crate::App;
 use crate::model::Card;
+use crate::model::page::{Page, Screen};
 use crate::ui::components::add_notice;
+use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
-use crate::ui::state::Action;
+use crate::ui::state::{Action, HotList};
 use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-pub(crate) fn render_search(ctx: &App, cards: &[Card], notice: Option<&str>) {
+pub(crate) fn render_search(ctx: &ViewContext, cards: &[Card], notice: Option<&str>) {
     let theme = ctx.tui.theme();
     // The same field the comment box uses: a framed row in border mode, a
     // filled strip on the page in borderless mode.
@@ -18,7 +19,7 @@ pub(crate) fn render_search(ctx: &App, cards: &[Card], notice: Option<&str>) {
         .placeholder("输入关键词，回车搜索")
         .grow(1.0);
     style_input(&input, theme);
-    let keyword = ctx.page.borrow().keyword.clone();
+    let keyword = ctx.page.keyword.clone();
     if !keyword.is_empty() {
         input.set_value(&keyword);
     }
@@ -38,27 +39,21 @@ pub(crate) fn render_search(ctx: &App, cards: &[Card], notice: Option<&str>) {
         }
     }
 
-    // The handler only records the query and asks for the page again: the
-    // the load path already knows how to fetch and draw a search.
-    let page_state = ctx.page.clone();
-    let actions = ctx.ui.actions.clone();
+    // The handler turns Enter into a search command; the controller records
+    // the query and loads the page.
+    let hot = ctx.ui.hot.clone();
+    let actions = ctx.actions.clone();
     input.on_submit(move |_cx, text| {
         let text = text.trim().to_string();
-        let mut page = page_state.borrow_mut();
-        // Enter on an empty field runs the trending query under the pointer.
         let text = if text.is_empty() {
-            page.hot_pick.clone().unwrap_or_default()
+            hot.borrow().picked.clone().unwrap_or_default()
         } else {
             text
         };
         if text.is_empty() {
             return;
         }
-        page.keyword = text;
-        page.page_no = 1;
-        page.hot_pick = None;
-        drop(page);
-        let _ = actions.send(Action::LoadPage);
+        let _ = actions.send(Action::SubmitSearch(text));
     });
     // The field does not take the focus on entry: a click does, and Escape
     // gives it back to the sidebar. Until then the keys belong to the page.
@@ -72,7 +67,7 @@ const HOT_PAGE_SIZE: usize = 25;
 /// The trending searches, shown until something is typed. Moving the
 /// highlight records the pick; Enter on the empty field, or activating the
 /// highlighted row, runs it.
-fn render_hot(ctx: &App) {
+fn render_hot(ctx: &ViewContext) {
     let app = &ctx.tui;
     let theme = app.theme();
     // The heading is there before the words arrive, so the page never looks
@@ -81,7 +76,7 @@ fn render_hot(ctx: &App) {
     let head_row = View::new(app).row().padding_x(2);
     head_row.add(&head);
     // The built-in select draws the queries, scrolls them, and answers the
-    // pointer; Up/Down reach it through `move_hot`. The scroll hint matters
+    // pointer; Up/Down reach it through move_hot. The scroll hint matters
     // here: a page holds more rows than a short terminal shows.
     let list = Select::new(app)
         .show_description(false)
@@ -103,66 +98,56 @@ fn render_hot(ctx: &App) {
     // Moving the highlight only records the pick, so Enter on the empty field
     // runs the row under it. Activating the select (Enter on it, or a click on
     // the highlighted row) runs the query right away.
-    let page_state = ctx.page.clone();
     let hot_slot = ctx.ui.hot.clone();
     list.on_change(move |_cx, index, _option| {
         if let Some(word) = pick_at(&hot_slot, index) {
-            page_state.borrow_mut().hot_pick = Some(word);
+            hot_slot.borrow_mut().picked = Some(word);
         }
     });
 
-    let page_state = ctx.page.clone();
     let hot_slot = ctx.ui.hot.clone();
-    let actions = ctx.ui.actions.clone();
+    let actions = ctx.actions.clone();
     list.on_select(move |_cx, index, _option| {
         let Some(word) = pick_at(&hot_slot, index) else {
             return;
         };
-        {
-            let mut page = page_state.borrow_mut();
-            page.keyword = word;
-            page.page_no = 1;
-            page.hot_pick = None;
-        }
-        let _ = actions.send(Action::LoadPage);
+        let _ = actions.send(Action::SubmitSearch(word));
     });
 
-    if let Some(words) = ctx.load_hot_searches() {
-        fill_hot(ctx, words);
+    let hot = ctx.ui.hot.borrow();
+    if !hot.words.is_empty() {
         return;
     }
-    let backend = ctx.backend.clone();
-    let base = ctx.clone();
-    let future = async move { backend.hot_searches().await };
-    let _ = ctx.tui.spawn(future, move |_cx, result| {
-        if let Ok(words) = result {
-            base.remember_hot_searches(&words);
-            fill_hot(&base, words);
-        }
-    });
+    if hot.requested {
+        return;
+    }
+    drop(hot);
+    ctx.ui.hot.borrow_mut().requested = true;
+    ctx.send(Action::LoadHot);
 }
 
-/// The query the option at `index` of the page on screen stands for.
-fn pick_at(hot: &Rc<RefCell<crate::ui::state::HotList>>, index: usize) -> Option<String> {
+/// Replace the trending list once the controller has the words.
+pub(crate) fn fill_hot(ctx: &ViewContext, words: Vec<String>) {
+    {
+        let mut hot = ctx.ui.hot.borrow_mut();
+        hot.words = words;
+        hot.page = 1;
+        hot.requested = true;
+    }
+    build_hot_page(ctx);
+}
+
+/// The query the option at index of the page on screen stands for.
+fn pick_at(hot: &Rc<RefCell<HotList>>, index: usize) -> Option<String> {
     let hot = hot.borrow();
     hot.words
         .get((hot.page.max(1) - 1) * HOT_PAGE_SIZE + index)
         .cloned()
 }
 
-/// Keep the whole fetched list and draw its first page.
-fn fill_hot(ctx: &App, words: Vec<String>) {
-    {
-        let mut hot = ctx.ui.hot.borrow_mut();
-        hot.words = words;
-        hot.page = 1;
-    }
-    build_hot_page(ctx);
-}
-
 /// Draw the page held in the hot list, highlighting the first row or the one
 /// already picked.
-fn build_hot_page(ctx: &App) {
+fn build_hot_page(ctx: &ViewContext) {
     let (list, head, words, page, picked) = {
         let hot = ctx.ui.hot.borrow();
         let (Some(list), Some(head)) = (hot.list.clone(), hot.head.clone()) else {
@@ -173,7 +158,7 @@ fn build_hot_page(ctx: &App) {
             head,
             hot.words.clone(),
             hot.page.max(1),
-            ctx.page.borrow().hot_pick.clone(),
+            hot.picked.clone(),
         )
     };
     let pages = if words.is_empty() {
@@ -207,19 +192,14 @@ fn build_hot_page(ctx: &App) {
         .position(|word| picked.as_deref() == Some(word.as_str()))
         .unwrap_or(0);
     list.select(selected);
-    ctx.page.borrow_mut().hot_pick = Some(slice[selected].clone());
+    ctx.ui.hot.borrow_mut().picked = Some(slice[selected].clone());
 }
 
 /// Move the trending highlight by delta rows. Returns false when the search
 /// page has nothing to move, so the caller can try the next handler.
-pub(crate) fn move_hot(ctx: &App, delta: i32) -> bool {
-    {
-        let page = ctx.page.borrow();
-        if page.screen != crate::model::page::Screen::List(crate::model::page::Page::Search)
-            || !page.keyword.is_empty()
-        {
-            return false;
-        }
+pub(crate) fn move_hot(ctx: &ViewContext, delta: i32) -> bool {
+    if ctx.page.screen != Screen::List(Page::Search) || !ctx.page.keyword.is_empty() {
+        return false;
     }
     let Some(list) = ctx.ui.hot.borrow().list.clone() else {
         return false;
@@ -238,14 +218,9 @@ pub(crate) fn move_hot(ctx: &App, delta: i32) -> bool {
 
 /// Turn the trending list's page. Returns false when the search page is not
 /// showing it, so the caller can turn the results page instead.
-pub(crate) fn turn_hot_page(ctx: &App, delta: i32) -> bool {
-    {
-        let page = ctx.page.borrow();
-        if page.screen != crate::model::page::Screen::List(crate::model::page::Page::Search)
-            || !page.keyword.is_empty()
-        {
-            return false;
-        }
+pub(crate) fn turn_hot_page(ctx: &ViewContext, delta: i32) -> bool {
+    if ctx.page.screen != Screen::List(Page::Search) || !ctx.page.keyword.is_empty() {
+        return false;
     }
     let (pages, page) = {
         let hot = ctx.ui.hot.borrow();

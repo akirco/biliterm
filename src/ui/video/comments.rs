@@ -1,8 +1,7 @@
 //! The comment list and its 最新 / 默认 sort tabs.
 
-use crate::api::ApiError;
-use crate::app::detail::CommentSort;
 use crate::model::VideoComment;
+use crate::model::view::CommentSort;
 use crate::ui::components::{Tab, comment_tree};
 use crate::ui::style::style_sort_tab;
 use opentui::prelude::*;
@@ -13,7 +12,7 @@ use std::rc::Rc;
 pub(crate) fn fill_video_comments(
     comments_box: &View,
     app: &App,
-    comments: Result<Vec<VideoComment>, ApiError>,
+    comments: Result<Vec<VideoComment>, String>,
     hover: &Rc<RefCell<Vec<View>>>,
 ) {
     let theme = app.theme();
@@ -33,7 +32,7 @@ pub(crate) fn fill_video_comments(
 }
 
 /// The labels and underlines of both sort tabs. A click handler holds this
-/// instead of the `SortTabs` it is registered on, so the tab views are free to
+/// instead of the SortTabs it is registered on, so the tab views are free to
 /// drop with the page.
 #[derive(Clone)]
 pub(super) struct SortStyle {

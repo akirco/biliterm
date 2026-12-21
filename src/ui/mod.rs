@@ -16,6 +16,7 @@ pub(crate) const NAV: [(&str, &str); 8] = [
 ];
 
 pub(crate) mod components;
+pub(crate) mod context;
 pub(crate) mod dialogs;
 mod dims;
 mod format;

@@ -6,7 +6,7 @@ use super::*;
 #[test]
 fn the_player_row_shows_a_track_and_the_length_before_playing() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     // A frame first, so the row has a width, then the tick that draws the
     // bar: the timer reads the width from the previous layout.
     app.render();
@@ -50,7 +50,7 @@ fn the_player_row_shows_a_track_and_the_length_before_playing() {
 #[test]
 fn the_action_row_has_a_watch_later_button() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let capture = app.render();
     assert!(
         capture.cells.iter().any(|cell| cell.symbol == "\u{f017}"),
@@ -65,13 +65,13 @@ fn the_follow_button_reads_the_relation_from_the_detail() {
     let (app, ctx) = fixture();
     let mut detail = detail();
     detail.following = true;
-    render_video_detail(&ctx, &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
     let screen = app.render().text();
     assert!(screen.contains("已关注"), "{screen}");
 
     ctx.ui.layout.content.clear();
     detail.following = false;
-    render_video_detail(&ctx, &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
     let screen = app.render().text();
     assert!(screen.contains("关注"), "{screen}");
     assert!(!screen.contains("已关注"), "{screen}");
@@ -92,7 +92,7 @@ fn the_action_buttons_start_from_the_known_state() {
         },
     );
 
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let screen = app.render().text();
     assert!(screen.contains("已关注"), "{screen}");
     assert!(
@@ -111,7 +111,7 @@ fn the_action_buttons_start_from_the_known_state() {
 #[test]
 fn a_re_render_keeps_the_track_instead_of_blanking_it() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     app.render();
     app.advance(Duration::from_millis(300));
     app.render();
@@ -119,7 +119,7 @@ fn a_re_render_keeps_the_track_instead_of_blanking_it() {
     // `render_loaded` clears the content before it re-renders, so the
     // page is replaced rather than stacked.
     ctx.ui.layout.content.clear();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let screen = app.render().text();
     let row = screen
         .lines()
@@ -136,7 +136,7 @@ fn a_re_render_keeps_the_track_instead_of_blanking_it() {
 #[test]
 fn the_quality_picker_answers_the_pointer() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let capture = app.render();
     let (x, y) = {
         let mut found = None;
@@ -171,7 +171,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
     let theme = ctx.tui.theme();
     let coin = "\u{ede8}";
 
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let capture = app.render();
     let icon = capture
         .cells
@@ -190,7 +190,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
         },
     );
     ctx.ui.layout.content.clear();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let capture = app.render();
     let icon = capture
         .cells
@@ -205,7 +205,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
 #[test]
 fn the_counters_sit_two_to_a_line() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let screen = app.render().text();
     assert!(screen.contains("点赞 1 · 投币 1"), "{screen}");
     assert!(screen.contains("收藏 1 · 分享 1"), "{screen}");
@@ -221,7 +221,7 @@ fn the_counters_sit_two_to_a_line() {
 fn the_bvid_line_carries_the_publish_time() {
     let (app, ctx) = fixture();
     let detail = detail();
-    render_video_detail(&ctx, &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
     let screen = app.render().text();
     let time = crate::ui::format::format_datetime(detail.pubdate);
     assert!(
@@ -235,8 +235,8 @@ fn the_bvid_line_carries_the_publish_time() {
 fn escape_blurs_the_comment_field_before_leaving_the_video() {
     let (app, ctx) = fixture();
     crate::event::install(&ctx, &ctx.ui.layout.nav);
-    ctx.detail.borrow_mut().tab = crate::app::detail::DetailTab::Comments;
-    render_video_detail(&ctx, &detail(), DetailLoad::Full);
+    ctx.detail.borrow_mut().tab = crate::model::view::DetailTab::Comments;
+    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     app.render();
 
     let input = ctx

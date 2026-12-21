@@ -1,22 +1,19 @@
 use super::DetailCtx;
-use crate::api::ApiError;
-use crate::app::detail::Flag;
+use crate::model::view::Flag;
 use crate::ui::components::text_button;
-use crate::ui::components::toast::notify_toast;
-use crate::ui::state::Action;
+use crate::ui::state::{Action, Ui};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
 /// Repaint one action button in place, so a toggle shows at once without a
 /// full render (which would reset the info and comment scroll positions).
-pub(crate) fn paint_flag(app: &crate::App, flag: Flag, value: bool) {
-    let theme = app.tui.theme();
+pub(crate) fn paint_flag(ui: &Ui, theme: Theme, flag: Flag, value: bool) {
     let slot = match flag {
-        Flag::Liked => &app.ui.detail.actions.like_label,
-        Flag::Coined => &app.ui.detail.actions.coin_label,
-        Flag::Favorited => &app.ui.detail.actions.favorite_label,
-        Flag::Following => &app.ui.detail.actions.follow_label,
+        Flag::Liked => &ui.detail.actions.like_label,
+        Flag::Coined => &ui.detail.actions.coin_label,
+        Flag::Favorited => &ui.detail.actions.favorite_label,
+        Flag::Following => &ui.detail.actions.follow_label,
     };
     let Some(label) = slot.borrow().clone() else {
         return;
@@ -41,64 +38,8 @@ pub(crate) fn paint_flag(app: &crate::App, flag: Flag, value: bool) {
     });
 }
 
-/// Binds an action button: sign-in gate, request, notice, state update, and
-/// the reload that repaints the buttons.
-///
-/// The request receives the current value of the flag, set computes the value
-/// to store, and done picks the notice, so a toggle can say "已取消…" without
-/// a second table.
-fn bind_toggle<Fut, N, M>(
-    ctx: &DetailCtx,
-    button: &View,
-    flag: Flag,
-    request: impl Fn(bool) -> Fut + 'static,
-    set: N,
-    done: M,
-) where
-    Fut: Future<Output = Result<(), ApiError>> + Send + 'static,
-    N: Fn(bool) -> bool + Copy + 'static,
-    M: Fn(bool) -> &'static str + Copy + 'static,
-{
-    let weak = ctx.weak();
-    let bvid = ctx.info.bvid.clone();
-    // The relation the page was drawn with: the fallback until the server or
-    // a click answers.
-    let cached_following = ctx.known.following.unwrap_or(ctx.info.following);
-    button.on_click(move |cx, _event| {
-        let Some(base) = weak.upgrade() else {
-            return;
-        };
-        if !base.ensure_login() {
-            return;
-        }
-        let current = {
-            let state = base.detail.borrow();
-            let actions = state.actions.get(&bvid).copied().unwrap_or_default();
-            flag.get(actions, cached_following)
-        };
-        let future = request(current);
-        let weak = weak.clone();
-        let bvid = bvid.clone();
-        let _ = cx.app().spawn(future, move |cx, result| {
-            if result.is_err() {
-                return;
-            }
-            let Some(base) = weak.upgrade() else {
-                return;
-            };
-            notify_toast(cx.app(), &base.ui.toast, done(current));
-            let next = set(current);
-            base.record_video_action(&bvid, flag, next);
-            paint_flag(&base, flag, next);
-            // The counters and the comment list changed on the server; fetch
-            // them again and patch the panes instead of rebuilding the page.
-            crate::app::load::video_extras::refresh(&base);
-        });
-    });
-}
-
 /// A hollow heart, filled once the user liked the video. The Nerd Font
-/// solid/outline pair draws heavier than the plain ♥/♡ glyphs.
+/// solid/outline pair draws heavier than the plain heart glyphs.
 pub(super) fn like_icon(liked: bool) -> &'static str {
     if liked { "\u{f004}" } else { "\u{f08a}" }
 }
@@ -138,11 +79,7 @@ pub(super) fn action_button(
     (button, label)
 }
 
-/// Give `button` a background while the pointer is over it.
-///
-/// The handler keeps a `Weak` to the list that owns the buttons, not the
-/// button itself: a handler that captured its own button would keep it (and
-/// its label) alive after the page was replaced.
+/// Give button a background while the pointer is over it.
 pub(super) fn hover_button(
     button: View,
     hover_color: Color,
@@ -150,6 +87,7 @@ pub(super) fn hover_button(
 ) -> View {
     crate::ui::style::hover(button, hover_color, Color::TRANSPARENT, slot)
 }
+
 /// The bar above the player: back to the list, and follow or unfollow the
 /// author.
 pub(super) fn top_bar(ctx: &DetailCtx) -> View {
@@ -167,7 +105,7 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
         ctx.ui.prefs.border.get(),
     );
     {
-        let actions = ctx.ui.actions.clone();
+        let actions = ctx.actions.clone();
         back.on_click(move |_cx, _event| {
             let _ = actions.send(Action::CloseVideo);
         });
@@ -191,25 +129,15 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
         theme.foreground
     });
     *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
-    let follow_backend = ctx.backend.clone();
+    let actions = ctx.actions.clone();
+    let bvid = ctx.info.bvid.clone();
     let mid = ctx.info.author_mid;
-    bind_toggle(
-        ctx,
-        &follow,
-        Flag::Following,
-        move |following| {
-            let backend = follow_backend.clone();
-            async move { backend.follow(mid, !following).await }
-        },
-        |following| !following,
-        |following| {
-            if following {
-                "已取消关注"
-            } else {
-                "已关注"
-            }
-        },
-    );
+    follow.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::ToggleFollow {
+            bvid: bvid.clone(),
+            mid,
+        });
+    });
     top_right.add(&follow);
 
     top.add(&top_right);
@@ -241,19 +169,15 @@ fn coin_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.actions.coin_label.borrow_mut() = Some(coin_label);
-    let backend = ctx.backend.clone();
+    let actions = ctx.actions.clone();
+    let bvid = ctx.info.bvid.clone();
     let aid = ctx.info.aid;
-    bind_toggle(
-        ctx,
-        &coin,
-        Flag::Coined,
-        move |_| {
-            let backend = backend.clone();
-            async move { backend.coin(aid).await }
-        },
-        |_| true,
-        |_| "已投币",
-    );
+    coin.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::Coin {
+            bvid: bvid.clone(),
+            aid,
+        });
+    });
     coin
 }
 
@@ -267,25 +191,15 @@ fn like_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.actions.like_label.borrow_mut() = Some(like_label);
-    let backend = ctx.backend.clone();
+    let actions = ctx.actions.clone();
+    let bvid = ctx.info.bvid.clone();
     let aid = ctx.info.aid;
-    bind_toggle(
-        ctx,
-        &like,
-        Flag::Liked,
-        move |liked| {
-            let backend = backend.clone();
-            async move { backend.like(aid, !liked).await }
-        },
-        |liked| !liked,
-        |liked| {
-            if liked {
-                "已取消点赞"
-            } else {
-                "已点赞"
-            }
-        },
-    );
+    like.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::ToggleLike {
+            bvid: bvid.clone(),
+            aid,
+        });
+    });
     like
 }
 
@@ -300,57 +214,26 @@ fn favorite_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.actions.favorite_label.borrow_mut() = Some(favorite_label);
-    let backend = ctx.backend.clone();
+    let actions = ctx.actions.clone();
+    let bvid = ctx.info.bvid.clone();
     let aid = ctx.info.aid;
-    bind_toggle(
-        ctx,
-        &favorite,
-        Flag::Favorited,
-        move |favorited| {
-            let backend = backend.clone();
-            async move { backend.favorite(aid, !favorited).await }
-        },
-        |favorited| !favorited,
-        |favorited| {
-            if favorited {
-                "已取消收藏"
-            } else {
-                "已收藏"
-            }
-        },
-    );
+    favorite.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::ToggleFavorite {
+            bvid: bvid.clone(),
+            aid,
+        });
+    });
     favorite
 }
 
-/// Add the video to 稍后再看. A clock, and a one-way add: the list is a
-/// queue, so there is nothing to toggle back here.
+/// Add the video to 稍后再看. A clock, and a one-way add.
 fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
     let app = &ctx.tui;
     let (later, _) = action_button(app, theme, "\u{f017}", true, &ctx.ui.hover);
-    let backend = ctx.backend.clone();
-    let toast = ctx.ui.toast.clone();
-    let weak = ctx.weak();
+    let actions = ctx.actions.clone();
     let bvid = ctx.info.bvid.clone();
-    later.on_click(move |cx, _event| {
-        let Some(base) = weak.upgrade() else {
-            return;
-        };
-        if !base.ensure_login() {
-            return;
-        }
-        let future_backend = backend.clone();
-        let bvid = bvid.clone();
-        let future = async move {
-            future_backend
-                .toview_add(bvid)
-                .await
-                .map_err(|error| error.to_string())
-        };
-        let toast = toast.clone();
-        let _ = cx.app().spawn(future, move |cx, result| match result {
-            Ok(()) => notify_toast(cx.app(), &toast, "已添加到稍后再看"),
-            Err(error) => notify_toast(cx.app(), &toast, &format!("添加失败：{error}")),
-        });
+    later.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::AddToview { bvid: bvid.clone() });
     });
     later
 }
@@ -359,23 +242,19 @@ fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
     let app = &ctx.tui;
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
-    let weak = ctx.weak();
+    let actions = ctx.actions.clone();
     let bvid = ctx.info.bvid.clone();
     let title = ctx.info.title.clone();
     // A circled play, so the mpv button reads as a player and not as another
     // play/pause toggle next to the in-app triangle.
     let (external, _) = action_button(app, theme, "\u{f144}", true, &ctx.ui.hover);
     external.on_click(move |_cx, _event| {
-        let Some(base) = weak.upgrade() else {
-            return;
-        };
-        crate::app::actions::media::play_external(
-            &base,
-            &bvid,
-            cid_cell.get(),
-            quality.get(),
-            &title,
-        );
+        let _ = actions.send(Action::PlayExternal {
+            bvid: bvid.clone(),
+            cid: cid_cell.get(),
+            quality: quality.get(),
+            title: title.clone(),
+        });
     });
     external
 }

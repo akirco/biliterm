@@ -80,6 +80,8 @@ for path in each("ui"):
     check(
         path,
         [
+            "crate::App",
+            "crate::app::",
             "crate::cache::",
             "crate::api::fetch_",
             "bili::BiliClient",
@@ -87,6 +89,8 @@ for path in each("ui"):
             "base.client",
             ".cache.",
             "crate::external::",
+            "page.borrow_mut()",
+            "detail.borrow_mut()",
         ],
         "ui production code must go through the controller/service layer",
     )

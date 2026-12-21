@@ -4,7 +4,7 @@ use super::*;
 fn profile_shows_the_fields_it_was_handed() {
     let f = fixture();
     render_profile(
-        &f.ctx,
+        &f.ctx.view_context(),
         &Profile {
             name: "测试用户".to_string(),
             uid: 42,
@@ -29,7 +29,7 @@ fn profile_shows_the_fields_it_was_handed() {
 fn a_user_homepage_reuses_the_profile_layout() {
     let f = fixture();
     render_user(
-        &f.ctx,
+        &f.ctx.view_context(),
         &Profile {
             name: "别人".to_string(),
             uid: 7,
@@ -71,9 +71,9 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
             following: Some(false),
         };
         if homepage {
-            render_user(&f.ctx, &profile);
+            render_user(&f.ctx.view_context(), &profile);
         } else {
-            render_profile(&f.ctx, &profile);
+            render_profile(&f.ctx.view_context(), &profile);
         }
         let capture = f.app.render();
         let (x, title_y) = find_cell(&capture, "投").expect("card title");
@@ -153,7 +153,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
         videos: Vec::new(),
         following: None,
     };
-    render_profile(&f.ctx, &profile);
+    render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
     assert!(
         screen.contains("设置"),
@@ -163,7 +163,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
 
     f.ctx.page.borrow_mut().mine_tab = 1;
     f.ctx.ui.layout.content.clear();
-    render_profile(&f.ctx, &profile);
+    render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
     assert!(screen.contains("启动模式"), "{screen}");
     assert!(screen.contains("边框模式"), "{screen}");
@@ -196,7 +196,7 @@ fn the_settings_row_names_the_nav_place() {
         .nav_position
         .set(crate::settings::NavPosition::Bottom);
     render_profile(
-        &f.ctx,
+        &f.ctx.view_context(),
         &Profile {
             name: "测试用户".to_string(),
             uid: 42,
@@ -226,7 +226,7 @@ fn the_theme_cards_mark_the_selected_palette() {
     };
     f.ctx.page.borrow_mut().mine_tab = 1;
     f.ctx.ui.prefs.theme_index.set(1);
-    render_profile(&f.ctx, &profile);
+    render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
     assert!(screen.contains("● Dracula"), "{screen}");
     assert!(!screen.contains("● 默认"), "{screen}");

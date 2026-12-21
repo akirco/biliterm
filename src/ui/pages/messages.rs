@@ -1,15 +1,13 @@
-use crate::App;
-use crate::app::load::pane::{self, Pane};
-use crate::model::page::{Page, Screen};
 use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
+use crate::ui::context::ViewContext;
 use crate::ui::state::Action;
 use opentui::prelude::*;
 
 /// The 消息 page's four tabs, like the 历史 page's tab bar.
-fn message_tabs(ctx: &App) {
+fn message_tabs(ctx: &ViewContext) {
     let theme = ctx.tui.theme();
-    let current = ctx.page.borrow().message_tab;
+    let current = ctx.page.message_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
     for (index, (name, cells)) in [
         ("私信", 4usize),
@@ -22,21 +20,19 @@ fn message_tabs(ctx: &App) {
     {
         let tab = Tab::new(&ctx.tui, theme, name, index == current, cells);
         tab.hover(theme);
-        let page_state = ctx.page.clone();
-        let actions = ctx.ui.actions.clone();
+        let actions = ctx.actions.clone();
         tab.view.on_click(move |_cx, _event| {
-            page_state.borrow_mut().message_tab = index;
-            let _ = actions.send(Action::LoadPage);
+            let _ = actions.send(Action::SetMessageTab(index));
         });
         tab_bar.add(&tab.view);
     }
     ctx.ui.layout.content.add(&tab_bar);
 }
 
-pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
+pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     let theme = ctx.tui.theme();
     message_tabs(ctx);
-    let wanted = ctx.page.borrow().message.clone();
+    let wanted = ctx.page.message.clone();
     // A conversation opened from a user's homepage may not have a session yet:
     // put the user in the list so the shared thread pane can open it.
     let mut threads = threads.to_vec();
@@ -93,35 +89,30 @@ pub(crate) fn render_messages(ctx: &App, threads: &[MessageThread]) {
 
     let selected = threads[selected_index].clone();
     let first = Thread::of(&selected);
-    ctx.page.borrow_mut().message = Some(first.clone());
 
-    // The change handler records the thread and debounces the reload, so a
-    // fast wheel scroll only opens the conversation it stops on.
-    let page_state = ctx.page.clone();
-    let actions = ctx.ui.actions.clone();
-    let timer_slot = ctx.ui.lists.list_timer.clone();
-    let weak = ctx.weak();
+    // The change handler asks the controller to select the thread; the
+    // controller records the new selection and debounces the reload.
+    let actions = ctx.actions.clone();
     let threads_for_list = threads;
-    list.on_change(move |cx, index, _| {
+    list.on_change(move |_cx, index, _| {
         if let Some(thread) = threads_for_list.get(index) {
-            page_state.borrow_mut().message = Some(Thread::of(thread));
-            super::debounce_reload(
-                cx,
-                &timer_slot,
-                Screen::List(Page::Messages),
-                &weak,
-                &actions,
-            );
+            let _ = actions.send(Action::SelectThread(Thread::of(thread)));
         }
     });
 
-    load_messages_into(ctx, &right, first, false);
+    let name = crate::ui::format::clip(&first.name, 14);
+    right.add(
+        &Text::new(&ctx.tui, format!("@{name}"))
+            .bold()
+            .fg(theme.accent),
+    );
+    right.add(&Text::new(&ctx.tui, "加载中…").fg(theme.muted));
 }
 
 /// Draw one of the notification tabs (回复与@ / 收到喜欢 / 新增粉丝) as a
 /// selectable list inside a card: a framed panel in border mode, a filled
 /// surface block in borderless mode.
-pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
+pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
     let theme = ctx.tui.theme();
     message_tabs(ctx);
     if items.is_empty() {
@@ -170,39 +161,22 @@ pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
     ctx.ui.layout.content.add(&card);
 }
 
-fn load_messages_into(ctx: &App, right: &View, thread: Thread, force: bool) {
-    let pane = Pane::new(ctx, right);
-    let backend = ctx.backend.clone();
-    let talker = thread.talker;
-    let name = crate::ui::format::clip(&thread.name, 14);
-    pane::thread(
-        &pane,
-        talker,
-        force,
-        move |app, right| {
-            right.add(
-                &Text::new(app, format!("@{name}"))
-                    .bold()
-                    .fg(app.theme().accent),
-            );
-            right.add(&Text::new(app, "加载中…").fg(app.theme().muted));
-        },
-        async move { backend.messages(talker).await },
-        move |pane, result| fill_thread(pane, &thread, result),
-    );
-}
-
-fn fill_thread(pane: &Pane, thread: &Thread, result: Result<Vec<MessageLine>, String>) {
-    let app = &pane.tui;
-    let right = &pane.target;
+/// Fill the thread pane once the controller has fetched one conversation.
+pub(crate) fn fill_thread(
+    ctx: &ViewContext,
+    target: &View,
+    thread: &Thread,
+    result: Result<Vec<MessageLine>, String>,
+) {
+    let app = &ctx.tui;
     let theme = app.theme();
     let name = &thread.name;
-    right.clear();
-    right.add(&Text::new(app, format!("@{name}")).bold().fg(theme.accent));
+    target.clear();
+    target.add(&Text::new(app, format!("@{name}")).bold().fg(theme.accent));
     let lines = match result {
         Ok(lines) => lines,
         Err(error) => {
-            right.add(&Text::new(app, format!("加载失败：{error}")).fg(theme.error));
+            target.add(&Text::new(app, format!("加载失败：{error}")).fg(theme.error));
             return;
         }
     };
@@ -228,23 +202,20 @@ fn fill_thread(pane: &Pane, thread: &Thread, result: Result<Vec<MessageLine>, St
         log.add(&Text::new(app, "暂无消息").fg(theme.muted));
     }
     scroll.add(&log);
-    right.add(&scroll);
+    target.add(&scroll);
     scroll.scroll_to_bottom();
 
     let input = Input::new(app).placeholder("输入消息，回车发送").grow(1.0);
     {
-        let weak = pane.weak();
+        let actions = ctx.actions.clone();
         let talker = thread.talker;
         input.on_submit(move |_cx, text| {
             let text = text.trim().to_string();
             if text.is_empty() {
                 return;
             }
-            let Some(base) = weak.upgrade() else {
-                return;
-            };
-            crate::app::actions::messages::send(&base, talker, &text);
+            let _ = actions.send(Action::SendMessage { talker, text });
         });
     }
-    right.add(&input);
+    target.add(&input);
 }

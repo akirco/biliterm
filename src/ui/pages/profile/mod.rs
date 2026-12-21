@@ -8,12 +8,12 @@ mod settings;
 mod user;
 
 pub(crate) use mine::render_profile;
-pub(crate) use user::render_user;
+pub(crate) use user::{paint_follow_label, render_user};
 
-use crate::App;
 use crate::model::Profile;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
+use crate::ui::context::ViewContext;
 use crate::ui::format::clip;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
@@ -21,7 +21,7 @@ use crate::ui::style::titled_panel;
 use opentui::prelude::*;
 
 /// The panel and the uploads both profile pages share.
-fn profile_body(ctx: &App, profile: &Profile, theme: Theme, title: &str) {
+fn profile_body(ctx: &ViewContext, profile: &Profile, theme: Theme, title: &str) {
     let profile_panel = titled_panel(&ctx.tui, theme, title, ctx.ui.prefs.border.get()).gap(1);
     profile_panel.add(
         &Text::new(&ctx.tui, format!("昵称  {}", clip(&profile.name, 24)))

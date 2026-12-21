@@ -1,25 +1,23 @@
-use crate::App;
 use crate::model::Card;
 use crate::ui::components::{Tab, add_notice};
+use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
 use crate::ui::state::Action;
 use opentui::prelude::*;
 
-pub(crate) fn render_history(ctx: &App, cards: &[Card], notice: Option<&str>) {
+pub(crate) fn render_history(ctx: &ViewContext, cards: &[Card], notice: Option<&str>) {
     let theme = ctx.tui.theme();
-    let current = ctx.page.borrow().history_tab;
+    let current = ctx.page.history_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
     for (index, (name, width)) in [("历史", 4usize), ("稍后再看", 8)].into_iter().enumerate()
     {
         let tab = Tab::new(&ctx.tui, theme, name, index == current, width);
         tab.hover(theme);
 
-        let page_state = ctx.page.clone();
-        let actions = ctx.ui.actions.clone();
+        let actions = ctx.actions.clone();
         tab.view.on_click(move |_cx, _event| {
-            page_state.borrow_mut().history_tab = index;
-            let _ = actions.send(Action::LoadPage);
+            let _ = actions.send(Action::SetHistoryTab(index));
         });
         tab_bar.add(&tab.view);
     }

@@ -1,0 +1,151 @@
+//! Read-only view models and the small screen-state enums shared by the
+//! controller and the view. Nothing here performs I/O or holds handles.
+
+use crate::model::Thread;
+use crate::model::page::{Page, Screen};
+use crate::quality::Quality;
+use std::collections::HashMap;
+use std::path::PathBuf;
+use std::time::Duration;
+
+/// What the user did on a video. Kept per bvid, so a button still toggles
+/// the right way after the page was left and opened again.
+#[derive(Clone, Copy, Default, Debug)]
+pub struct VideoActions {
+    pub liked: bool,
+    pub coin: bool,
+    pub favorited: bool,
+    /// The follow state: `None` until the relation query or the user's click
+    /// says which way the button should read.
+    pub following: Option<bool>,
+}
+
+/// Which video action button a toggle affects.
+#[derive(Clone, Copy)]
+pub(crate) enum Flag {
+    Liked,
+    Coined,
+    Favorited,
+    Following,
+}
+
+impl Flag {
+    /// The current value. The follow state falls back to the detail's cached
+    /// relation when neither the server nor a click has answered yet.
+    pub(crate) fn get(self, actions: VideoActions, cached_following: bool) -> bool {
+        match self {
+            Self::Liked => actions.liked,
+            Self::Coined => actions.coin,
+            Self::Favorited => actions.favorited,
+            Self::Following => actions.following.unwrap_or(cached_following),
+        }
+    }
+
+    pub(crate) fn set(self, actions: &mut VideoActions, value: bool) {
+        match self {
+            Self::Liked => actions.liked = value,
+            Self::Coined => actions.coin = value,
+            Self::Favorited => actions.favorited = value,
+            Self::Following => actions.following = Some(value),
+        }
+    }
+}
+
+/// Which pane the video page shows on the right.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum DetailTab {
+    #[default]
+    Info,
+    Comments,
+}
+
+/// How the comments are ordered.
+#[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
+pub enum CommentSort {
+    /// Newest first, the 最新 tab.
+    Latest,
+    /// The order the API returns, the 默认 tab.
+    #[default]
+    Default,
+}
+
+impl CommentSort {
+    /// Whether this is the 最新 order.
+    pub fn is_latest(self) -> bool {
+        self == Self::Latest
+    }
+}
+
+/// Whether a detail page already carries everything, or is a card seed that
+/// still needs the video info and the comments.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub enum DetailLoad {
+    Seed,
+    Full,
+}
+
+/// Read-only snapshot of the list/page state a view renders.
+#[derive(Clone, Debug)]
+pub(crate) struct PageView {
+    pub screen: Screen,
+    pub page_no: u32,
+    pub keyword: String,
+    pub history_tab: usize,
+    pub message_tab: usize,
+    pub mine_tab: usize,
+    pub following_mid: Option<i64>,
+    pub favorite_media_id: Option<i64>,
+    pub user_following: Option<(i64, bool)>,
+    pub message: Option<Thread>,
+}
+
+impl Default for PageView {
+    fn default() -> Self {
+        Self {
+            screen: Screen::List(Page::Recommend),
+            page_no: 1,
+            keyword: String::new(),
+            history_tab: 0,
+            message_tab: 0,
+            mine_tab: 0,
+            following_mid: None,
+            favorite_media_id: None,
+            user_following: None,
+            message: None,
+        }
+    }
+}
+
+/// Read-only snapshot of the detail state a view renders.
+#[derive(Clone)]
+pub(crate) struct DetailView {
+    pub tab: DetailTab,
+    pub comment_sort: CommentSort,
+    pub quality: Quality,
+    pub part_cid: Option<i64>,
+    pub media: Option<PathBuf>,
+    pub playing: bool,
+    pub position: Duration,
+    pub actions: HashMap<String, VideoActions>,
+}
+
+impl Default for DetailView {
+    fn default() -> Self {
+        Self {
+            tab: DetailTab::default(),
+            comment_sort: CommentSort::default(),
+            quality: Quality::DEFAULT,
+            part_cid: None,
+            media: None,
+            playing: false,
+            position: Duration::ZERO,
+            actions: HashMap::new(),
+        }
+    }
+}
+
+/// Who is signed in, for the few places a view hides account-only controls.
+#[derive(Clone, Copy, Default)]
+pub(crate) struct Viewer {
+    pub current_uid: Option<i64>,
+}

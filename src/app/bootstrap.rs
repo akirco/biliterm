@@ -50,7 +50,6 @@ pub fn run() -> opentui::Result<()> {
     app.ui.prefs.ttl_minutes.set(ttl_minutes);
     app.cache.set_ttl(u64::from(ttl_minutes) * 60);
     app.ui.prefs.mpv_background.set(settings.mpv_background);
-    app.install_actions();
     event::install(&app, &ui.layout.nav);
     login::install(&app);
 

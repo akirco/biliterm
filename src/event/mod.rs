@@ -53,8 +53,8 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 ctx.go_to(next);
                 cx.prevent_default();
                 cx.stop_propagation();
-            } else if (key.matches("down") && crate::ui::pages::move_hot(&ctx, 1))
-                || (key.matches("up") && crate::ui::pages::move_hot(&ctx, -1))
+            } else if (key.matches("down") && crate::ui::pages::move_hot(&ctx.view_context(), 1))
+                || (key.matches("up") && crate::ui::pages::move_hot(&ctx.view_context(), -1))
             {
                 cx.prevent_default();
                 cx.stop_propagation();
