@@ -150,7 +150,7 @@ fn fetch_into(
         page.borrow_mut().last_loaded = Some(Loaded::Video(Box::new(updated.clone())));
         // The fresh detail is written to disk, so coming back to this video
         // does not fetch it again before the TTL runs out.
-        crate::cache::store_video(&updated);
+        app_ctx.cache.store_video(&updated);
         // The part picker is built with the page, so a video that turned out
         // to have several parts is drawn again; the state and the open player
         // are kept, so nothing restarts.

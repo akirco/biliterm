@@ -20,7 +20,7 @@ use crate::api::{Backend, BiliBackend};
 use crate::app::detail::DetailState;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
-use crate::cache;
+use crate::cache::Cache;
 use crate::r#const::SIDEBAR_WIDTH;
 use crate::event;
 use crate::model::Card;
@@ -46,6 +46,7 @@ pub(crate) struct AppInner {
     pub tui: Tui,
     pub client: BiliClient,
     pub backend: Arc<dyn Backend>,
+    pub cache: Arc<Cache>,
     pub page: Rc<RefCell<PageState>>,
     pub detail: Rc<RefCell<DetailState>>,
     pub login: Rc<RefCell<LoginState>>,
@@ -76,6 +77,7 @@ impl App {
             tui: tui.clone(),
             client: client.clone(),
             backend,
+            cache: Arc::new(Cache::open()),
             page: Rc::new(RefCell::new(PageState::default())),
             detail: Rc::new(RefCell::new(DetailState::default())),
             login: Rc::new(RefCell::new(LoginState::default())),
@@ -91,6 +93,7 @@ impl App {
             tui: self.tui.clone(),
             client: self.client.clone(),
             backend,
+            cache: self.cache.clone(),
             page: self.page.clone(),
             detail: self.detail.clone(),
             login: self.login.clone(),
@@ -126,7 +129,14 @@ impl App {
         // Everything but 推荐 / 热门 needs an account: ask for one instead of
         // loading a page that would only come back empty or rejected.
         if target.needs_login() && !self.client.is_logged_in() {
-            login_dialog::prompt(&self.tui, &self.client, &self.login, &self.ui, Some(index));
+            login_dialog::prompt(
+                &self.tui,
+                &self.cache,
+                &self.client,
+                &self.login,
+                &self.ui,
+                Some(index),
+            );
             return;
         }
         // A video page is left the way the back button leaves it: the player
@@ -228,7 +238,7 @@ impl App {
         if self.page.borrow().screen == Screen::Video
             && let Some(bvid) = self.detail.borrow().bvid.clone()
         {
-            crate::cache::restart_video(&bvid);
+            self.cache.restart_video(&bvid);
         }
         // The player goes away with the page: nothing keeps playing in the
         // background. Take it out first, so the borrow is released before the
@@ -429,9 +439,6 @@ pub fn run() -> opentui::Result<()> {
     }
     let client = builder.build().map_err(opentui::Error::other)?;
 
-    // Drop entries that are past their TTL before the first page is loaded.
-    cache::prune();
-
     let palettes = theme::palettes();
     // The startup look the settings tab saved last time; the defaults on a
     // first run.
@@ -451,12 +458,14 @@ pub fn run() -> opentui::Result<()> {
     let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
 
     let app = App::new(&tui, &client, backend, &ui);
+    // Drop entries that are past their TTL before the first page is loaded.
+    app.cache.prune();
     app.ui.prefs.theme_index.set(theme_index);
     app.remember_nav_position(settings.nav_position);
     // The cache lifetime applies before the first page is loaded.
     let ttl_minutes = settings.cache_ttl_minutes.max(1);
     app.ui.prefs.ttl_minutes.set(ttl_minutes);
-    cache::set_ttl(u64::from(ttl_minutes) * 60);
+    app.cache.set_ttl(u64::from(ttl_minutes) * 60);
     app.ui.prefs.mpv_background.set(settings.mpv_background);
     app.install_actions();
     event::install(&app, &ui.layout.nav);

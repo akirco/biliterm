@@ -6,8 +6,7 @@
 
 use crate::App;
 use crate::app::detail::DetailLoad;
-use crate::cache::{self, CachedPage};
-use crate::model::page::{Page, Screen};
+use crate::model::page::{Page, PageRequest, Screen};
 use crate::model::{Loaded, VideoDetail};
 use crate::ui::pages::render;
 use crate::ui::render_video_detail;
@@ -46,22 +45,16 @@ fn load_inner(ctx: &App, force: bool) {
         ctx.ui.lists.secondary.borrow_mut().take();
         let seed = ctx.detail.borrow().seed.clone();
         if let Some(seed) = seed {
-            let key = cache::video_key(&seed.bvid);
             // Opening the page stops its cache clock: the entry is touched
             // before it is read, so the time spent watching does not age it and
             // a reload in the middle of the video (the player opening, a tab
             // switch) still finds it. An entry that has already expired is
             // left alone, so a page opened much later fetches again.
             if !force {
-                cache::touch_video(&seed.bvid);
+                ctx.cache.touch_video(&seed.bvid);
             }
             // A cached detail for this video renders without a request.
-            if !force
-                && let Some(entry) = cache::load(&key)
-                && let Loaded::Video(detail) = &entry.loaded
-                && detail.bvid == seed.bvid
-            {
-                let detail = (**detail).clone();
+            if !force && let Some(detail) = ctx.cache.load_video(&seed.bvid) {
                 {
                     let mut page_state = ctx.page.borrow_mut();
                     page_state.last_loaded = Some(Loaded::Video(Box::new(detail.clone())));
@@ -82,7 +75,7 @@ fn load_inner(ctx: &App, force: bool) {
                 let mut page_state = ctx.page.borrow_mut();
                 // A forced refresh drops the cached detail.
                 if force {
-                    cache::remove(&key);
+                    ctx.cache.remove_video(&seed.bvid);
                 }
                 page_state.last_loaded = Some(Loaded::Video(Box::new(detail.clone())));
                 page_state.last_loaded_page = None;
@@ -101,19 +94,14 @@ fn load_inner(ctx: &App, force: bool) {
         let Some(mid) = ctx.page.borrow().user_mid else {
             return;
         };
-        let key = cache::homepage_key(mid);
         // A cached homepage for this user renders without a request.
-        if !force
-            && let Some(entry) = cache::load(&key)
-            && let Loaded::Profile(profile) = &entry.loaded
-            && profile.uid == mid
-        {
+        if !force && let Some(loaded) = ctx.cache.load_homepage(mid) {
             {
                 let mut page_state = ctx.page.borrow_mut();
-                page_state.last_loaded = Some(entry.loaded.clone());
+                page_state.last_loaded = Some(loaded.clone());
                 page_state.last_loaded_page = None;
             }
-            render(ctx, entry.loaded);
+            render(ctx, loaded);
             return;
         }
 
@@ -123,21 +111,12 @@ fn load_inner(ctx: &App, force: bool) {
             .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
 
         let backend = ctx.backend.clone();
-        let store_key = key;
+        let cache = ctx.cache.clone();
         let future = async move {
             let result = backend.user(mid).await;
             // The write happens on the async thread, not on the UI thread.
             if let Ok(loaded @ Loaded::Profile(_)) = &result {
-                cache::store(
-                    &store_key,
-                    &CachedPage {
-                        loaded: loaded.clone(),
-                        at: cache::now(),
-                        page_no: 1,
-                        keyword: String::new(),
-                        tab: 0,
-                    },
-                );
+                cache.store_homepage(mid, loaded);
             }
             result
         };
@@ -166,22 +145,22 @@ fn load_inner(ctx: &App, force: bool) {
     let Some(page) = screen.list() else {
         return;
     };
-    let key = cache::key_for(page, page_no, &keyword, tab);
+    let request = PageRequest {
+        page,
+        page_no,
+        keyword,
+        tab,
+    };
 
     // A cached page is read back from disk, so switching the sidebar does not
     // fetch again and does not keep every visited page in memory.
-    if !force
-        && let Some(entry) = cache::load(&key)
-        && entry.page_no == page_no
-        && entry.keyword == keyword
-        && entry.tab == tab
-    {
+    if !force && let Some(loaded) = ctx.cache.load_page(&request) {
         {
             let mut page_state = ctx.page.borrow_mut();
-            page_state.last_loaded = Some(entry.loaded.clone());
+            page_state.last_loaded = Some(loaded.clone());
             page_state.last_loaded_page = Some(page);
         }
-        render(ctx, entry.loaded);
+        render(ctx, loaded);
         return;
     }
 
@@ -190,25 +169,16 @@ fn load_inner(ctx: &App, force: bool) {
         .content
         .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
 
-    let keyword_for_fetch = keyword;
-    let store_key = key;
+    let store_request = request;
     let fetch_backend = ctx.backend.clone();
+    let cache = ctx.cache.clone();
     let future = async move {
         let result = fetch_backend
-            .page(page, page_no, keyword_for_fetch.clone(), tab)
+            .page(page, page_no, store_request.keyword.clone(), tab)
             .await;
         // The write happens on the async thread, not on the UI thread.
         if let Ok(loaded) = &result {
-            cache::store(
-                &store_key,
-                &CachedPage {
-                    loaded: loaded.clone(),
-                    at: cache::now(),
-                    page_no,
-                    keyword: keyword_for_fetch,
-                    tab,
-                },
-            );
+            cache.store_page(&store_request, loaded.clone());
         }
         result
     };

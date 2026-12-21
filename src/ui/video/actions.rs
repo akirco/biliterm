@@ -102,7 +102,14 @@ fn bind_toggle<Fut, N, M>(
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(cx.app(), &client, &login, &base.ui, None) {
+        if !crate::ui::dialogs::login::ensure(
+            cx.app(),
+            &base.cache,
+            &client,
+            &login,
+            &base.ui,
+            None,
+        ) {
             return;
         }
         let current = {
@@ -424,7 +431,14 @@ fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(cx.app(), &client, &login, &base.ui, None) {
+        if !crate::ui::dialogs::login::ensure(
+            cx.app(),
+            &base.cache,
+            &client,
+            &login,
+            &base.ui,
+            None,
+        ) {
             return;
         }
         let future_client = client.clone();

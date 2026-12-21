@@ -134,7 +134,14 @@ fn user_follow_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(cx.app(), &client, &login, &base.ui, None) {
+        if !crate::ui::dialogs::login::ensure(
+            cx.app(),
+            &base.cache,
+            &client,
+            &login,
+            &base.ui,
+            None,
+        ) {
             return;
         }
         let current = state.get();
@@ -304,7 +311,7 @@ fn ttl_row(ctx: &App, theme: Theme) -> View {
         base.ui.prefs.ttl_minutes.set(next);
         // The cache reads this, so the new lifetime applies right away and
         // not only after a restart.
-        crate::cache::set_ttl(u64::from(next) * 60);
+        base.cache.set_ttl(u64::from(next) * 60);
         let palettes = crate::theme::palettes();
         crate::ui::layouts::restyle(
             &base,

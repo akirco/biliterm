@@ -6,7 +6,9 @@
 
 use super::DetailCtx;
 use crate::app::detail::DetailState;
+use crate::cache::Cache;
 use crate::format::clock;
+use crate::model::page::{Page, PageRequest};
 use crate::theme::ThemeExt;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::state::{Action, DetailAction, DetailHook, PlaybackHandles};
@@ -25,6 +27,7 @@ const REPORT_INTERVAL: Duration = Duration::from_secs(15);
 /// and whether the player was playing on the previous tick.
 struct HistoryReporter {
     client: BiliClient,
+    cache: std::sync::Arc<Cache>,
     aid: i64,
     last_report: Option<Instant>,
     was_playing: bool,
@@ -43,6 +46,7 @@ impl HistoryReporter {
         if (due || stopped) && self.client.is_logged_in() {
             self.last_report = Some(Instant::now());
             let client = self.client.clone();
+            let cache = self.cache.clone();
             let aid = self.aid;
             let future = async move {
                 client
@@ -51,24 +55,20 @@ impl HistoryReporter {
                     .await
                     .map_err(|error| error.to_string())
             };
-            let _ = cx.app().spawn(future, |_cx, result| {
+            let _ = cx.app().spawn(future, move |_cx, result| {
                 if let Ok(response) = result
                     && response.code == 0
                 {
                     // The 历史 page caches its list: drop it so the next visit
                     // shows the video that was just watched.
-                    crate::cache::remove(&crate::cache::key_for(
-                        crate::model::page::Page::History,
-                        1,
-                        "",
-                        0,
-                    ));
-                    crate::cache::remove(&crate::cache::key_for(
-                        crate::model::page::Page::History,
-                        1,
-                        "",
-                        1,
-                    ));
+                    for tab in [0, 1] {
+                        cache.remove_page(&PageRequest {
+                            page: Page::History,
+                            page_no: 1,
+                            keyword: String::new(),
+                            tab,
+                        });
+                    }
                 }
             });
         }
@@ -179,6 +179,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         let cid_cell = ctx.cid.clone();
         let mut reporter = HistoryReporter {
             client: ctx.client.clone(),
+            cache: ctx.cache.clone(),
             aid: detail.aid,
             last_report: None,
             was_playing: false,

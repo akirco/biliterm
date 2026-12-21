@@ -223,6 +223,7 @@ fn fill_thread(pane: &Pane, thread: &Thread, result: Result<Vec<MessageLine>, St
     let input = Input::new(app).placeholder("输入消息，回车发送").grow(1.0);
     {
         let client = pane.client.clone();
+        let cache = pane.cache.clone();
         let actions = pane.ui.actions.clone();
         let talker = thread.talker;
         input.on_submit(move |cx, text| {
@@ -239,18 +240,19 @@ fn fill_thread(pane: &Pane, thread: &Thread, result: Result<Vec<MessageLine>, St
                     .map_err(|error| error.to_string())
             };
             let actions = actions.clone();
+            let cache = cache.clone();
             let _ = cx.app().spawn(future, move |_cx, result| {
                 if result.is_ok() {
                     // The sent message is not in the cached log: drop it so
                     // the reload fetches the conversation again. The session
                     // list's "last message" is stale too, so drop it as well.
-                    crate::cache::remove(&crate::cache::thread_key(talker));
-                    crate::cache::remove(&crate::cache::key_for(
-                        crate::model::page::Page::Messages,
-                        1,
-                        "",
-                        0,
-                    ));
+                    cache.remove_thread(talker);
+                    cache.remove_page(&crate::model::page::PageRequest {
+                        page: Page::Messages,
+                        page_no: 1,
+                        keyword: String::new(),
+                        tab: 0,
+                    });
                     let _ = actions.send(Action::LoadPage);
                 }
             });

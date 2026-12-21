@@ -71,3 +71,13 @@ impl From<Page> for Screen {
         Self::List(page)
     }
 }
+
+/// The sidebar page being loaded: which page, which page number, and the
+/// query state that tells one cached answer from another.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PageRequest {
+    pub page: Page,
+    pub page_no: u32,
+    pub keyword: String,
+    pub tab: usize,
+}

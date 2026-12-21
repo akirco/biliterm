@@ -354,7 +354,14 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
             let Some(base) = weak.upgrade() else {
                 return;
             };
-            if !crate::ui::dialogs::login::ensure(cx.app(), &client, &login, &base.ui, None) {
+            if !crate::ui::dialogs::login::ensure(
+                cx.app(),
+                &base.cache,
+                &client,
+                &login,
+                &base.ui,
+                None,
+            ) {
                 return;
             }
             let future_client = client.clone();

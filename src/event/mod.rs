@@ -112,7 +112,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 if key.matches("escape") {
                     login::close(cx.app(), &ctx.login, &ctx.ui);
                 } else if key.matches("r") {
-                    login::retry(cx.app(), &ctx.client, &ctx.login, &ctx.ui);
+                    login::retry(cx.app(), &ctx.cache, &ctx.client, &ctx.login, &ctx.ui);
                 }
                 cx.prevent_default();
                 cx.stop_propagation();

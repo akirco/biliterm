@@ -8,6 +8,7 @@
 
 use super::{Frame, frame};
 use crate::app::login::LoginState;
+use crate::cache::Cache;
 use crate::r#const::LOGIN_WIDTH;
 use crate::ui::components::toast::notify;
 use crate::ui::state::{Action, LoginUi, Ui};
@@ -136,6 +137,7 @@ impl LoginEvent {
 /// the dialog and returns `false`.
 pub(crate) fn ensure(
     app: &App,
+    cache: &Arc<Cache>,
     client: &BiliClient,
     login: &Rc<RefCell<LoginState>>,
     ui: &Ui,
@@ -144,7 +146,7 @@ pub(crate) fn ensure(
     if client.is_logged_in() {
         return true;
     }
-    prompt(app, client, login, ui, target);
+    prompt(app, cache, client, login, ui, target);
     false
 }
 
@@ -154,6 +156,7 @@ pub(crate) fn ensure(
 /// "just reload whatever is on screen".
 pub(crate) fn prompt(
     app: &App,
+    cache: &Arc<Cache>,
     client: &BiliClient,
     login: &Rc<RefCell<LoginState>>,
     ui: &Ui,
@@ -179,7 +182,7 @@ pub(crate) fn prompt(
         .set_text("正在获取二维码…")
         .fg(app.theme().muted);
     ui.dialogs.login.overlay.visible(true);
-    start(app, client, id, cancel);
+    start(app, cache, client, id, cancel);
 }
 
 /// Close the dialog without signing in. The running attempt is abandoned.
@@ -198,20 +201,27 @@ pub(crate) fn close(app: &App, login: &Rc<RefCell<LoginState>>, ui: &Ui) {
 }
 
 /// Retry the QR code of the open dialog (`r`).
-pub(crate) fn retry(app: &App, client: &BiliClient, login: &Rc<RefCell<LoginState>>, ui: &Ui) {
+pub(crate) fn retry(
+    app: &App,
+    cache: &Arc<Cache>,
+    client: &BiliClient,
+    login: &Rc<RefCell<LoginState>>,
+    ui: &Ui,
+) {
     let target = login.borrow().target;
-    prompt(app, client, login, ui, target);
+    prompt(app, cache, client, login, ui, target);
 }
 
-fn start(app: &App, client: &BiliClient, id: u64, cancel: Arc<AtomicBool>) {
+fn start(app: &App, cache: &Arc<Cache>, client: &BiliClient, id: u64, cancel: Arc<AtomicBool>) {
     let proxy = app.proxy();
     let client = client.clone();
-    let future = async move { run(&client, &proxy, id, &cancel).await };
+    let cache = cache.clone();
+    let future = async move { run(&client, &proxy, id, &cancel, &cache).await };
     let _ = app.spawn(future, |_cx, ()| {});
 }
 
 /// Ask for a QR code, then poll until it is confirmed, rejected, or expired.
-async fn run(client: &BiliClient, proxy: &AppProxy, id: u64, cancel: &AtomicBool) {
+async fn run(client: &BiliClient, proxy: &AppProxy, id: u64, cancel: &AtomicBool, cache: &Cache) {
     let response = match client.login().qrcode().await {
         Ok(response) => response,
         Err(error) => {
@@ -296,7 +306,7 @@ async fn run(client: &BiliClient, proxy: &AppProxy, id: u64, cancel: &AtomicBool
                 // The page cache keys are not account-scoped, so drop what was
                 // fetched before the sign-in: the new session must not read
                 // another account's pages back from disk.
-                crate::cache::clear();
+                cache.clear();
                 let _ = proxy.send(LoginEvent::Done { id });
                 return;
             }

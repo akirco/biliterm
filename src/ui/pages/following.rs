@@ -130,7 +130,14 @@ fn unfollow_button(pane: &Pane, mid: i64) -> View {
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(cx.app(), &client, &login, &base.ui, None) {
+        if !crate::ui::dialogs::login::ensure(
+            cx.app(),
+            &base.cache,
+            &client,
+            &login,
+            &base.ui,
+            None,
+        ) {
             return;
         }
         let future_client = client.clone();
@@ -152,8 +159,13 @@ fn unfollow_button(pane: &Pane, mid: i64) -> View {
                     // Drop the cached following pages so the list drops the
                     // user; the next page may have shifted too.
                     let page_no = base.page.borrow().page_no.max(1);
-                    for page in [page_no, page_no + 1] {
-                        crate::cache::remove(&crate::cache::key_for(Page::Following, page, "", 0));
+                    for page_no in [page_no, page_no + 1] {
+                        base.cache.remove_page(&crate::model::page::PageRequest {
+                            page: Page::Following,
+                            page_no,
+                            keyword: String::new(),
+                            tab: 0,
+                        });
                     }
                     notify_toast(cx.app(), &toast, "已取消关注");
                     let _ = base.ui.actions.send(Action::RefreshPage);
