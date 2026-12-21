@@ -138,8 +138,11 @@ impl App {
         let playback = {
             let tui = self.tui.clone();
             let client = self.client.clone();
+            let provider = self.provider();
             PlaybackService::new(
-                move |bvid, cid, quality| crate::playback::start(&tui, &client, bvid, cid, quality),
+                move |id, cid, quality| {
+                    crate::playback::start(&tui, &client, provider.clone(), id, cid, quality)
+                },
                 crate::playback::stop,
             )
         };

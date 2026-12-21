@@ -4,7 +4,7 @@
 //! A view never owns the controller or the outside world. Mutations travel as
 //! [`Action`]s; the controller updates state and asks the view to draw again.
 
-use crate::model::provider::Capabilities;
+use crate::model::provider::{Capabilities, ContentId};
 use crate::model::view::{DetailView, PageView, Viewer};
 use crate::playback::Stream;
 use crate::ui::state::{Action, Ui};
@@ -38,7 +38,7 @@ impl Images {
 
 /// Starts and stops the stream download for a video. The view decides which
 /// file to open; the controller/service owns the transfer.
-type StreamStart = Rc<dyn Fn(String, i64, u8) -> Arc<Stream>>;
+type StreamStart = Rc<dyn Fn(ContentId, i64, u8) -> Arc<Stream>>;
 type StreamStop = Rc<dyn Fn(&mut Option<Arc<Stream>>)>;
 
 #[derive(Clone)]
@@ -49,7 +49,7 @@ pub(crate) struct PlaybackService {
 
 impl PlaybackService {
     pub(crate) fn new(
-        start: impl Fn(String, i64, u8) -> Arc<Stream> + 'static,
+        start: impl Fn(ContentId, i64, u8) -> Arc<Stream> + 'static,
         stop: impl Fn(&mut Option<Arc<Stream>>) + 'static,
     ) -> Self {
         Self {
@@ -58,8 +58,8 @@ impl PlaybackService {
         }
     }
 
-    pub(crate) fn start(&self, bvid: String, cid: i64, quality: u8) -> Arc<Stream> {
-        (self.start)(bvid, cid, quality)
+    pub(crate) fn start(&self, id: ContentId, cid: i64, quality: u8) -> Arc<Stream> {
+        (self.start)(id, cid, quality)
     }
 
     pub(crate) fn stop(&self, slot: &mut Option<Arc<Stream>>) {

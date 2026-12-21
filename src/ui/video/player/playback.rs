@@ -87,7 +87,7 @@ pub(super) fn open_stream(
 /// The play/pause toggle. It also reopens the player at the current position
 /// when a quality change swapped the file under it.
 pub(super) fn toggle(ctx: &DetailCtx) -> DetailAction {
-    let bvid = ctx.info.id.display().to_string();
+    let id = ctx.info.id.clone();
     let video = ctx.video.clone();
     let quality = ctx.quality.clone();
     let cid = ctx.cid.clone();
@@ -119,7 +119,7 @@ pub(super) fn toggle(ctx: &DetailCtx) -> DetailAction {
         // and it resumes from the bytes on disk.
         let wanted = quality.get();
         let reuse = handles.stream.borrow().clone().filter(|stream| {
-            stream.bvid == bvid
+            stream.id == id
                 && stream.cid == cid.get()
                 && stream.quality == wanted.qn()
                 && stream.failed().is_none()
@@ -128,7 +128,7 @@ pub(super) fn toggle(ctx: &DetailCtx) -> DetailAction {
             Some(stream) => stream,
             None => {
                 playback.stop(&mut handles.stream.borrow_mut());
-                let stream = playback.start(bvid.clone(), cid.get(), wanted.qn());
+                let stream = playback.start(id.clone(), cid.get(), wanted.qn());
                 *handles.stream.borrow_mut() = Some(stream.clone());
                 stream
             }

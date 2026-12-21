@@ -1,6 +1,7 @@
 //! One video's download: the counters the UI watches, and the file the player
 //! reads while it is still being written.
 
+use crate::model::provider::ContentId;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
@@ -39,7 +40,7 @@ impl Progress {
 /// `pub(super)` only so [`super::download`], the module that writes them, can
 /// reach them.
 pub(crate) struct Stream {
-    pub bvid: String,
+    pub id: ContentId,
     /// The part (分P) the stream was fetched for; another part is another file.
     pub cid: i64,
     /// The quality the stream was fetched with; a change starts a new stream.
@@ -112,7 +113,7 @@ mod tests {
 
     fn stream(done: u64, total: u64, complete: bool) -> Stream {
         Stream {
-            bvid: "BV1xx411c7mD".to_string(),
+            id: ContentId::bilibili("BV1xx411c7mD", 1),
             cid: 1,
             quality: 64,
             path: PathBuf::from("test.mp4"),

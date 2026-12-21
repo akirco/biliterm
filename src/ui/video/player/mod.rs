@@ -36,9 +36,9 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
     let quality = ctx.quality.clone();
 
     let cached_bar = ui.detail.player.bar.borrow().clone();
-    let video_key = detail.id.display().to_string();
+    let video_key = detail.id.clone();
     let (bar_fill, bar_rest) = match cached_bar {
-        Some((bvid, fill, rest)) if bvid == video_key => {
+        Some((id, fill, rest)) if id == video_key => {
             fill.fg(theme.accent);
             rest.fg(theme.border);
             (fill, rest)

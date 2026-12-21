@@ -204,8 +204,8 @@ pub(crate) struct List {
 #[derive(Clone, Default)]
 pub(crate) struct PlayerSlots {
     pub video: Rc<RefCell<Option<VideoView>>>,
-    /// The progress bar's two halves, with the bvid they were drawn for.
-    pub bar: Rc<RefCell<Option<(String, Text, Text)>>>,
+    /// The progress bar's two halves, with the video they were drawn for.
+    pub bar: Rc<RefCell<Option<(ContentId, Text, Text)>>>,
     pub timer: Rc<RefCell<Option<TimerId>>>,
     /// The play action and the album of the current render: the single event
     /// handler on the player reads these slots.

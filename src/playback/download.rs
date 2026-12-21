@@ -1,7 +1,8 @@
 //! Starting a download, resuming one, and stopping it.
 
 use super::stream::Stream;
-use crate::api::fetch_play_stream;
+use crate::api::Provider;
+use crate::model::provider::ContentId;
 use crate::paths;
 use bili::BiliClient;
 use opentui::prelude::*;
@@ -14,10 +15,14 @@ use std::sync::{Arc, Mutex};
 /// file instead of resuming bytes that belong to another part or rendition.
 /// The bvid is filtered to ASCII alphanumerics first, so it can never escape
 /// the download directory.
-fn paths(bvid: &str, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
+fn paths(id: &ContentId, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
     let dir = paths::video_dir();
-    let safe: String = bvid.chars().filter(char::is_ascii_alphanumeric).collect();
-    let name = format!("{safe}-p{cid}-q{quality}.mp4");
+    let safe: String = id
+        .display()
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect();
+    let name = format!("{}-{safe}-p{cid}-q{quality}.mp4", id.source().key());
     let path = dir.join(&name);
     let marker = dir.join(format!("{name}.done"));
     (path, marker)
@@ -77,13 +82,14 @@ fn prune(keep: &PathBuf) {
 pub(crate) fn start(
     app: &App,
     client: &BiliClient,
-    bvid: String,
+    provider: Arc<dyn Provider>,
+    id: ContentId,
     cid: i64,
     quality: u8,
 ) -> Arc<Stream> {
-    let (path, marker) = paths(&bvid, cid, quality);
+    let (path, marker) = paths(&id, cid, quality);
     let stream = Arc::new(Stream {
-        bvid,
+        id,
         cid,
         quality,
         path: path.clone(),
@@ -115,13 +121,19 @@ pub(crate) fn start(
 
     let client = client.clone();
     let handle = stream.clone();
-    let future = async move { download(&client, &handle, cid, quality).await };
+    let future = async move { download(&client, provider, &handle, cid, quality).await };
     let _ = app.spawn(future, |_cx, ()| {});
     stream
 }
 
-async fn download(client: &BiliClient, stream: &Stream, cid: i64, quality: u8) {
-    let (url, size) = match fetch_play_stream(client, &stream.bvid, cid, quality).await {
+async fn download(
+    client: &BiliClient,
+    provider: Arc<dyn Provider>,
+    stream: &Stream,
+    cid: i64,
+    quality: u8,
+) {
+    let (url, size) = match provider.play_stream(stream.id.clone(), cid, quality).await {
         Ok(value) => value,
         Err(error) => return stream.fail(error),
     };
@@ -209,8 +221,8 @@ mod tests {
 
     #[test]
     fn each_quality_gets_its_own_file() {
-        let (low, low_marker) = paths("BV1xx411c7mD", 1, 32);
-        let (high, high_marker) = paths("BV1xx411c7mD", 1, 80);
+        let (low, low_marker) = paths(&ContentId::bilibili("BV1xx411c7mD", 1), 1, 32);
+        let (high, high_marker) = paths(&ContentId::bilibili("BV1xx411c7mD", 1), 1, 80);
         assert_ne!(low, high, "a quality change must not resume the old bytes");
         assert_ne!(low_marker, high_marker);
         assert!(low.to_string_lossy().contains("BV1xx411c7mD"));
@@ -224,7 +236,7 @@ mod tests {
 
     #[test]
     fn a_bvid_cannot_escape_the_download_dir() {
-        let (path, _) = paths("../../evil", 1, 32);
+        let (path, _) = paths(&ContentId::bilibili("../../evil", 1), 1, 32);
         assert_eq!(
             path.parent(),
             Some(paths::video_dir().as_path()),
@@ -236,7 +248,7 @@ mod tests {
     #[test]
     fn stopping_a_stream_clears_the_slot_and_flags_the_download() {
         let mut slot = Some(Arc::new(Stream {
-            bvid: "BV1xx411c7mD".to_string(),
+            id: ContentId::bilibili("BV1xx411c7mD", 1),
             cid: 1,
             quality: 64,
             path: PathBuf::from("test.mp4"),

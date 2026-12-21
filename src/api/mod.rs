@@ -25,7 +25,6 @@ pub(crate) use registry::Providers;
 #[cfg(test)]
 pub(crate) use provider::Answer;
 pub(crate) use video::VideoPayload;
-pub(crate) use video::fetch_play_stream;
 
 /// What can go wrong while talking to Bilibili.
 #[derive(Debug, thiserror::Error)]
