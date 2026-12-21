@@ -5,14 +5,12 @@
 //! the player is [`open_stream`] and the toggle that starts it.
 
 use super::DetailCtx;
+use crate::api::Backend;
 use crate::app::detail::DetailState;
-use crate::cache::Cache;
 use crate::format::clock;
-use crate::model::page::{Page, PageRequest};
 use crate::theme::ThemeExt;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::state::{Action, DetailAction, DetailHook, PlaybackHandles};
-use bili::BiliClient;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -26,8 +24,8 @@ const REPORT_INTERVAL: Duration = Duration::from_secs(15);
 /// State of the playback history reporter: the last time progress was sent
 /// and whether the player was playing on the previous tick.
 struct HistoryReporter {
-    client: BiliClient,
-    cache: std::sync::Arc<Cache>,
+    backend: std::sync::Arc<dyn Backend>,
+    weak: crate::app::WeakApp,
     aid: i64,
     last_report: Option<Instant>,
     was_playing: bool,
@@ -43,32 +41,19 @@ impl HistoryReporter {
                 .last_report
                 .is_none_or(|at| at.elapsed() >= REPORT_INTERVAL);
         let stopped = !playing && self.was_playing;
-        if (due || stopped) && self.client.is_logged_in() {
+        if (due || stopped) && self.backend.is_logged_in() {
             self.last_report = Some(Instant::now());
-            let client = self.client.clone();
-            let cache = self.cache.clone();
+            let backend = self.backend.clone();
+            let weak = self.weak.clone();
             let aid = self.aid;
-            let future = async move {
-                client
-                    .history()
-                    .report(aid, cid, seconds)
-                    .await
-                    .map_err(|error| error.to_string())
-            };
+            let future = async move { backend.report_history(aid, cid, seconds).await };
             let _ = cx.app().spawn(future, move |_cx, result| {
-                if let Ok(response) = result
-                    && response.code == 0
+                if result.is_ok()
+                    && let Some(base) = weak.upgrade()
                 {
                     // The 历史 page caches its list: drop it so the next visit
                     // shows the video that was just watched.
-                    for tab in [0, 1] {
-                        cache.remove_page(&PageRequest {
-                            page: Page::History,
-                            page_no: 1,
-                            keyword: String::new(),
-                            tab,
-                        });
-                    }
+                    base.clear_history_cache();
                 }
             });
         }
@@ -178,8 +163,8 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         let stream_watch = ui.detail.stream.clone();
         let cid_cell = ctx.cid.clone();
         let mut reporter = HistoryReporter {
-            client: ctx.client.clone(),
-            cache: ctx.cache.clone(),
+            backend: ctx.backend.clone(),
+            weak: ctx.weak(),
             aid: detail.aid,
             last_report: None,
             was_playing: false,
@@ -321,7 +306,6 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
 /// from the shared slots and keeps a `Weak` to the player, so re-rendering the
 /// page neither adds handlers nor keeps the old page alive.
 pub(super) fn watch(ctx: &DetailCtx) {
-    let client = ctx.client.clone();
     let detail_state = ctx.detail.clone();
     let handles = ctx.ui.playback();
     let video_slot = Rc::downgrade(&ctx.ui.detail.video);
@@ -364,7 +348,6 @@ pub(super) fn watch(ctx: &DetailCtx) {
                     status.set_text("缓冲中…");
                     status.visible(true);
                 }
-                let client = client.clone();
                 let detail_state = detail_state.clone();
                 let handles = handles.clone();
                 // The callback outlives this call, so it keeps its own
@@ -374,7 +357,7 @@ pub(super) fn watch(ctx: &DetailCtx) {
                     if let Some(status) = &status {
                         status.visible(false);
                     }
-                    open_stream(cx.app(), &client, &view, &detail_state, &handles, &next, at);
+                    open_stream(cx.app(), &view, &detail_state, &handles, &next, at);
                 });
             } else {
                 if let Some(label) = &play_label {
@@ -485,7 +468,6 @@ fn set_bar(filled: &Text, rest: &Text, ratio: f64, width: usize) {
 /// file-based player gets.
 fn open_stream(
     app: &App,
-    client: &BiliClient,
     view: &VideoView,
     state: &Rc<RefCell<DetailState>>,
     handles: &PlaybackHandles,
@@ -539,7 +521,6 @@ fn open_stream(
 
     // Not enough on disk yet, or a file the demuxer cannot read yet: wait for
     // the next chunk and try again.
-    let client = client.clone();
     let view = view.clone();
     let handles = handles.clone();
     let next = stream.clone();
@@ -559,7 +540,7 @@ fn open_stream(
             notify_toast(cx.app(), &handles.toast, "下载停滞，稍后再试");
             return;
         }
-        open_stream(cx.app(), &client, &view, &state, &handles, &next, from);
+        open_stream(cx.app(), &view, &state, &handles, &next, from);
     });
 }
 
@@ -614,13 +595,7 @@ fn toggle(ctx: &DetailCtx) -> DetailAction {
             Some(stream) => stream,
             None => {
                 crate::playback::stop(&mut handles.stream.borrow_mut());
-                let stream = crate::playback::start(
-                    &base.tui,
-                    &base.client,
-                    bvid.clone(),
-                    cid.get(),
-                    wanted.qn(),
-                );
+                let stream = base.start_stream(bvid.clone(), cid.get(), wanted.qn());
                 *handles.stream.borrow_mut() = Some(stream.clone());
                 stream
             }
@@ -641,15 +616,7 @@ fn toggle(ctx: &DetailCtx) -> DetailAction {
         }
         // The player opens as soon as the head start has landed and keeps
         // reading the same file as it grows.
-        open_stream(
-            &base.tui,
-            &base.client,
-            &video,
-            state,
-            &handles,
-            &stream,
-            from,
-        );
+        open_stream(&base.tui, &video, state, &handles, &stream, from);
     })
 }
 

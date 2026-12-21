@@ -9,18 +9,21 @@ use crate::model::page::Page;
 use bili::BiliClient;
 use std::sync::atomic::{AtomicBool, Ordering};
 
+mod actions;
+mod auth;
 mod backend;
 mod cards;
 mod messages;
 mod pages;
 mod video;
 
+pub(crate) use auth::LoginPoll;
 pub(crate) use backend::{Backend, BiliBackend};
 // The fake backend in the page tests builds these by hand.
 #[cfg(test)]
 pub(crate) use backend::Answer;
-pub(crate) use pages::fetch_hot_searches;
-pub(crate) use video::{fetch_comments, fetch_play_stream, fetch_video_extras};
+pub(crate) use video::VideoPayload;
+pub(crate) use video::fetch_play_stream;
 
 /// What can go wrong while talking to Bilibili.
 #[derive(Debug, thiserror::Error)]

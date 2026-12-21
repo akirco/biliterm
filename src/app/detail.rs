@@ -19,6 +19,37 @@ pub struct VideoActions {
     pub following: Option<bool>,
 }
 
+/// Which video action button a toggle affects.
+#[derive(Clone, Copy)]
+pub(crate) enum Flag {
+    Liked,
+    Coined,
+    Favorited,
+    Following,
+}
+
+impl Flag {
+    /// The current value. The follow state falls back to the detail's cached
+    /// relation when neither the server nor a click has answered yet.
+    pub(crate) fn get(self, actions: VideoActions, cached_following: bool) -> bool {
+        match self {
+            Self::Liked => actions.liked,
+            Self::Coined => actions.coin,
+            Self::Favorited => actions.favorited,
+            Self::Following => actions.following.unwrap_or(cached_following),
+        }
+    }
+
+    pub(crate) fn set(self, actions: &mut VideoActions, value: bool) {
+        match self {
+            Self::Liked => actions.liked = value,
+            Self::Coined => actions.coin = value,
+            Self::Favorited => actions.favorited = value,
+            Self::Following => actions.following = Some(value),
+        }
+    }
+}
+
 /// Which pane the video page shows on the right.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum DetailTab {

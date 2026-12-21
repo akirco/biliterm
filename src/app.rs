@@ -11,24 +11,24 @@
 //! read and write it. Keeping each block in its own `Rc` also lets a handler
 //! hold `page` or `detail` without keeping the whole view tree alive.
 
+pub(crate) mod actions;
 pub(crate) mod detail;
 pub(crate) mod load;
 pub(crate) mod login;
 pub(crate) mod page;
 
 use crate::api::{Backend, BiliBackend};
-use crate::app::detail::DetailState;
+use crate::app::detail::{DetailState, Flag};
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
 use crate::r#const::SIDEBAR_WIDTH;
 use crate::event;
-use crate::model::Card;
-use crate::model::page::{Page, Screen};
+use crate::model::page::{Page, PageRequest, Screen};
+use crate::model::{Card, VideoDetail};
 use crate::paths;
 use crate::settings::{self, NavPosition};
 use crate::theme;
-use crate::ui::dialogs::login as login_dialog;
 use crate::ui::state::{Action, Ui};
 
 use bili::BiliClient;
@@ -124,19 +124,67 @@ impl App {
         });
     }
 
+    /// Gate an account action: return \`true\` when signed in, otherwise open
+    /// the QR dialog and return \`false\`.
+    pub(crate) fn ensure_login(&self) -> bool {
+        login::ensure(self, None)
+    }
+
+    /// Remember one video action button's new state.
+    pub(crate) fn record_video_action(&self, bvid: &str, flag: Flag, value: bool) {
+        let mut state = self.detail.borrow_mut();
+        let entry = state.actions.entry(bvid.to_string()).or_default();
+        flag.set(entry, value);
+    }
+
+    /// Apply a new cache lifetime in minutes immediately.
+    pub(crate) fn set_cache_ttl(&self, minutes: u32) {
+        self.cache.set_ttl(u64::from(minutes) * 60);
+    }
+
+    /// Remember the trending searches fetched for the search page.
+    pub(crate) fn remember_hot_searches(&self, words: &[String]) {
+        self.cache.store_hot(words);
+    }
+
+    /// Cache a complete video detail.
+    pub(crate) fn store_video_detail(&self, detail: &VideoDetail) {
+        self.cache.store_video(detail);
+    }
+
+    /// Start (or resume) the stream for a video part and quality.
+    pub(crate) fn start_stream(
+        &self,
+        bvid: String,
+        cid: i64,
+        quality: u8,
+    ) -> Arc<crate::playback::Stream> {
+        crate::playback::start(&self.tui, &self.client, bvid, cid, quality)
+    }
+
+    /// Read the cached trending searches, if any.
+    pub(crate) fn load_hot_searches(&self) -> Option<Vec<String>> {
+        self.cache.load_hot()
+    }
+
+    /// Drop the cached history lists after a watch-progress report.
+    pub(crate) fn clear_history_cache(&self) {
+        for tab in [0, 1] {
+            self.cache.remove_page(&PageRequest {
+                page: Page::History,
+                page_no: 1,
+                keyword: String::new(),
+                tab,
+            });
+        }
+    }
+
     pub(crate) fn go_to(&self, index: usize) {
         let target = Page::from_index(index);
         // Everything but 推荐 / 热门 needs an account: ask for one instead of
         // loading a page that would only come back empty or rejected.
-        if target.needs_login() && !self.client.is_logged_in() {
-            login_dialog::prompt(
-                &self.tui,
-                &self.cache,
-                &self.client,
-                &self.login,
-                &self.ui,
-                Some(index),
-            );
+        if target.needs_login() && !self.backend.is_logged_in() {
+            login::prompt(self, Some(index));
             return;
         }
         // A video page is left the way the back button leaves it: the player
@@ -469,7 +517,7 @@ pub fn run() -> opentui::Result<()> {
     app.ui.prefs.mpv_background.set(settings.mpv_background);
     app.install_actions();
     event::install(&app, &ui.layout.nav);
-    login_dialog::install(&app.tui, &app.login, &app.ui);
+    login::install(&app);
 
     // When configured for it, the external player waits in the background so
     // the first click only has to send it a stream.

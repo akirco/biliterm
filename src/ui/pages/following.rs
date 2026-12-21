@@ -5,8 +5,6 @@ use crate::model::{Card, FollowUser};
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::components::text_button;
-use crate::ui::components::toast::notify_toast;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 
 pub(crate) fn render_following(ctx: &App, users: &[FollowUser], total: i64) {
@@ -122,62 +120,12 @@ fn unfollow_button(pane: &Pane, mid: i64) -> View {
     let app = &pane.tui;
     let theme = app.theme();
     let (button, _) = text_button(app, theme, "取关", 8.0, 6.0, &pane.ui.hover);
-    let client = pane.client.clone();
-    let login = pane.login.clone();
     let weak = pane.weak();
-    let toast = pane.ui.toast.clone();
-    button.on_click(move |cx, _event| {
+    button.on_click(move |_cx, _event| {
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(
-            cx.app(),
-            &base.cache,
-            &client,
-            &login,
-            &base.ui,
-            None,
-        ) {
-            return;
-        }
-        let future_client = client.clone();
-        let future = async move {
-            future_client
-                .user()
-                .unfollow(mid)
-                .await
-                .map_err(|error| error.to_string())
-        };
-        let weak = weak.clone();
-        let toast = toast.clone();
-        let _ = cx.app().spawn(future, move |cx, result| {
-            let Some(base) = weak.upgrade() else {
-                return;
-            };
-            match result {
-                Ok(response) if response.code == 0 => {
-                    // Drop the cached following pages so the list drops the
-                    // user; the next page may have shifted too.
-                    let page_no = base.page.borrow().page_no.max(1);
-                    for page_no in [page_no, page_no + 1] {
-                        base.cache.remove_page(&crate::model::page::PageRequest {
-                            page: Page::Following,
-                            page_no,
-                            keyword: String::new(),
-                            tab: 0,
-                        });
-                    }
-                    notify_toast(cx.app(), &toast, "已取消关注");
-                    let _ = base.ui.actions.send(Action::RefreshPage);
-                }
-                Ok(response) => {
-                    notify_toast(cx.app(), &toast, &format!("取关失败：{}", response.message));
-                }
-                Err(error) => {
-                    notify_toast(cx.app(), &toast, &format!("取关失败：{error}"));
-                }
-            }
-        });
+        crate::app::actions::following::unfollow(&base, mid);
     });
     button
 }

@@ -4,10 +4,11 @@
 mod keys;
 
 use crate::App;
+use crate::app::login;
 use crate::model::page::{Page, Screen};
 use crate::ui::NAV;
 use crate::ui::components::Nav;
-use crate::ui::dialogs::{help, login};
+use crate::ui::dialogs::{help, login as login_dialog};
 use crate::ui::pages::render;
 use crate::ui::state::Action;
 use keys::{BINDINGS, Keys};
@@ -34,7 +35,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
         app.on_key_capture(move |cx, key| {
             // While the login dialog is up the page behind it is inert, but the
             // keys still have to reach the handler below (Esc closes it).
-            if login::is_open(&ctx.ui) {
+            if login_dialog::is_open(&ctx.ui) {
                 cx.prevent_default();
                 return;
             }
@@ -108,11 +109,11 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
         let ctx = ctx.clone();
         app.on_key(move |cx, key| {
             // The login dialog swallows everything: it is modal.
-            if login::is_open(&ctx.ui) {
+            if login_dialog::is_open(&ctx.ui) {
                 if key.matches("escape") {
-                    login::close(cx.app(), &ctx.login, &ctx.ui);
+                    login::close(&ctx);
                 } else if key.matches("r") {
-                    login::retry(cx.app(), &ctx.cache, &ctx.client, &ctx.login, &ctx.ui);
+                    login::retry(&ctx);
                 }
                 cx.prevent_default();
                 cx.stop_propagation();

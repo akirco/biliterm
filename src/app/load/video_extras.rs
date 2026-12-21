@@ -6,14 +6,20 @@
 //! comment asks again, so the info pane and the comment list stay current
 //! without rebuilding the page.
 
-use super::DetailCtx;
-use super::tabs::{fill_video_comments, fill_video_info};
+//! Loading the video detail's background data and its comment list.
+//!
+//! A card carries the title, the author, and a cover, but not the cid, the
+//! description, the counters, or the comments. The page draws the seed first;
+//! this module fetches the rest, updates the controller state, caches the
+//! complete detail, and asks the view to paint the patched panes in place.
+
 use crate::App;
-use crate::api::fetch_video_extras;
+use crate::api::VideoPayload;
 use crate::model::Loaded;
 use crate::model::VideoDetail;
 use crate::model::page::Screen;
-
+use crate::ui::video::DetailCtx;
+use crate::ui::video::{fill_video_comments, fill_video_info, paint_flag};
 use opentui::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -25,7 +31,7 @@ type Seed = (Rc<Cell<u64>>, Rc<Cell<i64>>);
 ///
 /// `length` is the player's clock, which the progress bar reads: the real
 /// duration replaces the seed's as soon as it arrives.
-pub(super) fn spawn(ctx: &DetailCtx, info_col: &View, comments_box: &View, length: &Rc<Cell<u64>>) {
+pub(crate) fn spawn(ctx: &DetailCtx, info_col: &View, comments_box: &View, length: &Rc<Cell<u64>>) {
     fetch_into(
         &ctx.base,
         &ctx.info,
@@ -39,7 +45,7 @@ pub(super) fn spawn(ctx: &DetailCtx, info_col: &View, comments_box: &View, lengt
 /// Fetch the extras of the video on screen again and patch the info pane and
 /// the comment list in place. Called after an action changed the counters or
 /// added a comment; it does nothing once another page is showing.
-pub(super) fn refresh(ctx: &App) {
+pub(crate) fn refresh(ctx: &App) {
     let info_col = ctx.ui.detail.info_col.borrow().clone();
     let comments_box = ctx.ui.detail.comments_box.borrow().clone();
     let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
@@ -64,7 +70,7 @@ fn fetch_into(
     seed: Option<Seed>,
     rebuild_parts: bool,
 ) {
-    let client = ctx.client.clone();
+    let backend = ctx.backend.clone();
     let base = info.clone();
     let bvid = info.bvid.clone();
     // A separate copy for the callback's "is this still the open video?" check.
@@ -75,7 +81,7 @@ fn fetch_into(
     let detail_state = ctx.detail.clone();
     let app_ctx = ctx.clone();
     let hover = ctx.ui.hover.clone();
-    let future = async move { fetch_video_extras(&client, &bvid, aid, latest).await };
+    let future = async move { backend.video_extras(bvid, aid, latest).await };
     let _ = ctx.tui.spawn(future, move |cx, result| {
         let app = cx.app();
         // The user may have left this video before the answer arrived. In that
@@ -89,7 +95,9 @@ fn fetch_into(
                 return;
             }
         }
-        let (extras, comments) = result;
+        let Ok(VideoPayload { extras, comments }) = result else {
+            return;
+        };
         let mut updated = base.clone();
         if let Some(extras) = extras {
             updated.cid = extras.cid;
@@ -118,11 +126,7 @@ fn fetch_into(
                 // its button in place: a full render would also reset the
                 // scroll positions of the info and comment panes.
                 if unknown {
-                    super::actions::paint_flag(
-                        &app_ctx,
-                        super::actions::Flag::Following,
-                        following,
-                    );
+                    paint_flag(&app_ctx, crate::app::detail::Flag::Following, following);
                 }
             }
             if let Some((length, _)) = &seed
@@ -150,12 +154,34 @@ fn fetch_into(
         page.borrow_mut().last_loaded = Some(Loaded::Video(Box::new(updated.clone())));
         // The fresh detail is written to disk, so coming back to this video
         // does not fetch it again before the TTL runs out.
-        app_ctx.cache.store_video(&updated);
+        app_ctx.store_video_detail(&updated);
         // The part picker is built with the page, so a video that turned out
         // to have several parts is drawn again; the state and the open player
         // are kept, so nothing restarts.
         if rebuild_parts && updated.parts.len() > 1 {
             crate::ui::pages::render(&app_ctx, Loaded::Video(Box::new(updated)));
         }
+    });
+}
+
+/// Fetch a video's cover image and hand the bytes to the cover widget.
+pub(crate) fn load_cover(base: &App, url: String, image: ImageView) {
+    let backend = base.backend.clone();
+    let future = async move { backend.cover(url).await };
+    let _ = base.tui.spawn(future, move |_cx, result| {
+        if let Ok(bytes) = result {
+            let _ = image.load(&bytes);
+        }
+    });
+}
+
+/// Fetch the comment list in the chosen order and patch the comment box.
+pub(crate) fn refresh_comments(base: &App, aid: i64, latest: bool, comments_box: &View) {
+    let backend = base.backend.clone();
+    let comments_box = comments_box.clone();
+    let hover = base.ui.hover.clone();
+    let future = async move { backend.comments(aid, latest).await };
+    let _ = base.tui.spawn(future, move |cx, result| {
+        fill_video_comments(&comments_box, cx.app(), result, &hover);
     });
 }

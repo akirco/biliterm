@@ -2,7 +2,6 @@ use crate::App;
 use crate::model::Profile;
 use crate::settings::NavPosition;
 use crate::theme::{StyleMode, ThemeExt};
-use crate::ui::components::toast::notify_toast;
 use crate::ui::components::{Tab, add_notice, text_button};
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
@@ -80,7 +79,7 @@ pub(crate) fn render_user(ctx: &App, profile: &Profile) {
 /// The top bar's private-message button: opens the compose dialog for this
 /// user. Sending to yourself is meaningless, so it is left out there.
 fn user_message_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View> {
-    if ctx.client.current_uid().ok() == Some(profile.uid) {
+    if ctx.backend.current_uid() == Some(profile.uid) {
         return None;
     }
     let (button, _) = text_button(&ctx.tui, theme, "私信", 10.0, 6.0, &ctx.ui.hover);
@@ -100,7 +99,7 @@ fn user_message_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<Vie
 /// the viewed user instead of the video's author. Following yourself is
 /// meaningless, so the button is left out there.
 fn user_follow_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View> {
-    if ctx.client.current_uid().ok() == Some(profile.uid) {
+    if ctx.backend.current_uid() == Some(profile.uid) {
         return None;
     }
     let following = match ctx.page.borrow().user_following {
@@ -122,58 +121,29 @@ fn user_follow_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View
     });
     *ctx.ui.detail.user_follow_label.borrow_mut() = Some(label);
 
-    let client = ctx.client.clone();
-    let login = ctx.login.clone();
-    let toast = ctx.ui.toast.clone();
     let weak = ctx.weak();
     let mid = profile.uid;
     // The handler keeps the state it toggles: the page is not rebuilt, so a
-    // captured `following` would go stale after the first click.
+    // captured \`following\` would go stale after the first click.
     let state = Rc::new(Cell::new(following));
-    button.on_click(move |cx, _event| {
+    button.on_click(move |_cx, _event| {
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(
-            cx.app(),
-            &base.cache,
-            &client,
-            &login,
-            &base.ui,
-            None,
-        ) {
-            return;
-        }
-        let current = state.get();
-        let next = !current;
-        let future_client = client.clone();
-        let future = async move {
-            if current {
-                future_client.user().unfollow(mid).await
-            } else {
-                future_client.user().follow(mid).await
-            }
-            .map_err(|error| error.to_string())?;
-            Ok::<(), String>(())
-        };
-        let weak = weak.clone();
+        let next = !state.get();
         let state = state.clone();
-        let toast = toast.clone();
-        let _ = cx.app().spawn(future, move |cx, result| {
-            if result.is_err() {
-                return;
-            }
-            let Some(base) = weak.upgrade() else {
-                return;
-            };
-            state.set(next);
-            base.page.borrow_mut().user_following = Some((mid, next));
-            notify_toast(cx.app(), &toast, if next { "已关注" } else { "已取消关注" });
+        crate::app::actions::profile::set_following(&base, mid, next, move |base, value| {
+            state.set(value);
+            let theme = base.tui.theme();
             // Repaint the label in place, so the grid selection and the scroll
             // position survive the toggle.
             if let Some(label) = base.ui.detail.user_follow_label.borrow().clone() {
-                label.set_text(if next { "已关注" } else { "关注" });
-                label.fg(if next { theme.accent } else { theme.foreground });
+                label.set_text(if value { "已关注" } else { "关注" });
+                label.fg(if value {
+                    theme.accent
+                } else {
+                    theme.foreground
+                });
             }
         });
     });
@@ -311,7 +281,7 @@ fn ttl_row(ctx: &App, theme: Theme) -> View {
         base.ui.prefs.ttl_minutes.set(next);
         // The cache reads this, so the new lifetime applies right away and
         // not only after a restart.
-        base.cache.set_ttl(u64::from(next) * 60);
+        base.set_cache_ttl(next);
         let palettes = crate::theme::palettes();
         crate::ui::layouts::restyle(
             &base,

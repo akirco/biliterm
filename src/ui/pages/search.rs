@@ -127,16 +127,16 @@ fn render_hot(ctx: &App) {
         let _ = actions.send(Action::LoadPage);
     });
 
-    if let Some(words) = ctx.cache.load_hot() {
+    if let Some(words) = ctx.load_hot_searches() {
         fill_hot(ctx, words);
         return;
     }
-    let client = ctx.client.clone();
+    let backend = ctx.backend.clone();
     let base = ctx.clone();
-    let future = async move { crate::api::fetch_hot_searches(&client, 50).await };
+    let future = async move { backend.hot_searches().await };
     let _ = ctx.tui.spawn(future, move |_cx, result| {
         if let Ok(words) = result {
-            base.cache.store_hot(&words);
+            base.remember_hot_searches(&words);
             fill_hot(&base, words);
         }
     });

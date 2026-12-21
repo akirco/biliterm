@@ -1,30 +1,13 @@
-//! The login gate: a QR dialog, and the attempt behind it.
+//! The login dialog: a centered QR panel that the controller shows and hides.
 //!
-//! 推荐 and 热门 are public; every other page, and every action that writes to
-//! the account (点赞 / 投币 / 收藏 / 评论), needs a logged-in user. When one of
-//! those is used without a session the app shows the QR dialog: scanning it in
-//! the Bilibili app signs in, the cookies are written to the shared `bili`
-//! cookie file, and the page the user asked for opens by itself.
+//! The attempt itself, polling, and cookie handling live in `app::login`; this
+//! module only draws the dialog and updates its status line.
 
 use super::{Frame, frame};
-use crate::app::login::LoginState;
-use crate::cache::Cache;
 use crate::r#const::LOGIN_WIDTH;
-use crate::ui::components::toast::notify;
-use crate::ui::state::{Action, LoginUi, Ui};
+use crate::ui::state::{LoginUi, Ui};
 use crate::ui::style::{overlay_fill, style_dialog_panel};
-use bili::BiliClient;
 use opentui::prelude::*;
-use std::cell::RefCell;
-use std::rc::Rc;
-use std::sync::Arc;
-use std::sync::atomic::{AtomicBool, Ordering};
-use std::time::Duration;
-
-/// How long one QR code stays usable.
-const LOGIN_TIMEOUT: Duration = Duration::from_secs(180);
-/// How often the login status is polled.
-const POLL_INTERVAL: Duration = Duration::from_secs(1);
 
 /// Build the dialog once at startup; it stays hidden until it is needed.
 pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
@@ -74,12 +57,54 @@ pub(crate) fn is_open(ui: &Ui) -> bool {
     ui.dialogs.login.overlay.is_visible()
 }
 
+/// The colour of a status line.
+#[derive(Clone, Copy)]
+pub(crate) enum Tone {
+    Muted,
+    Accent,
+    Error,
+}
+
+fn clear_code(ui: &Ui) {
+    ui.dialogs.login.qr.set_text("");
+    ui.dialogs.login.qr.height(0);
+}
+
+fn paint_status(ui: &Ui, theme: Theme, text: &str, tone: Tone) {
+    let color = match tone {
+        Tone::Muted => theme.muted,
+        Tone::Accent => theme.accent,
+        Tone::Error => theme.error,
+    };
+    ui.dialogs.login.status.set_text(text).fg(color);
+}
+
+/// Show the dialog with an empty code and the waiting-for-QR status.
+pub(crate) fn begin(ui: &Ui, theme: Theme) {
+    clear_code(ui);
+    paint_status(ui, theme, "正在获取二维码…", Tone::Muted);
+    ui.dialogs.login.overlay.visible(true);
+}
+
+/// Hide the dialog and clear its code.
+pub(crate) fn hide(ui: &Ui, theme: Theme) {
+    ui.dialogs.login.overlay.visible(false);
+    clear_code(ui);
+    paint_status(ui, theme, "", Tone::Muted);
+}
+
+/// Replace the status line and clear the code.
+pub(crate) fn status(ui: &Ui, theme: Theme, text: &str, tone: Tone) {
+    clear_code(ui);
+    paint_status(ui, theme, text, tone);
+}
+
 /// Draw the login URL as dense unicode blocks: two QR rows per text row, so
 /// the code fits a terminal cell grid.
 ///
 /// The panel is sized from the art: a QR that is wider than the panel would be
 /// clipped, and a clipped QR cannot be scanned.
-fn show_qr(login: &LoginUi, url: &str) -> bool {
+pub(crate) fn show_qr(login: &LoginUi, url: &str) -> bool {
     let Ok(code) =
         qrcode::QrCode::with_error_correction_level(url.as_bytes(), qrcode::types::EcLevel::L)
     else {
@@ -95,306 +120,13 @@ fn show_qr(login: &LoginUi, url: &str) -> bool {
     true
 }
 
-/// Progress reported by the background QR task.
-#[derive(Clone, Debug)]
-enum LoginEvent {
-    /// The QR payload is ready to be drawn.
-    Qr {
-        id: u64,
-        url: String,
-    },
-    /// The code was scanned and waits for confirmation in the app.
-    Scanned {
-        id: u64,
-    },
-    /// The code expired before it was confirmed.
-    Expired {
-        id: u64,
-    },
-    Failed {
-        id: u64,
-        message: String,
-    },
-    /// Signed in: the cookies are already on disk.
-    Done {
-        id: u64,
-    },
-}
-
-impl LoginEvent {
-    fn id(&self) -> u64 {
-        match self {
-            Self::Qr { id, .. }
-            | Self::Scanned { id }
-            | Self::Expired { id }
-            | Self::Failed { id, .. }
-            | Self::Done { id } => *id,
-        }
+/// Draw the QR code and update the status line to match.
+pub(crate) fn show_code(ui: &Ui, theme: Theme, url: &str) {
+    if show_qr(&ui.dialogs.login, url) {
+        paint_status(ui, theme, "等待扫码…", Tone::Muted);
+    } else {
+        status(ui, theme, "二维码生成失败，按 r 重试", Tone::Error);
     }
-}
-
-/// Gate an action: returns `true` when the user is signed in, otherwise opens
-/// the dialog and returns `false`.
-pub(crate) fn ensure(
-    app: &App,
-    cache: &Arc<Cache>,
-    client: &BiliClient,
-    login: &Rc<RefCell<LoginState>>,
-    ui: &Ui,
-    target: Option<usize>,
-) -> bool {
-    if client.is_logged_in() {
-        return true;
-    }
-    prompt(app, cache, client, login, ui, target);
-    false
-}
-
-/// Open the dialog and start a login attempt.
-///
-/// `target` is the sidebar index to open once the login succeeds; `None` means
-/// "just reload whatever is on screen".
-pub(crate) fn prompt(
-    app: &App,
-    cache: &Arc<Cache>,
-    client: &BiliClient,
-    login: &Rc<RefCell<LoginState>>,
-    ui: &Ui,
-    target: Option<usize>,
-) {
-    let (id, cancel) = {
-        let mut login = login.borrow_mut();
-        // Stop the attempt a previous prompt left running.
-        if let Some(previous) = login.cancel.take() {
-            previous.store(true, Ordering::Relaxed);
-        }
-        let cancel = Arc::new(AtomicBool::new(false));
-        login.cancel = Some(cancel.clone());
-        login.attempt = login.attempt.wrapping_add(1);
-        login.target = target;
-        (login.attempt, cancel)
-    };
-    ui.dialogs.login.qr.set_text("");
-    ui.dialogs.login.qr.height(0);
-    ui.dialogs
-        .login
-        .status
-        .set_text("正在获取二维码…")
-        .fg(app.theme().muted);
-    ui.dialogs.login.overlay.visible(true);
-    start(app, cache, client, id, cancel);
-}
-
-/// Close the dialog without signing in. The running attempt is abandoned.
-pub(crate) fn close(app: &App, login: &Rc<RefCell<LoginState>>, ui: &Ui) {
-    let mut login = login.borrow_mut();
-    if let Some(cancel) = login.cancel.take() {
-        cancel.store(true, Ordering::Relaxed);
-    }
-    login.attempt = login.attempt.wrapping_add(1);
-    login.target = None;
-    drop(login);
-    ui.dialogs.login.overlay.visible(false);
-    ui.dialogs.login.qr.set_text("");
-    ui.dialogs.login.qr.height(0);
-    ui.dialogs.login.status.set_text("").fg(app.theme().muted);
-}
-
-/// Retry the QR code of the open dialog (`r`).
-pub(crate) fn retry(
-    app: &App,
-    cache: &Arc<Cache>,
-    client: &BiliClient,
-    login: &Rc<RefCell<LoginState>>,
-    ui: &Ui,
-) {
-    let target = login.borrow().target;
-    prompt(app, cache, client, login, ui, target);
-}
-
-fn start(app: &App, cache: &Arc<Cache>, client: &BiliClient, id: u64, cancel: Arc<AtomicBool>) {
-    let proxy = app.proxy();
-    let client = client.clone();
-    let cache = cache.clone();
-    let future = async move { run(&client, &proxy, id, &cancel, &cache).await };
-    let _ = app.spawn(future, |_cx, ()| {});
-}
-
-/// Ask for a QR code, then poll until it is confirmed, rejected, or expired.
-async fn run(client: &BiliClient, proxy: &AppProxy, id: u64, cancel: &AtomicBool, cache: &Cache) {
-    let response = match client.login().qrcode().await {
-        Ok(response) => response,
-        Err(error) => {
-            let _ = proxy.send(LoginEvent::Failed {
-                id,
-                message: error.to_string(),
-            });
-            return;
-        }
-    };
-    if cancel.load(Ordering::Relaxed) {
-        return;
-    }
-    if response.code != 0 {
-        let _ = proxy.send(LoginEvent::Failed {
-            id,
-            message: response.message,
-        });
-        return;
-    }
-    let Some(data) = response.data else {
-        let _ = proxy.send(LoginEvent::Failed {
-            id,
-            message: "二维码接口没有返回数据".to_string(),
-        });
-        return;
-    };
-    let _ = proxy.send(LoginEvent::Qr {
-        id,
-        url: data.url.clone(),
-    });
-
-    let deadline = tokio::time::Instant::now() + LOGIN_TIMEOUT;
-    let mut announced_scan = false;
-    while tokio::time::Instant::now() < deadline {
-        tokio::time::sleep(POLL_INTERVAL).await;
-        // The dialog was closed or replaced: stop polling instead of spending
-        // another few minutes of requests on an attempt nobody is watching.
-        if cancel.load(Ordering::Relaxed) {
-            return;
-        }
-        // A failed poll is usually a flaky connection, not a dead attempt.
-        let Ok(status) = client.login().qrcode_status(&data.qrcode_key).await else {
-            continue;
-        };
-        if status.code != 0 {
-            let _ = proxy.send(LoginEvent::Failed {
-                id,
-                message: status.message,
-            });
-            return;
-        }
-        let Some(state) = status.data else {
-            continue;
-        };
-        match state.code {
-            0 => {
-                let Some(url) = state.url else {
-                    let _ = proxy.send(LoginEvent::Failed {
-                        id,
-                        message: "登录回调没有携带 cookie".to_string(),
-                    });
-                    return;
-                };
-                if let Err(error) = client.parse_cookies(&url) {
-                    let _ = proxy.send(LoginEvent::Failed {
-                        id,
-                        message: error.to_string(),
-                    });
-                    return;
-                }
-                if !client.is_logged_in() {
-                    let _ = proxy.send(LoginEvent::Failed {
-                        id,
-                        message: "登录回调里没有会话 cookie".to_string(),
-                    });
-                    return;
-                }
-                // Write the jar out now, so a crash right after signing in
-                // does not lose the session.
-                client.flush_cookies();
-                // The page cache keys are not account-scoped, so drop what was
-                // fetched before the sign-in: the new session must not read
-                // another account's pages back from disk.
-                cache.clear();
-                let _ = proxy.send(LoginEvent::Done { id });
-                return;
-            }
-            86090 => {
-                if !announced_scan {
-                    announced_scan = true;
-                    let _ = proxy.send(LoginEvent::Scanned { id });
-                }
-            }
-            86038 => {
-                let _ = proxy.send(LoginEvent::Expired { id });
-                return;
-            }
-            // 86101: not scanned yet; keep polling.
-            _ => {}
-        }
-    }
-    let _ = proxy.send(LoginEvent::Expired { id });
-}
-
-/// Handle the progress events of the background task on the UI thread.
-pub(crate) fn install(app: &App, login: &Rc<RefCell<LoginState>>, ui: &Ui) {
-    let login = login.clone();
-    let ui = ui.clone();
-    app.on_message(move |cx, event: &LoginEvent| {
-        if !is_open(&ui) || event.id() != login.borrow().attempt {
-            return;
-        }
-        let app = cx.app();
-        let theme = app.theme();
-        match event {
-            LoginEvent::Qr { url, .. } => {
-                if show_qr(&ui.dialogs.login, url) {
-                    ui.dialogs
-                        .login
-                        .status
-                        .set_text("等待扫码…")
-                        .fg(theme.muted);
-                } else {
-                    ui.dialogs
-                        .login
-                        .status
-                        .set_text("二维码生成失败，按 r 重试")
-                        .fg(theme.error);
-                }
-            }
-            LoginEvent::Scanned { .. } => {
-                ui.dialogs
-                    .login
-                    .status
-                    .set_text("已扫码，请在手机上确认")
-                    .fg(theme.accent);
-            }
-            LoginEvent::Expired { .. } => {
-                ui.dialogs.login.qr.set_text("");
-                ui.dialogs.login.qr.height(0);
-                ui.dialogs
-                    .login
-                    .status
-                    .set_text("二维码已过期，按 r 重新获取")
-                    .fg(theme.muted);
-            }
-            LoginEvent::Failed { message, .. } => {
-                ui.dialogs.login.qr.set_text("");
-                ui.dialogs.login.qr.height(0);
-                ui.dialogs
-                    .login
-                    .status
-                    .set_text(format!("登录失败：{message}"))
-                    .fg(theme.error);
-            }
-            LoginEvent::Done { .. } => {
-                ui.dialogs.login.overlay.visible(false);
-                ui.dialogs.login.qr.set_text("");
-                ui.dialogs.login.qr.height(0);
-                let target = login.borrow_mut().target.take();
-                notify(app, &ui, "登录成功");
-                match target {
-                    Some(index) => {
-                        let _ = ui.actions.send(Action::GoTo(index));
-                    }
-                    None => {
-                        let _ = ui.actions.send(Action::RefreshPage);
-                    }
-                }
-            }
-        }
-    });
 }
 
 #[cfg(test)]

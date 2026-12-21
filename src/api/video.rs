@@ -28,6 +28,12 @@ pub(crate) struct VideoExtras {
     pub following: Option<bool>,
 }
 
+/// The result of the two independent detail calls: counters and comments.
+pub(crate) struct VideoPayload {
+    pub extras: Option<VideoExtras>,
+    pub comments: Result<Vec<VideoComment>, ApiError>,
+}
+
 /// The first page of a video's comments.
 ///
 /// The WBI endpoint's `mode` is 3 for the hot list (the 默认 tab) and 2 for
@@ -36,13 +42,9 @@ pub(crate) async fn fetch_comments(
     client: &BiliClient,
     aid: i64,
     latest: bool,
-) -> Result<Vec<VideoComment>, String> {
+) -> Result<Vec<VideoComment>, ApiError> {
     let mode = if latest { 2 } else { 3 };
-    let response = client
-        .comment()
-        .list_wbi(1, aid, Some(mode), None)
-        .await
-        .map_err(|error| ApiError::from(error).to_string())?;
+    let response = client.comment().list_wbi(1, aid, Some(mode), None).await?;
     let replies = expect_data(response, "评论列表")?
         .replies
         .unwrap_or_default();
@@ -165,7 +167,7 @@ pub(crate) async fn fetch_video_extras(
     bvid: &str,
     aid: i64,
     latest: bool,
-) -> (Option<VideoExtras>, Result<Vec<VideoComment>, String>) {
+) -> VideoPayload {
     let comments = fetch_comments(client, aid, latest).await;
     let extras = match client.video().info(VideoRef::Bvid(bvid)).await {
         Ok(response) => expect_data(response, "视频详情").ok(),
@@ -207,5 +209,5 @@ pub(crate) async fn fetch_video_extras(
         }
         None => None,
     };
-    (extras, comments)
+    VideoPayload { extras, comments }
 }

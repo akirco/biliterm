@@ -10,6 +10,7 @@
 //! `user-42-3`, so nothing above this module knows how entries are named.
 
 use crate::App;
+use crate::api::ApiError;
 use crate::cache::Cache;
 use crate::model::{Card, MessageLine};
 use opentui::prelude::App as Tui;
@@ -94,7 +95,7 @@ fn fill_pane<T, R, W, P, F, Fut>(
     R: Fn(&Cache) -> Option<T>,
     W: Fn(&Cache, &T) + Send + 'static,
     P: FnOnce(&Tui, &View),
-    Fut: Future<Output = Result<T, String>> + Send + 'static,
+    Fut: Future<Output = Result<T, ApiError>> + Send + 'static,
     F: Fn(&Pane, Result<T, String>) + 'static,
 {
     let app = pane.tui.clone();
@@ -124,7 +125,7 @@ fn fill_pane<T, R, W, P, F, Fut>(
             base: base.clone(),
             target: target_done,
         };
-        fill(&pane, result);
+        fill(&pane, result.map_err(String::from));
     });
 }
 
@@ -132,7 +133,7 @@ fn fill_pane<T, R, W, P, F, Fut>(
 pub(crate) fn cards<F, Fut, P>(pane: &Pane, source: &Cards, placeholder: P, fetch: Fut, fill: F)
 where
     P: FnOnce(&Tui, &View),
-    Fut: Future<Output = Result<Vec<Card>, String>> + Send + 'static,
+    Fut: Future<Output = Result<Vec<Card>, ApiError>> + Send + 'static,
     F: Fn(&Pane, Result<Vec<Card>, String>) + 'static,
 {
     let page_no = source.page_no();
@@ -160,7 +161,7 @@ pub(crate) fn thread<F, Fut, P>(
     fill: F,
 ) where
     P: FnOnce(&Tui, &View),
-    Fut: Future<Output = Result<Vec<MessageLine>, String>> + Send + 'static,
+    Fut: Future<Output = Result<Vec<MessageLine>, ApiError>> + Send + 'static,
     F: Fn(&Pane, Result<Vec<MessageLine>, String>) + 'static,
 {
     let slot = Slot {

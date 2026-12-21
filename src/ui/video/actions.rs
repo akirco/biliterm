@@ -1,6 +1,6 @@
 use super::DetailCtx;
-use crate::api::fetch_play_stream;
-use crate::app::detail::VideoActions;
+use crate::api::ApiError;
+use crate::app::detail::Flag;
 use crate::ui::components::text_button;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::state::Action;
@@ -8,40 +8,9 @@ use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 
-/// Which flag an action button toggles.
-#[derive(Clone, Copy)]
-pub(super) enum Flag {
-    Liked,
-    Coined,
-    Favorited,
-    Following,
-}
-
-impl Flag {
-    /// The current value. The follow state falls back to the detail's cached
-    /// relation when neither the server nor a click has answered yet.
-    fn get(self, actions: VideoActions, cached_following: bool) -> bool {
-        match self {
-            Self::Liked => actions.liked,
-            Self::Coined => actions.coin,
-            Self::Favorited => actions.favorited,
-            Self::Following => actions.following.unwrap_or(cached_following),
-        }
-    }
-
-    fn set(self, actions: &mut VideoActions, value: bool) {
-        match self {
-            Self::Liked => actions.liked = value,
-            Self::Coined => actions.coin = value,
-            Self::Favorited => actions.favorited = value,
-            Self::Following => actions.following = Some(value),
-        }
-    }
-}
-
 /// Repaint one action button in place, so a toggle shows at once without a
 /// full render (which would reset the info and comment scroll positions).
-pub(super) fn paint_flag(app: &crate::App, flag: Flag, value: bool) {
+pub(crate) fn paint_flag(app: &crate::App, flag: Flag, value: bool) {
     let theme = app.tui.theme();
     let slot = match flag {
         Flag::Liked => &app.ui.detail.like_label,
@@ -86,13 +55,10 @@ fn bind_toggle<Fut, N, M>(
     set: N,
     done: M,
 ) where
-    Fut: Future<Output = Result<(), String>> + Send + 'static,
+    Fut: Future<Output = Result<(), ApiError>> + Send + 'static,
     N: Fn(bool) -> bool + Copy + 'static,
     M: Fn(bool) -> &'static str + Copy + 'static,
 {
-    let client = ctx.client.clone();
-    let login = ctx.login.clone();
-    let detail_state = ctx.detail.clone();
     let weak = ctx.weak();
     let bvid = ctx.info.bvid.clone();
     // The relation the page was drawn with: the fallback until the server or
@@ -102,23 +68,15 @@ fn bind_toggle<Fut, N, M>(
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(
-            cx.app(),
-            &base.cache,
-            &client,
-            &login,
-            &base.ui,
-            None,
-        ) {
+        if !base.ensure_login() {
             return;
         }
         let current = {
-            let state = detail_state.borrow();
+            let state = base.detail.borrow();
             let actions = state.actions.get(&bvid).copied().unwrap_or_default();
             flag.get(actions, cached_following)
         };
         let future = request(current);
-        let detail_state = detail_state.clone();
         let weak = weak.clone();
         let bvid = bvid.clone();
         let _ = cx.app().spawn(future, move |cx, result| {
@@ -130,14 +88,11 @@ fn bind_toggle<Fut, N, M>(
             };
             notify_toast(cx.app(), &base.ui.toast, done(current));
             let next = set(current);
-            flag.set(
-                detail_state.borrow_mut().actions.entry(bvid).or_default(),
-                next,
-            );
+            base.record_video_action(&bvid, flag, next);
             paint_flag(&base, flag, next);
             // The counters and the comment list changed on the server; fetch
             // them again and patch the panes instead of rebuilding the page.
-            super::extras::refresh(&base);
+            crate::app::load::video_extras::refresh(&base);
         });
     });
 }
@@ -227,23 +182,15 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
         theme.foreground
     });
     *ctx.ui.detail.follow_label.borrow_mut() = Some(follow_label);
-    let follow_client = ctx.client.clone();
+    let follow_backend = ctx.backend.clone();
     let mid = ctx.info.author_mid;
     bind_toggle(
         ctx,
         &follow,
         Flag::Following,
         move |following| {
-            let client = follow_client.clone();
-            async move {
-                if following {
-                    client.user().unfollow(mid).await
-                } else {
-                    client.user().follow(mid).await
-                }
-                .map_err(|error| error.to_string())?;
-                Ok::<(), String>(())
-            }
+            let backend = follow_backend.clone();
+            async move { backend.follow(mid, !following).await }
         },
         |following| !following,
         |following| {
@@ -285,22 +232,15 @@ fn coin_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.coin_label.borrow_mut() = Some(coin_label);
-    let client = ctx.client.clone();
+    let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(
         ctx,
         &coin,
         Flag::Coined,
         move |_| {
-            let client = client.clone();
-            async move {
-                client
-                    .action()
-                    .coin_video(aid, Some(1), None)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                Ok::<(), String>(())
-            }
+            let backend = backend.clone();
+            async move { backend.coin(aid).await }
         },
         |_| true,
         |_| "已投币",
@@ -318,22 +258,15 @@ fn like_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.like_label.borrow_mut() = Some(like_label);
-    let client = ctx.client.clone();
+    let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(
         ctx,
         &like,
         Flag::Liked,
         move |liked| {
-            let client = client.clone();
-            async move {
-                client
-                    .action()
-                    .like_video(aid, !liked)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                Ok::<(), String>(())
-            }
+            let backend = backend.clone();
+            async move { backend.like(aid, !liked).await }
         },
         |liked| !liked,
         |liked| {
@@ -358,52 +291,15 @@ fn favorite_button(ctx: &DetailCtx, theme: Theme) -> View {
         theme.foreground
     });
     *ctx.ui.detail.favorite_label.borrow_mut() = Some(favorite_label);
-    let client = ctx.client.clone();
+    let backend = ctx.backend.clone();
     let aid = ctx.info.aid;
     bind_toggle(
         ctx,
         &favorite,
         Flag::Favorited,
         move |favorited| {
-            let client = client.clone();
-            async move {
-                let uid = client.current_uid().map_err(|error| error.to_string())?;
-                let folders = client
-                    .fav()
-                    .folder_list_all(uid, None, None)
-                    .await
-                    .map_err(|error| error.to_string())?;
-                let data = folders.data.ok_or_else(|| "收藏夹列表为空".to_string())?;
-                if favorited {
-                    // Cleared star: out of every folder, like the web player.
-                    let ids: Vec<String> = data
-                        .list
-                        .iter()
-                        .map(|folder| folder.id.to_string())
-                        .collect();
-                    if ids.is_empty() {
-                        return Err("没有可用的收藏夹".to_string());
-                    }
-                    client
-                        .fav()
-                        .resource_deal(aid, 2, None, Some(&ids.join(",")))
-                        .await
-                        .map_err(|error| error.to_string())?;
-                } else {
-                    let folder = data
-                        .list
-                        .iter()
-                        .find(|folder| folder.title.contains("默认"))
-                        .or_else(|| data.list.first())
-                        .ok_or_else(|| "没有可用的收藏夹".to_string())?;
-                    client
-                        .fav()
-                        .add(aid, folder.id)
-                        .await
-                        .map_err(|error| error.to_string())?;
-                }
-                Ok::<(), String>(())
-            }
+            let backend = backend.clone();
+            async move { backend.favorite(aid, !favorited).await }
         },
         |favorited| !favorited,
         |favorited| {
@@ -422,8 +318,7 @@ fn favorite_button(ctx: &DetailCtx, theme: Theme) -> View {
 fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
     let app = &ctx.tui;
     let (later, _) = action_button(app, theme, "\u{f017}", true, &ctx.ui.hover);
-    let client = ctx.client.clone();
-    let login = ctx.login.clone();
+    let backend = ctx.backend.clone();
     let toast = ctx.ui.toast.clone();
     let weak = ctx.weak();
     let bvid = ctx.info.bvid.clone();
@@ -431,25 +326,16 @@ fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
         let Some(base) = weak.upgrade() else {
             return;
         };
-        if !crate::ui::dialogs::login::ensure(
-            cx.app(),
-            &base.cache,
-            &client,
-            &login,
-            &base.ui,
-            None,
-        ) {
+        if !base.ensure_login() {
             return;
         }
-        let future_client = client.clone();
+        let future_backend = backend.clone();
         let bvid = bvid.clone();
         let future = async move {
-            future_client
-                .history()
-                .toview_add(None, Some(&bvid))
+            future_backend
+                .toview_add(bvid)
                 .await
-                .map_err(|error| error.to_string())?;
-            Ok::<(), String>(())
+                .map_err(|error| error.to_string())
         };
         let toast = toast.clone();
         let _ = cx.app().spawn(future, move |cx, result| match result {
@@ -462,39 +348,26 @@ fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
 
 fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
     let app = &ctx.tui;
-    let client = ctx.client.clone();
-    let toast = ctx.ui.toast.clone();
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
-    let background = ctx.ui.prefs.mpv_background.get();
+    let weak = ctx.weak();
+    let bvid = ctx.info.bvid.clone();
+    let title = ctx.info.title.clone();
     // A circled play, so the mpv button reads as a player and not as another
     // play/pause toggle next to the in-app triangle.
     let (external, _) = action_button(app, theme, "\u{f144}", true, &ctx.ui.hover);
-    {
-        let client = client;
-        let bvid = ctx.info.bvid.clone();
-        let cid = cid_cell;
-        let title = ctx.info.title.clone();
-        external.on_click(move |cx, _event| {
-            let quality = quality.clone();
-            let client = client.clone();
-            let bvid = bvid.clone();
-            let cid = cid.get();
-            let title = title.clone();
-            let future = async move {
-                let (url, _size) =
-                    fetch_play_stream(&client, &bvid, cid, quality.get().qn()).await?;
-                // Background mode replaces the stream the idle player has;
-                // one-shot mode starts an mpv that exits when the video ends.
-                crate::external::play(&url, &title, background).await
-            };
-            let toast = toast.clone();
-            let _ = cx.app().spawn(future, move |cx, result| match result {
-                Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),
-                Err(error) => notify_toast(cx.app(), &toast, &format!("外部播放失败：{error}")),
-            });
-        });
-    }
+    external.on_click(move |_cx, _event| {
+        let Some(base) = weak.upgrade() else {
+            return;
+        };
+        crate::app::actions::media::play_external(
+            &base,
+            &bvid,
+            cid_cell.get(),
+            quality.get(),
+            &title,
+        );
+    });
     external
 }
 

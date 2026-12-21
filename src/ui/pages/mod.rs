@@ -116,7 +116,7 @@ pub(crate) fn grid_in_pane(
 ) -> Option<Grid> {
     let grid = Grid::new(
         &pane.tui,
-        &pane.client,
+        &pane.backend,
         &pane.target,
         pane.tui.theme(),
         cards,

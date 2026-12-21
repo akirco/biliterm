@@ -2,7 +2,7 @@
 //! the sort tabs, and the comment box.
 
 use super::DetailCtx;
-use crate::api::fetch_comments;
+use crate::api::ApiError;
 use crate::app::detail::{CommentSort, DetailTab};
 use crate::model::{VideoComment, VideoDetail};
 use crate::ui::components::{Tab, comment_tree};
@@ -14,7 +14,7 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
-pub(super) fn fill_video_info(
+pub(crate) fn fill_video_info(
     info_box: &View,
     app: &App,
     detail: &VideoDetail,
@@ -83,10 +83,10 @@ pub(super) fn fill_video_info(
 }
 
 /// Draw the comment list, or the reason it could not be read.
-pub(super) fn fill_video_comments(
+pub(crate) fn fill_video_comments(
     comments_box: &View,
     app: &App,
-    comments: Result<Vec<VideoComment>, String>,
+    comments: Result<Vec<VideoComment>, ApiError>,
     hover: &Rc<RefCell<Vec<View>>>,
 ) {
     let theme = app.theme();
@@ -311,23 +311,21 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
     // the comments again in that order.
     let sort_click = |tab: &Tab, order: CommentSort| {
         tab.hover(theme);
-        let client = ctx.client.clone();
         let detail_state = ctx.detail.clone();
+        let base = ctx.base.clone();
         let aid = ctx.info.aid;
         let comments_box = comments_box.clone();
-        let hover = ctx.ui.hover.clone();
         let style = sort.style.clone();
         tab.view.on_click(move |cx, _event| {
             let theme = cx.app().theme();
             detail_state.borrow_mut().comment_sort = order;
             style.style(order, theme);
-            let client = client.clone();
-            let comments_box = comments_box.clone();
-            let hover = hover.clone();
-            let future = async move { fetch_comments(&client, aid, order.is_latest()).await };
-            let _ = cx.app().spawn(future, move |cx, comments| {
-                fill_video_comments(&comments_box, cx.app(), comments, &hover);
-            });
+            crate::app::load::video_extras::refresh_comments(
+                &base,
+                aid,
+                order.is_latest(),
+                &comments_box,
+            );
         });
     };
     sort_click(&sort.latest, CommentSort::Latest);
@@ -342,11 +340,9 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
     crate::ui::style::style_input(&input, theme);
     *ctx.ui.detail.comment_input.borrow_mut() = Some(input.clone());
     {
-        let client = ctx.client.clone();
-        let login = ctx.login.clone();
         let weak = ctx.weak();
         let aid = ctx.info.aid;
-        input.on_submit(move |cx, text| {
+        input.on_submit(move |_cx, text| {
             let text = text.trim().to_string();
             if text.is_empty() {
                 return;
@@ -354,38 +350,11 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
             let Some(base) = weak.upgrade() else {
                 return;
             };
-            if !crate::ui::dialogs::login::ensure(
-                cx.app(),
-                &base.cache,
-                &client,
-                &login,
-                &base.ui,
-                None,
-            ) {
-                return;
-            }
-            let future_client = client.clone();
-            let future = async move {
-                future_client
-                    .comment()
-                    .add(1, aid, &text, None, None, None)
-                    .await
-                    .map_err(|error| error.to_string())
-            };
-            let weak = weak.clone();
-            let _ = cx.app().spawn(future, move |_cx, result| {
-                if result.is_ok()
-                    && let Some(base) = weak.upgrade()
-                {
-                    // The page is patched in place rather than rebuilt, so the
-                    // posted text would stay in the field; clear it here.
-                    if let Some(input) = base.ui.detail.comment_input.borrow().clone() {
-                        input.set_value("");
-                    }
-                    // Patch the info column and the comment list in place
-                    // instead of reloading the page, so the player and the
-                    // scroll positions stay where they are.
-                    super::extras::refresh(&base);
+            crate::app::actions::video::add_comment(&base, aid, text, |base| {
+                // The page is patched in place rather than rebuilt, so the
+                // posted text would stay in the field; clear it here.
+                if let Some(input) = base.ui.detail.comment_input.borrow().clone() {
+                    input.set_value("");
                 }
             });
         });

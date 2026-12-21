@@ -5,6 +5,7 @@
 //! The page generation drops an answer for a screen the user already left.
 
 pub(crate) mod pane;
+pub(crate) mod video_extras;
 
 use crate::App;
 use crate::app::detail::DetailLoad;
@@ -18,11 +19,12 @@ use std::future::Future;
 
 /// Spawn an answer on the UI thread and hand it to \`done\` only when it still
 /// belongs to the screen generation that asked for it.
-pub(super) fn spawn_answer<T, Fut, F>(ctx: &App, generation: Generation, future: Fut, done: F)
+pub(super) fn spawn_answer<T, E, Fut, F>(ctx: &App, generation: Generation, future: Fut, done: F)
 where
     T: Send + 'static,
-    Fut: Future<Output = Result<T, String>> + Send + 'static,
-    F: FnOnce(&App, Result<T, String>) + 'static,
+    E: Send + 'static,
+    Fut: Future<Output = Result<T, E>> + Send + 'static,
+    F: FnOnce(&App, Result<T, E>) + 'static,
 {
     let done_app = ctx.weak();
     let _ = ctx.tui.spawn(future, move |_cx, result| {
@@ -160,7 +162,7 @@ fn load_inner(ctx: &App, force: bool) {
         };
         spawn_answer(ctx, generation, future, |done, result| match result {
             Ok(loaded) => render(done, loaded),
-            Err(error) => show_error(done, &error),
+            Err(error) => show_error(done, &error.to_string()),
         });
         return;
     }
@@ -216,7 +218,7 @@ fn load_inner(ctx: &App, force: bool) {
         }
         match result {
             Ok(loaded) => render(done, loaded),
-            Err(error) => show_error(done, &error),
+            Err(error) => show_error(done, &error.to_string()),
         }
     });
 }

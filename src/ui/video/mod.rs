@@ -1,9 +1,9 @@
 mod actions;
-mod extras;
 mod player;
 mod tabs;
 
-use tabs::fill_video_comments;
+pub(crate) use actions::paint_flag;
+pub(crate) use tabs::{fill_video_comments, fill_video_info};
 
 use crate::App;
 use crate::app::detail::{DetailLoad, VideoActions};
@@ -24,8 +24,8 @@ use std::time::Duration;
 /// It derefs to [`App`], so a region reads `ctx.tui` and `ctx.detail` like any
 /// other caller and only the page-local fields are new.
 #[derive(Clone)]
-pub(super) struct DetailCtx {
-    base: App,
+pub(crate) struct DetailCtx {
+    pub base: App,
     pub info: VideoDetail,
     pub known: VideoActions,
     pub video: VideoView,
@@ -43,7 +43,6 @@ impl Deref for DetailCtx {
 
 pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailLoad) {
     let app = &ctx.tui;
-    let client = &ctx.client;
     let ui = &ctx.ui;
 
     // Drop the previous page's bar timer before starting a new one.
@@ -125,19 +124,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
         cover_box.add(&image);
     }
     if !detail.cover.is_empty() && !player_has_file {
-        let url = detail.cover.clone();
-        let client = client.clone();
-        let future = async move {
-            client
-                .get_bytes(&url)
-                .await
-                .map_err(|error| error.to_string())
-        };
-        let _ = app.spawn(future, move |_cx, result| {
-            if let Ok(bytes) = result {
-                let _ = image.load(&bytes);
-            }
-        });
+        crate::app::load::video_extras::load_cover(ctx, detail.cover.clone(), image);
     }
 
     let player = player::build(&page_ctx);
@@ -204,7 +191,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
     // the comments; only a detail seeded from a card still needs the
     // background fetch. The caller says which one it handed over.
     if load == DetailLoad::Seed {
-        extras::spawn(
+        crate::app::load::video_extras::spawn(
             &page_ctx,
             &frame.side.info_col,
             &comments_box,

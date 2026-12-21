@@ -162,12 +162,8 @@ pub(super) async fn messages(client: &BiliClient, tab: usize) -> Result<Loaded, 
 pub(crate) async fn fetch_hot_searches(
     client: &BiliClient,
     limit: i64,
-) -> Result<Vec<String>, String> {
-    let response = client
-        .search()
-        .hot(limit)
-        .await
-        .map_err(|error| ApiError::from(error).to_string())?;
+) -> Result<Vec<String>, ApiError> {
+    let response = client.search().hot(limit).await?;
     let data = expect_data(response, "热搜")?;
     Ok(data
         .trending

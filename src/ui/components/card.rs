@@ -1,11 +1,11 @@
 //! One video card: the cover, the title, the author, and the stats line.
 
+use crate::api::Backend;
 use crate::r#const::CARD_HEIGHT;
 use crate::format::clip_cells;
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::state::Action;
-use bili::BiliClient;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::RefCell;
@@ -26,7 +26,7 @@ pub(crate) struct VideoCard {
 impl VideoCard {
     pub(crate) fn new(
         app: &App,
-        client: &BiliClient,
+        backend: &std::sync::Arc<dyn Backend>,
         theme: Theme,
         card: &Card,
         percent: f32,
@@ -48,14 +48,9 @@ impl VideoCard {
         view.add(&image);
         if !card.cover.is_empty() {
             let url = card.cover.clone();
-            let client = client.clone();
+            let backend = backend.clone();
             let image = image;
-            let future = async move {
-                client
-                    .get_bytes(&url)
-                    .await
-                    .map_err(|error| error.to_string())
-            };
+            let future = async move { backend.cover(url).await.map_err(|error| error.to_string()) };
             let _ = app.spawn(future, move |_cx, result| {
                 if let Ok(bytes) = result {
                     let _ = image.load(&bytes);
@@ -191,6 +186,8 @@ mod tests {
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
         app.app().set_theme(theme);
         let client = bili::BiliClient::builder().build().expect("client");
+        let backend: std::sync::Arc<dyn Backend> =
+            std::sync::Arc::new(crate::api::BiliBackend::new(&client));
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
             bvid: "BV1".to_string(),
@@ -202,7 +199,7 @@ mod tests {
             play: "1".to_string(),
             duration: "01:00".to_string(),
         };
-        let view = VideoCard::new(&app, &client, theme, &card, 100.0, 20, &slot);
+        let view = VideoCard::new(&app, &backend, theme, &card, 100.0, 20, &slot);
         app.root().add(&view.view);
         // Hovering the card repaints it through the grid's state handler; the
         // author row still has to stand out from that background.

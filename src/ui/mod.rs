@@ -21,5 +21,5 @@ pub(crate) mod layouts;
 pub(crate) mod pages;
 pub(crate) mod state;
 pub(crate) mod style;
-mod video;
+pub(crate) mod video;
 pub(crate) use video::render_video_detail;
