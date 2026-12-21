@@ -5,11 +5,10 @@ mod keys;
 
 use crate::App;
 use crate::app::login;
-use crate::model::page::{Page, Screen};
+use crate::model::page::Screen;
 use crate::ui::NAV;
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login as login_dialog};
-use crate::ui::pages::render;
 use crate::ui::state::Action;
 use keys::{BINDINGS, Keys};
 use opentui::prelude::SelectAction;
@@ -146,45 +145,10 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
         let last_width = Cell::new(0u32);
         app.on_layout_changed(move |_cx, width, _height| {
             let previous = last_width.replace(width);
-            ctx.ui.layout.viewport_width.set(width);
             if previous == width {
                 return;
             }
-            let loaded = {
-                let page_state = ctx.page.borrow();
-                // A user homepage reflows like a card page, but it is not one
-                // of the sidebar pages.
-                if page_state.screen == Screen::User {
-                    let Some(loaded) = page_state.last_loaded.clone() else {
-                        return;
-                    };
-                    loaded
-                } else {
-                    let Some(page) = page_state.screen.list() else {
-                        return;
-                    };
-                    // Every card page reflows on a width change. 消息 is left out
-                    // on purpose: rebuilding it would discard a half-typed message.
-                    if !matches!(
-                        page,
-                        Page::Recommend
-                            | Page::Popular
-                            | Page::Search
-                            | Page::History
-                            | Page::Following
-                            | Page::Favorites
-                            | Page::Mine
-                    ) || page_state.last_loaded_page != Some(page)
-                    {
-                        return;
-                    }
-                    let Some(loaded) = page_state.last_loaded.clone() else {
-                        return;
-                    };
-                    loaded
-                }
-            };
-            render(&ctx, loaded);
+            ctx.layout_changed(width);
         });
     }
 }

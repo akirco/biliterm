@@ -87,4 +87,90 @@ impl App {
             mpv_background: self.ui.prefs.mpv_background.get(),
         });
     }
+
+    /// Cycle the palette and repaint in it; the shortcut persists the choice.
+    pub(crate) fn next_theme(&self) {
+        let palettes = crate::theme::palettes();
+        let next = (self.ui.prefs.theme_index.get() + 1) % palettes.len();
+        self.ui.prefs.theme_index.set(next);
+        crate::ui::layouts::restyle(self, palettes[next], self.ui.prefs.style_mode.get());
+        self.save_settings();
+    }
+
+    /// Flip between framed and borderless mode, repaint, and persist it.
+    pub(crate) fn toggle_style(&self) {
+        let mode = match self.ui.prefs.style_mode.get() {
+            crate::settings::StyleMode::Border => crate::settings::StyleMode::Filled,
+            crate::settings::StyleMode::Filled => crate::settings::StyleMode::Border,
+        };
+        self.ui.prefs.style_mode.set(mode);
+        let palettes = crate::theme::palettes();
+        crate::ui::layouts::restyle(self, palettes[self.ui.prefs.theme_index.get()], mode);
+        self.save_settings();
+    }
+
+    /// z: the next sidebar position for this run, repainting the settings
+    /// page when it is open because it names the current place.
+    pub(crate) fn toggle_sidebar(&self) {
+        self.cycle_nav_position();
+        let page = self.page.borrow();
+        let settings_open =
+            page.screen == crate::model::page::Screen::List(Page::Mine) && page.mine_tab == 1;
+        drop(page);
+        if settings_open {
+            let palettes = crate::theme::palettes();
+            crate::ui::layouts::restyle(
+                self,
+                palettes[self.ui.prefs.theme_index.get()],
+                self.ui.prefs.style_mode.get(),
+            );
+        }
+    }
+
+    /// Toggle the detail page's play action when one is mounted.
+    pub(crate) fn toggle_playback(&self) {
+        let action = self.ui.detail.player.play.borrow().clone();
+        if let Some(action) = action {
+            action();
+        }
+    }
+
+    /// Redraw the current card page after the terminal width changed, without
+    /// fetching again.
+    pub(crate) fn layout_changed(&self, width: u32) {
+        self.ui.layout.viewport_width.set(width);
+        let loaded = {
+            let page_state = self.page.borrow();
+            if page_state.screen == crate::model::page::Screen::User {
+                let Some(loaded) = page_state.last_loaded.clone() else {
+                    return;
+                };
+                loaded
+            } else {
+                let Some(page) = page_state.screen.list() else {
+                    return;
+                };
+                // Every card page reflows on a width change. 消息 is left out
+                // on purpose: rebuilding it would discard a half-typed message.
+                if !matches!(
+                    page,
+                    Page::Recommend
+                        | Page::Popular
+                        | Page::Search
+                        | Page::History
+                        | Page::Following
+                        | Page::Favorites
+                        | Page::Mine
+                ) || page_state.last_loaded_page != Some(page)
+                {
+                    return;
+                }
+                let Some(loaded) = page_state.last_loaded.clone() else {
+                    return;
+                };
+                loaded
+            }
+        };
+        crate::ui::pages::render(self, loaded);
+    }
 }

@@ -7,10 +7,7 @@
 use crate::App;
 use crate::app::load::refetch;
 use crate::model::page::{Page, Screen};
-use crate::settings::StyleMode;
-use crate::ui::components::toast::notify_toast;
 use crate::ui::dialogs::help;
-use crate::ui::layouts::restyle;
 use crate::ui::state::Action;
 use opentui::prelude::*;
 
@@ -161,90 +158,23 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     }
 }
 
-fn queue_playlist(cx: &mut Cx<'_>, keys: &Keys) {
-    // The list the cursor is in goes to mpv as a playlist: the page's cards,
-    // or a side pane's videos (a user's uploads, a folder's contents).
-    let cards = keys
-        .ctx
-        .ui
-        .lists
-        .active_grid
-        .borrow()
-        .as_ref()
-        .map(|grid| grid.cards())
-        .unwrap_or_default();
-    if cards.is_empty() {
-        return;
-    }
-    let entries: Vec<(String, String)> = cards
-        .iter()
-        .map(|card| (card.title.clone(), crate::external::page_url(&card.bvid)))
-        .collect();
-    let count = entries.len();
-    let background = keys.ctx.ui.prefs.mpv_background.get();
-    let toast = keys.ctx.ui.toast.clone();
-    let _ = cx.app().spawn(
-        crate::external::play_list(entries, background),
-        move |cx, result| match result {
-            Ok(()) => notify_toast(
-                cx.app(),
-                &toast,
-                &format!("已加入 mpv 播放列表：{count} 个视频"),
-            ),
-            Err(error) => notify_toast(cx.app(), &toast, &format!("外部播放失败：{error}")),
-        },
-    );
+fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
+    crate::app::actions::media::queue_selected(&keys.ctx);
 }
 
-fn space(cx: &mut Cx<'_>, keys: &Keys) {
+fn space(_cx: &mut Cx<'_>, keys: &Keys) {
     if keys.ctx.page.borrow().screen == Screen::Video {
-        // Space plays or pauses the player on the detail page.
-        let action = keys.ctx.ui.detail.player.play.borrow().clone();
-        if let Some(action) = action {
-            action();
-        }
+        keys.ctx.toggle_playback();
         return;
     }
-    let card = keys
-        .ctx
-        .ui
-        .lists
-        .active_grid
-        .borrow()
-        .as_ref()
-        .and_then(|grid| grid.selected_card());
-    let Some(card) = card else {
-        return;
-    };
-    // Space hands the selected card to mpv without opening the page; pressing
-    // it on another card replaces the stream.
-    let url = crate::external::page_url(&card.bvid);
-    let title = card.title;
-    let background = keys.ctx.ui.prefs.mpv_background.get();
-    let toast = keys.ctx.ui.toast.clone();
-    let future = async move { crate::external::play(&url, &title, background).await };
-    let _ = cx.app().spawn(future, move |cx, result| match result {
-        Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),
-        Err(error) => notify_toast(cx.app(), &toast, &format!("外部播放失败：{error}")),
-    });
+    crate::app::actions::media::play_selected(&keys.ctx);
 }
 
 /// `z`: the next sidebar position, for this run only. The settings row is
 /// what saves a position, so a quick look at another layout does not change
 /// the next launch. The settings tab names the place, so it is redrawn.
 fn toggle_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.cycle_nav_position();
-    let page = keys.ctx.page.borrow();
-    let settings_open = page.screen == Screen::List(Page::Mine) && page.mine_tab == 1;
-    drop(page);
-    if settings_open {
-        let palettes = crate::theme::palettes();
-        restyle(
-            &keys.ctx,
-            palettes[keys.ctx.ui.prefs.theme_index.get()],
-            keys.ctx.ui.prefs.style_mode.get(),
-        );
-    }
+    keys.ctx.toggle_sidebar();
 }
 
 fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -256,34 +186,11 @@ fn search(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn next_theme(_cx: &mut Cx<'_>, keys: &Keys) {
-    let palettes = crate::theme::palettes();
-    let next = (keys.ctx.ui.prefs.theme_index.get() + 1) % palettes.len();
-    keys.ctx.ui.prefs.theme_index.set(next);
-    restyle(
-        &keys.ctx,
-        palettes[next],
-        keys.ctx.ui.prefs.style_mode.get(),
-    );
-    // The palette is a saved choice, so the shortcut writes it like the
-    // settings card does.
-    keys.ctx.save_settings();
+    keys.ctx.next_theme();
 }
 
 fn toggle_style(_cx: &mut Cx<'_>, keys: &Keys) {
-    let mode = match keys.ctx.ui.prefs.style_mode.get() {
-        StyleMode::Border => StyleMode::Filled,
-        StyleMode::Filled => StyleMode::Border,
-    };
-    keys.ctx.ui.prefs.style_mode.set(mode);
-    let palettes = crate::theme::palettes();
-    restyle(
-        &keys.ctx,
-        palettes[keys.ctx.ui.prefs.theme_index.get()],
-        mode,
-    );
-    // The mode is a startup choice, so the shortcut keeps it for next time
-    // just like the settings row does.
-    keys.ctx.save_settings();
+    keys.ctx.toggle_style();
 }
 
 fn grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
