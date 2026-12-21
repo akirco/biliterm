@@ -157,7 +157,15 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
     let theme = app.theme();
     let top = View::new(app).row().justify(Justify::SpaceBetween);
 
-    let (back, _) = text_button(app, theme, "←", 8.0, 3.0, &ctx.ui.hover);
+    let (back, _) = text_button(
+        app,
+        theme,
+        "←",
+        8.0,
+        3.0,
+        &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
+    );
     {
         let actions = ctx.ui.actions.clone();
         back.on_click(move |_cx, _event| {
@@ -175,6 +183,7 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
         10.0,
         6.0,
         &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
     );
     follow_label.fg(if following {
         theme.accent
@@ -385,7 +394,7 @@ mod tests {
         let app = TestApp::new(40, 10);
         let theme = theme::palettes()[1].theme(StyleMode::Border);
         let slot = Rc::new(RefCell::new(Vec::new()));
-        let (button, _) = text_button(&app, theme, "关注", 10.0, 6.0, &slot);
+        let (button, _) = text_button(&app, theme, "关注", 10.0, 6.0, &slot, BorderStyle::Single);
         app.root().add(&button);
 
         let idle = app.render().cell(0, 0).expect("corner").fg;

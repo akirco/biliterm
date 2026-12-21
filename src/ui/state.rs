@@ -267,6 +267,8 @@ pub(crate) struct Prefs {
     /// The position the file keeps. Only the settings row writes it, so a
     /// layout picked with `z` is not saved by an unrelated theme switch.
     pub nav_saved: Rc<Cell<NavPosition>>,
+    /// The border style frames are drawn with.
+    pub border: Rc<Cell<BorderStyle>>,
     /// How long a cached page stays fresh, in minutes.
     pub ttl_minutes: Rc<Cell<u32>>,
     /// Start mpv in the background (IPC) instead of one-shot commands.

@@ -119,6 +119,7 @@ pub(crate) fn grid_in_pane(
         &pane.backend,
         &pane.target,
         pane.tui.theme(),
+        pane.ui.prefs.border.get(),
         cards,
         columns,
         viewport_width,

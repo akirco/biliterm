@@ -82,7 +82,7 @@ impl App {
             style_mode: self.ui.prefs.style_mode.get(),
             nav_position: self.ui.prefs.nav_saved.get(),
             theme,
-            border: crate::ui::style::border_kind(crate::ui::style::border_style()),
+            border: crate::ui::style::border_kind(self.ui.prefs.border.get()),
             cache_ttl_minutes: self.ui.prefs.ttl_minutes.get(),
             mpv_background: self.ui.prefs.mpv_background.get(),
         });

@@ -20,10 +20,10 @@ use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
+pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: BorderStyle) -> Ui {
     app.root().row();
 
-    let nav = Nav::new(app, &NAV, theme);
+    let nav = Nav::new(app, &NAV, theme, border);
     let side_panel = outer_panel(app, theme)
         .width(SIDEBAR_WIDTH)
         .title(" bili ")
@@ -46,7 +46,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
         .position(Edge::Right, 1)
         // Below the three row top bar, so it never covers the buttons there.
         .position(Edge::Top, 4);
-    style_toast(&toast, &toast_text, theme);
+    style_toast(&toast, &toast_text, theme, border);
     toast.add(&toast_text);
     toast.visible(false);
     app.root().add(&toast);
@@ -62,8 +62,8 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
         lists: List::default(),
         detail: Detail::default(),
         dialogs: Dialogs {
-            login: login::dialog(app, theme),
-            help: help::dialog(app, theme),
+            login: login::dialog(app, theme, border),
+            help: help::dialog(app, theme, border),
         },
         toast: Toast {
             view: toast,
@@ -75,6 +75,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
             style_mode: Rc::new(Cell::new(style_mode)),
             nav_position: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
             nav_saved: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
+            border: Rc::new(Cell::new(border)),
             ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
             mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
         },
@@ -128,22 +129,23 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
 
 pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
     let theme = palette.theme(mode);
+    let border = ctx.ui.prefs.border.get();
     ctx.tui.set_theme(theme);
 
     style_outer_panel(&ctx.ui.layout.side_panel, theme);
     style_outer_panel(&ctx.ui.layout.content, theme);
-    style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme);
-    ctx.ui.layout.nav.set_theme(theme);
+    style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme, border);
+    ctx.ui.layout.nav.set_theme(theme, border);
     login::style(&ctx.ui, theme);
     help::style(&ctx.tui, &ctx.ui, theme);
     if let Some(panel) = ctx.ui.lists.profile_panel.borrow().as_ref() {
-        style_panel(panel, theme);
+        style_panel(panel, theme, border);
     }
     // A split page's frames and its side list are built once and reused, so a
     // style switch has to reframe them here: the page is not redrawn.
     if let Some((left, right)) = ctx.ui.lists.split_panels.borrow().as_ref() {
-        style_panel(left, theme);
-        style_panel(right, theme);
+        style_panel(left, theme, border);
+        style_panel(right, theme, border);
     }
     if let Some(list) = ctx.ui.lists.secondary.borrow().as_ref() {
         list.colors(theme.foreground, Color::TRANSPARENT)
@@ -151,7 +153,7 @@ pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
     }
 
     if let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref() {
-        grid.set_theme(theme);
+        grid.set_theme(theme, border);
         return;
     }
 
@@ -172,7 +174,7 @@ mod tests {
     fn fixture() -> (TestApp, crate::App) {
         let app = TestApp::new(120, 34);
         let theme = crate::theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
         let client = bili::BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
         let ctx = crate::App::new(&app, &client, backend, &ui);

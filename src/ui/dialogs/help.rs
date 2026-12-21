@@ -31,12 +31,12 @@ const SHORTCUTS: &[(&str, &str)] = &[
 ];
 
 /// Build the dialog once at startup; it stays hidden until `?`.
-pub fn dialog(app: &App, theme: Theme) -> HelpUi {
+pub fn dialog(app: &App, theme: Theme, border: BorderStyle) -> HelpUi {
     let Frame {
         overlay,
         panel,
         inner,
-    } = frame(app, theme, HELP_WIDTH, 210);
+    } = frame(app, theme, HELP_WIDTH, 210, border);
     let body = View::new(app).column();
     fill_body(app, &body, theme);
     inner.add(&body);
@@ -63,7 +63,7 @@ fn fill_body(app: &App, body: &View, theme: Theme) {
 
 /// Re-apply the palette after a theme switch.
 pub fn style(app: &App, ui: &Ui, theme: Theme) {
-    style_dialog_panel(&ui.dialogs.help.panel, theme);
+    style_dialog_panel(&ui.dialogs.help.panel, theme, ui.prefs.border.get());
     ui.dialogs.help.inner.bg(overlay_fill(theme));
     ui.dialogs.help.body.clear();
     fill_body(app, &ui.dialogs.help.body, theme);
@@ -93,7 +93,7 @@ mod tests {
     fn the_dialog_lists_the_shortcuts_when_toggled() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
 
         assert!(!is_open(&ui));
         toggle(&ui);
@@ -112,7 +112,7 @@ mod tests {
     fn the_dialog_dims_the_page_behind_it() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
 
         let before = app.render().cell(0, 0).expect("cell").bg;
         toggle(&ui);
@@ -126,7 +126,7 @@ mod tests {
     fn the_border_ring_is_not_filled() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
         toggle(&ui);
         let capture = app.render();
 
@@ -151,11 +151,11 @@ mod tests {
     fn the_dialog_has_no_frame_in_borderless_mode() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Filled);
-        let ui = build(&app, theme, StyleMode::Filled);
+        let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
         toggle(&ui);
         let screen = app.render().text();
         assert!(
-            !screen.contains(crate::ui::style::border_style().chars()[0]),
+            !screen.contains(BorderStyle::Single.chars()[0]),
             "the dialog should have no frame: {screen}"
         );
     }

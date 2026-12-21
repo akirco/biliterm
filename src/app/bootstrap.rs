@@ -32,11 +32,10 @@ pub fn run() -> opentui::Result<()> {
         .iter()
         .position(|palette| palette.name == settings.theme)
         .unwrap_or(0);
-    // Set before the layout is built, so every frame starts in the saved style.
-    crate::ui::style::set_border_style(crate::ui::style::border_style_of(settings.border));
     let tui = Tui::new(AppOptions::default().with_theme(palettes[theme_index].theme(style_mode)))?;
     let theme = tui.theme();
-    let ui = crate::ui::layouts::build(&tui, theme, style_mode);
+    let border = crate::ui::style::border_style_of(settings.border);
+    let ui = crate::ui::layouts::build(&tui, theme, style_mode, border);
     // The one place the real backend is built. Pages only see the trait, so a
     // test can hand them a fake instead.
     let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));

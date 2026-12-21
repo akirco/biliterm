@@ -43,7 +43,7 @@ mod tests {
         // Border mode: the text sits inside a frame.
         let app = TestApp::new(120, 34);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border);
+        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
         notify(&app, &ui, "已关注");
         let capture = app.render();
         let index = capture
@@ -53,7 +53,7 @@ mod tests {
             .expect("toast text") as u32;
         let (x, y) = (index % capture.width, index / capture.width);
         let above = capture.cell(x, y - 1).expect("cell above the text");
-        let frame = crate::ui::style::border_style().chars();
+        let frame = BorderStyle::Single.chars();
         assert!(
             above.symbol == frame[4].to_string() || above.symbol == frame[0].to_string(),
             "the toast should be framed in border mode, got {:?}",
@@ -65,7 +65,7 @@ mod tests {
         // same indexed color for both, so it cannot show the difference.
         let app = TestApp::new(120, 34);
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
-        let ui = build(&app, theme, StyleMode::Filled);
+        let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
         notify(&app, &ui, "已关注");
         let capture = app.render();
         let index = capture
@@ -90,7 +90,7 @@ mod tests {
     fn the_borderless_toast_pads_above_and_below() {
         let app = TestApp::new(120, 34);
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
-        let ui = build(&app, theme, StyleMode::Filled);
+        let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
         notify(&app, &ui, "已关注");
 
         let capture = app.render();

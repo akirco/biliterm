@@ -21,7 +21,7 @@ struct Fixture {
 fn fixture() -> Fixture {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let ui = build(&app, theme, StyleMode::Border);
+    let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Backend> = Arc::new(crate::api::BiliBackend::new(&client));
     let ctx = App::new(&app, &client, backend, &ui);
@@ -165,7 +165,7 @@ fn a_user_homepage_reuses_the_profile_layout() {
 fn filled_fixture() -> Fixture {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
-    let ui = build(&app, theme, StyleMode::Filled);
+    let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Backend> = Arc::new(crate::api::BiliBackend::new(&client));
     let ctx = App::new(&app, &client, backend, &ui);
@@ -642,11 +642,11 @@ fn a_notice_on_the_search_page_keeps_the_search_bar() {
 fn the_indexed_palette_marks_the_selection_brightly() {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let _ui = build(&app, theme, StyleMode::Border);
+    let _ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
     let cap = app.render();
 
     // The frames of the sidebar items, top to bottom; the first is selected.
-    let corner = crate::ui::style::border_style().chars()[0].to_string();
+    let corner = BorderStyle::Single.chars()[0].to_string();
     let mut corners = Vec::new();
     for y in 0..12 {
         for x in 0..14 {

@@ -16,6 +16,7 @@ pub struct Nav {
     selected: Rc<Cell<usize>>,
     hovered: Rc<Cell<Option<usize>>>,
     theme: Rc<Cell<Theme>>,
+    border: Rc<Cell<BorderStyle>>,
     horizontal: Rc<Cell<bool>>,
     click: NavClick,
 }
@@ -26,7 +27,7 @@ struct NavItem {
 }
 
 impl Nav {
-    pub fn new(app: &App, labels: &[(&str, &str)], theme: Theme) -> Self {
+    pub fn new(app: &App, labels: &[(&str, &str)], theme: Theme, border: BorderStyle) -> Self {
         let view = View::new(app)
             .column()
             .gap(0)
@@ -38,7 +39,7 @@ impl Nav {
             let item = View::new(app)
                 .height(3)
                 .shrink(0.0)
-                .border(crate::ui::style::border_style())
+                .border(border)
                 .border_color(theme.border)
                 .justify(Justify::Center)
                 .align_items(Align::Center);
@@ -56,6 +57,7 @@ impl Nav {
             selected: Rc::new(Cell::new(0)),
             hovered: Rc::new(Cell::new(None)),
             theme: Rc::new(Cell::new(theme)),
+            border: Rc::new(Cell::new(border)),
             horizontal: Rc::new(Cell::new(false)),
             click: Rc::new(RefCell::new(None)),
         };
@@ -103,6 +105,13 @@ impl Nav {
         self.refresh();
     }
 
+    pub fn set_theme(&self, theme: Theme, border: BorderStyle) {
+        self.theme.set(theme);
+        self.border.set(border);
+        self.apply_layout();
+        self.select(self.selected.get());
+    }
+
     fn refresh(&self) {
         let theme = self.theme.get();
         let selected = self.selected.get();
@@ -114,7 +123,7 @@ impl Nav {
             if filled {
                 item.border.border_sides(Sides::NONE);
             } else {
-                item.border.border(crate::ui::style::border_style());
+                item.border.border(self.border.get());
             }
             item.border
                 .bg(if filled {
@@ -133,12 +142,6 @@ impl Nav {
                 theme.foreground
             });
         }
-    }
-
-    pub fn set_theme(&self, theme: Theme) {
-        self.theme.set(theme);
-        self.apply_layout();
-        self.select(self.selected.get());
     }
 
     pub fn set_horizontal(&self, horizontal: bool) {

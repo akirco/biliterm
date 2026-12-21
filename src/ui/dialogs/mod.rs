@@ -23,7 +23,13 @@ pub(crate) struct Frame {
 /// `width` is the panel's fixed width; `z_index` orders it above the other
 /// overlays. The border sits on the panel and the fill on an inner box, so the
 /// border ring shows the dimmed page instead of a filled band.
-pub(crate) fn frame(app: &App, theme: Theme, width: f32, z_index: i32) -> Frame {
+pub(crate) fn frame(
+    app: &App,
+    theme: Theme,
+    width: f32,
+    z_index: i32,
+    border: BorderStyle,
+) -> Frame {
     let overlay = View::new(app)
         .absolute()
         .z_index(z_index)
@@ -41,7 +47,7 @@ pub(crate) fn frame(app: &App, theme: Theme, width: f32, z_index: i32) -> Frame 
         .opacity(DIALOG_MASK_OPACITY);
     overlay.add(&mask);
     let panel = View::new(app).column().width(width);
-    style_dialog_panel(&panel, theme);
+    style_dialog_panel(&panel, theme, border);
     let inner = View::new(app).padding(1).column().bg(overlay_fill(theme));
     panel.add(&inner);
     overlay.add(&panel);

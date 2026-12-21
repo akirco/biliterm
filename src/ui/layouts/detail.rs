@@ -31,7 +31,7 @@ pub(crate) struct DetailSide {
     pub comment_slot: View,
 }
 
-pub(crate) fn build(app: &App, theme: Theme, top: &View) -> DetailFrame {
+pub(crate) fn build(app: &App, theme: Theme, top: &View, border: BorderStyle) -> DetailFrame {
     let outer = View::new(app).column().gap(stack_gap(theme)).grow(1.0);
     outer.add(top);
     // Everything below the top row lives in one scroll area: the cover first,
@@ -40,14 +40,18 @@ pub(crate) fn build(app: &App, theme: Theme, top: &View) -> DetailFrame {
     // The top row is as tall as the visible area, so the cover or the player
     // gets the whole first screen.
     let top_row = View::new(app).row().gap(1).grow(1.0);
-    let cover_box = panel(app, theme).grow(1.0).padding(1).gap(1).column();
+    let cover_box = panel(app, theme, border)
+        .grow(1.0)
+        .padding(1)
+        .gap(1)
+        .column();
     let side = View::new(app)
         .column()
         .gap(stack_gap(theme))
         .width(Length::percent(DETAIL_SIDE_PERCENT));
     // One bordered box holds the tabs and the pane they switch. No vertical
     // padding, so the tabs sit right under the top border.
-    let side_panel = panel(app, theme).grow(1.0).padding_x(1).column();
+    let side_panel = panel(app, theme, border).grow(1.0).padding_x(1).column();
 
     // A cell of space keeps the tabs off the scrollbar on the right.
     let tab_bar = View::new(app)
@@ -72,7 +76,7 @@ pub(crate) fn build(app: &App, theme: Theme, top: &View) -> DetailFrame {
     let comments_panel = View::new(app).grow(1.0).column();
     let comments_scroll = scroll(app);
 
-    let (comment_box, comment_slot) = crate::ui::style::input_box(app, theme, None);
+    let (comment_box, comment_slot) = crate::ui::style::input_box(app, theme, None, border);
 
     side_panel.add(&tab_bar);
     side_panel.add(&info_box);

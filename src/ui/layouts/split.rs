@@ -11,8 +11,9 @@ use opentui::prelude::*;
 pub(crate) fn split_page(ctx: &App, left_title: &str, right_title: &str) -> (View, View) {
     let theme = ctx.tui.theme();
     let body = View::new(&ctx.tui).row().gap(1).grow(1.0);
-    let left = titled_panel(&ctx.tui, theme, left_title).width(SUB_LIST_WIDTH);
-    let right = titled_panel(&ctx.tui, theme, right_title).grow(1.0);
+    let border = ctx.ui.prefs.border.get();
+    let left = titled_panel(&ctx.tui, theme, left_title, border).width(SUB_LIST_WIDTH);
+    let right = titled_panel(&ctx.tui, theme, right_title, border).grow(1.0);
     body.add(&left).add(&right);
     ctx.ui.layout.content.add(&body);
     // The two frames are kept so a style switch can reframe them where they

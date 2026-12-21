@@ -18,7 +18,9 @@ pub(super) fn render_settings(ctx: &App) {
 fn render_settings_inner(ctx: &App) {
     let app = &ctx.tui;
     let theme = app.theme();
-    let panel = titled_panel(app, theme, " 设置 ").padding(1).gap(1);
+    let panel = titled_panel(app, theme, " 设置 ", ctx.ui.prefs.border.get())
+        .padding(1)
+        .gap(1);
     panel.add(&Text::new(app, "启动模式").bold().fg(theme.accent));
     panel.add(&mode_row(ctx, theme));
     panel.add(&Text::new(app, "导航位置").bold().fg(theme.accent));
@@ -170,7 +172,7 @@ fn ttl_label(minutes: u32) -> String {
 /// cycles through the built-in styles and repaints the page in the new one.
 fn border_row(ctx: &App, theme: Theme) -> View {
     let app = &ctx.tui;
-    let style = crate::ui::style::border_style();
+    let style = ctx.ui.prefs.border.get();
     let corners: String = style.chars()[..4]
         .iter()
         .map(|corner| format!("{corner} "))
@@ -192,8 +194,8 @@ fn border_row(ctx: &App, theme: Theme) -> View {
 
     let base = ctx.clone();
     row.on_click(move |_cx, _event| {
-        let next = crate::ui::style::next_border_style(crate::ui::style::border_style());
-        crate::ui::style::set_border_style(next);
+        let next = crate::ui::style::next_border_style(base.ui.prefs.border.get());
+        base.ui.prefs.border.set(next);
         let palettes = crate::theme::palettes();
         crate::ui::layouts::restyle(
             &base,
@@ -239,7 +241,7 @@ fn theme_card(ctx: &App, theme: Theme, index: usize, palette: &crate::theme::Pal
             palette.surface
         });
     } else {
-        card.border(crate::ui::style::border_style())
+        card.border(ctx.ui.prefs.border.get())
             .border_color(if selected {
                 theme.focus
             } else {

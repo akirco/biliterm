@@ -24,10 +24,12 @@ pub(crate) struct VideoCard {
 }
 
 impl VideoCard {
+    #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
         backend: &std::sync::Arc<dyn Backend>,
         theme: Theme,
+        border: BorderStyle,
         card: &Card,
         percent: f32,
         title_cells: usize,
@@ -39,8 +41,7 @@ impl VideoCard {
             .padding_x(1)
             .column();
         if !theme.filled() {
-            view.border(crate::ui::style::border_style())
-                .border_color(theme.border);
+            view.border(border).border_color(theme.border);
         } else {
             view.bg(theme.surface).padding_y(1);
         }
@@ -140,10 +141,10 @@ impl VideoCard {
         self.view.width(Length::percent(percent));
     }
 
-    pub(crate) fn set_theme(&self, theme: Theme) {
+    pub(crate) fn set_theme(&self, theme: Theme, border: BorderStyle) {
         if !theme.filled() {
             self.view
-                .border(crate::ui::style::border_style())
+                .border(border)
                 .border_color(theme.border)
                 .bg(Color::TRANSPARENT)
                 .padding_y(0);
@@ -206,7 +207,16 @@ mod tests {
             play: Some(1),
             duration: 60,
         };
-        let view = VideoCard::new(&app, &backend, theme, &card, 100.0, 20, &slot);
+        let view = VideoCard::new(
+            &app,
+            &backend,
+            theme,
+            BorderStyle::Single,
+            &card,
+            100.0,
+            20,
+            &slot,
+        );
         app.root().add(&view.view);
         // Hovering the card repaints it through the grid's state handler; the
         // author row still has to stand out from that background.

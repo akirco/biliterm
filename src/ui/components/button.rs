@@ -17,9 +17,10 @@ pub(crate) fn text_button(
     width: f32,
     tight: f32,
     slot: &Rc<RefCell<Vec<View>>>,
+    border: BorderStyle,
 ) -> (View, Text) {
     let borderless = theme.filled();
-    let button = panel(app, theme)
+    let button = panel(app, theme, border)
         .width(if borderless { tight } else { width })
         .height(if borderless { 1.0 } else { 3.0 })
         .justify(Justify::Center)

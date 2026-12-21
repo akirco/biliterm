@@ -18,7 +18,15 @@ pub(crate) fn render_user(ctx: &App, profile: &Profile) {
     let theme = app.theme();
     let top = View::new(app).row().justify(Justify::SpaceBetween);
 
-    let (back, _) = text_button(app, theme, "←", 8.0, 3.0, &ctx.ui.hover);
+    let (back, _) = text_button(
+        app,
+        theme,
+        "←",
+        8.0,
+        3.0,
+        &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
+    );
     {
         let actions = ctx.ui.actions.clone();
         back.on_click(move |_cx, _event| {
@@ -49,7 +57,15 @@ fn user_message_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<Vie
     if ctx.backend.current_uid() == Some(profile.uid) {
         return None;
     }
-    let (button, _) = text_button(&ctx.tui, theme, "私信", 10.0, 6.0, &ctx.ui.hover);
+    let (button, _) = text_button(
+        &ctx.tui,
+        theme,
+        "私信",
+        10.0,
+        6.0,
+        &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
+    );
     let actions = ctx.ui.actions.clone();
     let mid = profile.uid;
     let name = profile.name.clone();
@@ -80,6 +96,7 @@ fn user_follow_button(ctx: &App, theme: Theme, profile: &Profile) -> Option<View
         10.0,
         6.0,
         &ctx.ui.hover,
+        ctx.ui.prefs.border.get(),
     );
     label.fg(if following {
         theme.accent

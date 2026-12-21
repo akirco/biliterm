@@ -10,12 +10,12 @@ use crate::ui::style::{overlay_fill, style_dialog_panel};
 use opentui::prelude::*;
 
 /// Build the dialog once at startup; it stays hidden until it is needed.
-pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
+pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginUi {
     let Frame {
         overlay,
         panel,
         inner,
-    } = frame(app, theme, LOGIN_WIDTH, 200);
+    } = frame(app, theme, LOGIN_WIDTH, 200, border);
     // The panel is a fixed share of the screen and the code sits centered in
     // it; the body fills the panel so the fill covers the whole box.
     panel
@@ -45,7 +45,7 @@ pub(crate) fn dialog(app: &App, theme: Theme) -> LoginUi {
 
 /// Re-apply the palette after a theme switch.
 pub(crate) fn style(ui: &Ui, theme: Theme) {
-    style_dialog_panel(&ui.dialogs.login.panel, theme);
+    style_dialog_panel(&ui.dialogs.login.panel, theme, ui.prefs.border.get());
     ui.dialogs.login.inner.bg(overlay_fill(theme));
     ui.dialogs.login.qr.fg(theme.foreground);
     ui.dialogs.login.status.fg(theme.muted);
@@ -143,7 +143,7 @@ mod tests {
         let app = TestApp::new(90, 32);
         let palette = theme::palettes()[0];
         let theme = palette.theme(StyleMode::Border);
-        let ui = dialog(&app, theme);
+        let ui = dialog(&app, theme, opentui::prelude::BorderStyle::Single);
         ui.overlay.visible(true);
         // Before the QR arrives the dialog shows a status line and no art.
         let early = app.render();
@@ -167,7 +167,7 @@ mod tests {
         }
 
         // Centered: the panel is inset from the left edge and from the top.
-        let frame = crate::ui::style::border_style().chars();
+        let frame = opentui::prelude::BorderStyle::Single.chars();
         let top_row = screen
             .lines()
             .position(|line| line.contains(frame[0]))

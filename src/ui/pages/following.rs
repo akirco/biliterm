@@ -125,7 +125,15 @@ fn user_header(
 fn unfollow_button(pane: &Pane, mid: i64) -> View {
     let app = &pane.tui;
     let theme = app.theme();
-    let (button, _) = text_button(app, theme, "取关", 8.0, 6.0, &pane.ui.hover);
+    let (button, _) = text_button(
+        app,
+        theme,
+        "取关",
+        8.0,
+        6.0,
+        &pane.ui.hover,
+        pane.ui.prefs.border.get(),
+    );
     let weak = pane.weak();
     button.on_click(move |_cx, _event| {
         let Some(base) = weak.upgrade() else {

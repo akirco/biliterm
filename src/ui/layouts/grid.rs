@@ -115,12 +115,12 @@ pub struct Grid {
 }
 
 impl Grid {
-    pub fn set_theme(&self, theme: Theme) {
+    pub fn set_theme(&self, theme: Theme, border: BorderStyle) {
         let inner = &self.inner;
         inner.theme.set(theme);
         inner.grid.gap(if !theme.filled() { 0 } else { 1 });
         for card in &inner.cards {
-            card.set_theme(theme);
+            card.set_theme(theme, border);
         }
         inner.apply();
     }
@@ -260,6 +260,7 @@ impl Grid {
         backend: &std::sync::Arc<dyn Backend>,
         parent: &View,
         theme: Theme,
+        border: BorderStyle,
         cards: &[Card],
         wanted_columns: usize,
         viewport_width: Option<u32>,
@@ -283,7 +284,16 @@ impl Grid {
         for chunk in cards.chunks(fitted) {
             let row = row(app);
             for card in chunk {
-                let card = VideoCard::new(app, backend, theme, card, percent, title_budget, hover);
+                let card = VideoCard::new(
+                    app,
+                    backend,
+                    theme,
+                    border,
+                    card,
+                    percent,
+                    title_budget,
+                    hover,
+                );
                 row.add(&card.view);
                 built.push(card);
             }

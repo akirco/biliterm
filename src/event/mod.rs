@@ -197,6 +197,7 @@ mod tests {
     use crate::theme;
     use crate::ui::layouts::build;
     use bili::BiliClient;
+    use opentui::prelude::BorderStyle;
     use opentui::testing::TestApp;
     use std::sync::Arc;
 
@@ -213,7 +214,7 @@ mod tests {
     fn question_mark_opens_the_help_dialog_and_escape_closes_it() {
         let tui = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&tui, theme, StyleMode::Border);
+        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
         let ctx = App::new(&tui, &client, backend, &ui);

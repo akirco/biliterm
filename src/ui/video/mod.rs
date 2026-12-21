@@ -121,7 +121,7 @@ pub(crate) fn render_video_detail(ctx: &App, detail: &VideoDetail, load: DetailL
         cid: cid_cell,
     };
     let top = actions::top_bar(&page_ctx);
-    let frame = detail::build(app, theme, &top);
+    let frame = detail::build(app, theme, &top, ctx.ui.prefs.border.get());
     let cover_box = &frame.cover_box;
 
     if !player_has_file {

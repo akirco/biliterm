@@ -3,19 +3,11 @@
 use crate::settings::BorderKind;
 use crate::theme::ThemeExt;
 use opentui::prelude::*;
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 
 /// How dark the page goes behind a dialog.
 pub(crate) const DIALOG_MASK_OPACITY: f32 = 0.45;
-
-thread_local! {
-    /// The border style every frame is drawn with. One app runs per process and
-    /// the settings tab is the only writer; keeping it here lets the style
-    /// helpers draw the chosen style without taking a `Prefs` argument. The
-    /// default is the plain single-line frame.
-    static BORDER: Cell<BorderStyle> = const { Cell::new(BorderStyle::Single) };
-}
 
 /// The four built-in styles, in the order the settings row cycles them.
 pub(crate) const BORDER_STYLES: [BorderStyle; 4] = [
@@ -24,16 +16,6 @@ pub(crate) const BORDER_STYLES: [BorderStyle; 4] = [
     BorderStyle::Rounded,
     BorderStyle::Heavy,
 ];
-
-/// The border style frames are drawn with.
-pub(crate) fn border_style() -> BorderStyle {
-    BORDER.get()
-}
-
-/// Choose the border style. The caller repaints the layout afterwards.
-pub(crate) fn set_border_style(style: BorderStyle) {
-    BORDER.set(style);
-}
 
 /// The style after `style` in [`BORDER_STYLES`], wrapping around.
 pub(crate) fn next_border_style(style: BorderStyle) -> BorderStyle {
@@ -81,21 +63,21 @@ pub(crate) fn style_outer_panel(view: &View, theme: Theme) {
     view.bg(theme.background);
 }
 
-pub(crate) fn panel(app: &App, theme: Theme) -> View {
+pub(crate) fn panel(app: &App, theme: Theme, border: BorderStyle) -> View {
     let view = View::new(app);
-    style_panel(&view, theme);
+    style_panel(&view, theme, border);
     view
 }
 
 /// A panel with a title and inner padding: the box most pages start from.
-pub(crate) fn titled_panel(app: &App, theme: Theme, title: &str) -> View {
-    panel(app, theme).title(title).padding(1).column()
+pub(crate) fn titled_panel(app: &App, theme: Theme, title: &str, border: BorderStyle) -> View {
+    panel(app, theme, border).title(title).padding(1).column()
 }
 
 /// A frame where the page has borders, a raised block where it does not.
-pub(crate) fn style_panel(view: &View, theme: Theme) {
+pub(crate) fn style_panel(view: &View, theme: Theme, border: BorderStyle) {
     if !theme.filled() {
-        view.border(border_style())
+        view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT);
     } else {
@@ -108,9 +90,9 @@ pub(crate) fn style_panel(view: &View, theme: Theme) {
 /// A dialog frame: a real border in border mode, a bare box in filled mode.
 /// The fill belongs to the inner box, so the border ring shows the dimmed page
 /// instead of a filled band.
-pub(crate) fn style_dialog_panel(view: &View, theme: Theme) {
+pub(crate) fn style_dialog_panel(view: &View, theme: Theme, border: BorderStyle) {
     if !theme.filled() {
-        view.border(border_style())
+        view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT);
     } else {
@@ -136,9 +118,9 @@ pub(crate) fn overlay_fill(theme: Theme) -> Color {
 /// The border is what insets the text in border mode, so borderless mode has
 /// to give the text a row above and below and a little more room on the sides
 /// itself. Both branches set the padding, so a theme switch swaps the two.
-pub(crate) fn style_toast(view: &View, text: &Text, theme: Theme) {
+pub(crate) fn style_toast(view: &View, text: &Text, theme: Theme, border: BorderStyle) {
     if !theme.filled() {
-        view.border(border_style())
+        view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT)
             .padding_x(2)
@@ -161,9 +143,14 @@ pub(crate) fn stack_gap(theme: Theme) -> u32 {
 /// The box a text field sits in: a framed row where the page has borders, a
 /// filled field with a row of space around it where it does not. The pair is
 /// (what the page adds, the box the field goes in).
-pub(crate) fn input_box(app: &App, theme: Theme, title: Option<&str>) -> (View, View) {
+pub(crate) fn input_box(
+    app: &App,
+    theme: Theme,
+    title: Option<&str>,
+    border: BorderStyle,
+) -> (View, View) {
     if !theme.filled() {
-        let view = panel(app, theme).height(3).padding_x(1).row();
+        let view = panel(app, theme, border).height(3).padding_x(1).row();
         if let Some(title) = title {
             view.title(title);
         }

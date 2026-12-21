@@ -152,7 +152,7 @@ pub(crate) fn render_notices(ctx: &App, items: &[NoticeItem]) {
             (name, description)
         })
         .collect();
-    let card = crate::ui::style::panel(&ctx.tui, theme)
+    let card = crate::ui::style::panel(&ctx.tui, theme, ctx.ui.prefs.border.get())
         .grow(1.0)
         .padding(1)
         .column();
