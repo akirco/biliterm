@@ -76,7 +76,6 @@ impl App {
             border: crate::ui::style::border_kind(self.ui.prefs.border.get()),
             cache_ttl_minutes: self.ui.prefs.ttl_minutes.get(),
             mpv_background: self.ui.prefs.mpv_background.get(),
-            youtube_api_key: self.ui.prefs.youtube_api_key.borrow().clone(),
         });
     }
 

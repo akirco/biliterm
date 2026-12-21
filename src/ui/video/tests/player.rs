@@ -285,7 +285,6 @@ impl Provider for Restricted {
             follow: false,
             watch_later: false,
             comments: false,
-            add_comment: false,
             hot_search: false,
             external_play: false,
             history_report: false,

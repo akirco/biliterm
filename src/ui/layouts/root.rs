@@ -79,7 +79,6 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             border: Rc::new(Cell::new(border)),
             ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
             mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
-            youtube_api_key: Rc::new(RefCell::new(String::new())),
         },
         hover: Rc::new(RefCell::new(Vec::new())),
         hot: Rc::new(RefCell::new(crate::ui::state::HotList::default())),

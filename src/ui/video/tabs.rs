@@ -93,7 +93,7 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         DetailTab::Info
     };
     let info_shown = tab == DetailTab::Info;
-    if comments_enabled && ctx.capabilities.add_comment {
+    if comments_enabled {
         let input = Input::new(app).placeholder("评论框").grow(1.0);
         crate::ui::style::style_input(&input, theme);
         *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());

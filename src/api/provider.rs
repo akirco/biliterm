@@ -42,11 +42,6 @@ pub(crate) trait Provider: Send + Sync {
         Capabilities::bilibili()
     }
 
-    /// Whether opening `page` needs a signed-in account for this source.
-    fn needs_login(&self, page: Page) -> bool {
-        page.needs_login()
-    }
-
     /// A sidebar page, with its login gate.
     fn page(&self, page: Page, page_no: u32, keyword: String, tab: usize) -> Answer<Loaded>;
     /// A user's homepage, which the 我的 page's layout draws.
