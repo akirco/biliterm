@@ -1,9 +1,13 @@
 mod actions;
+mod comments;
+mod info;
+mod parts;
 mod player;
 mod tabs;
 
 pub(crate) use actions::paint_flag;
-pub(crate) use tabs::{fill_video_comments, fill_video_info};
+pub(crate) use comments::fill_video_comments;
+pub(crate) use info::fill_video_info;
 
 use crate::App;
 use crate::app::detail::{DetailLoad, VideoActions};

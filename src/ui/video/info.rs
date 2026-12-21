@@ -1,0 +1,75 @@
+//! The info column of the video page.
+
+use crate::model::VideoDetail;
+use crate::ui::state::Action;
+use opentui::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+pub(crate) fn fill_video_info(
+    info_box: &View,
+    app: &App,
+    detail: &VideoDetail,
+    hover: &Rc<RefCell<Vec<View>>>,
+) {
+    let theme = app.theme();
+    info_box.clear();
+    info_box.add(
+        &Text::new(app, detail.title.clone())
+            .bold()
+            .fg(theme.foreground),
+    );
+    let author = Text::new(app, format!("@{}", detail.author)).fg(theme.muted);
+    // The name opens the author's homepage; a row around it gives the click
+    // and the hover band a view to attach to.
+    let author_row = View::new(app).row().width(Length::Auto);
+    author_row.add(&author);
+    {
+        let actions = app.proxy();
+        let mid = detail.author_mid;
+        author_row.on_click(move |cx, _event| {
+            cx.stop_propagation();
+            let _ = actions.send(Action::OpenUser(mid));
+        });
+    }
+    // A background under the pointer, like the action buttons have.
+    let (hover_bg, idle) = crate::ui::style::action_hover(theme);
+    crate::ui::style::hover(author_row.clone(), hover_bg, idle, hover);
+    info_box.add(&author_row);
+    // The bvid line carries the publish time, so the two identifying facts sit
+    // together.
+    let mut id = detail.bvid.clone();
+    if detail.pubdate > 0 {
+        id.push_str(&format!(
+            " · {}",
+            crate::format::format_datetime(detail.pubdate)
+        ));
+    }
+    info_box.add(&Text::new(app, id).fg(theme.muted));
+    // Two counters to a line: the pane is narrow, and one long line would
+    // wrap the last counter onto a line of its own.
+    info_box.add(
+        &Text::new(
+            app,
+            format!("播放 {} · 弹幕 {}", detail.play, detail.danmaku),
+        )
+        .fg(theme.muted),
+    );
+    info_box.add(
+        &Text::new(app, format!("点赞 {} · 投币 {}", detail.like, detail.coin)).fg(theme.muted),
+    );
+    info_box.add(
+        &Text::new(
+            app,
+            format!("收藏 {} · 分享 {}", detail.favorite, detail.share),
+        )
+        .fg(theme.muted),
+    );
+    if !detail.desc.is_empty() {
+        info_box.add(
+            &Text::new(app, detail.desc.clone())
+                .fg(theme.muted)
+                .wrap(WrapMode::Word),
+        );
+    }
+}
