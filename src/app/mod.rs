@@ -29,7 +29,7 @@ use crate::app::detail::DetailState;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
-use crate::model::provider::Capabilities;
+use crate::model::provider::{Capabilities, ContentId};
 use crate::model::view::Flag;
 use crate::model::view::Viewer;
 use crate::ui::context::{Images, PlaybackService, ViewContext};
@@ -172,9 +172,9 @@ impl App {
     }
 
     /// Remember one video action button's new state.
-    pub(crate) fn record_video_action(&self, bvid: &str, flag: Flag, value: bool) {
+    pub(crate) fn record_video_action(&self, video: &ContentId, flag: Flag, value: bool) {
         let mut state = self.detail.borrow_mut();
-        let entry = state.actions.entry(bvid.to_string()).or_default();
+        let entry = state.actions.entry(video.clone()).or_default();
         flag.set(entry, value);
     }
 }

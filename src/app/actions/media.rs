@@ -1,20 +1,20 @@
 //! Playback actions that go outside the built-in player.
 
 use crate::App;
+use crate::model::provider::ContentId;
 use crate::quality::Quality;
 use crate::ui::components::toast::notify_toast;
 
 /// Resolve the stream and hand it to mpv. The background toggle decides
 /// whether mpv stays idle between videos.
-pub(crate) fn play_external(base: &App, bvid: &str, cid: i64, quality: Quality, title: &str) {
-    let backend = base.provider();
+pub(crate) fn play_external(base: &App, video: ContentId, cid: i64, quality: Quality, title: &str) {
+    let provider = base.provider();
     let background = base.ui.prefs.mpv_background.get();
     let toast = base.ui.toast.clone();
-    let bvid = bvid.to_string();
     let title = title.to_string();
     let future = async move {
-        let (url, _size) = backend
-            .play_stream(bvid, cid, quality.qn())
+        let (url, _size) = provider
+            .play_stream(video, cid, quality.qn())
             .await
             .map_err(|error| error.to_string())?;
         crate::external::play(&url, &title, background).await
@@ -38,10 +38,18 @@ pub(crate) fn queue_selected(base: &App) {
     if cards.is_empty() {
         return;
     }
+    let provider = base.provider();
     let entries: Vec<(String, String)> = cards
         .iter()
-        .map(|card| (card.title.clone(), crate::external::page_url(&card.bvid)))
+        .filter_map(|card| {
+            provider
+                .page_url(&card.id)
+                .map(|url| (card.title.clone(), url))
+        })
         .collect();
+    if entries.is_empty() {
+        return;
+    }
     let count = entries.len();
     let background = base.ui.prefs.mpv_background.get();
     let toast = base.ui.toast.clone();
@@ -70,7 +78,9 @@ pub(crate) fn play_selected(base: &App) {
     let Some(card) = card else {
         return;
     };
-    let url = crate::external::page_url(&card.bvid);
+    let Some(url) = base.provider().page_url(&card.id) else {
+        return;
+    };
     let title = card.title;
     let background = base.ui.prefs.mpv_background.get();
     let toast = base.ui.toast.clone();

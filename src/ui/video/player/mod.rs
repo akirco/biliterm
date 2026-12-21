@@ -36,8 +36,9 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
     let quality = ctx.quality.clone();
 
     let cached_bar = ui.detail.player.bar.borrow().clone();
+    let video_key = detail.id.display().to_string();
     let (bar_fill, bar_rest) = match cached_bar {
-        Some((bvid, fill, rest)) if bvid == detail.bvid => {
+        Some((bvid, fill, rest)) if bvid == video_key => {
             fill.fg(theme.accent);
             rest.fg(theme.border);
             (fill, rest)
@@ -45,8 +46,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         _ => {
             let fill = Text::new(app, "").fg(theme.accent);
             let rest = Text::new(app, "").fg(theme.border);
-            *ui.detail.player.bar.borrow_mut() =
-                Some((detail.bvid.clone(), fill.clone(), rest.clone()));
+            *ui.detail.player.bar.borrow_mut() = Some((video_key, fill.clone(), rest.clone()));
             (fill, rest)
         }
     };
@@ -101,7 +101,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
         let cid_cell = ctx.cid.clone();
         let position_watch = ctx.position.clone();
         let actions = ctx.actions.clone();
-        let aid = detail.aid;
+        let video = detail.id.clone();
         let mut tick = 0u64;
         let timer = app.set_interval(Duration::from_millis(200), move |_cx| {
             let width = bar_width(&row_watch, &play_watch, &time_text);
@@ -138,7 +138,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
             position_watch.set(at);
             let playing = info.is_some() && video_watch.is_playing();
             let _ = actions.send(Action::PlaybackTick {
-                aid,
+                video: video.clone(),
                 cid: cid_cell.get(),
                 playing,
                 position: at,

@@ -165,7 +165,7 @@ impl Grid {
         self.inner
             .cards
             .iter()
-            .filter(|card| !card.card.bvid.is_empty())
+            .filter(|card| !card.card.id.display().is_empty())
             .map(|card| card.card.clone())
             .collect()
     }
@@ -217,7 +217,7 @@ impl GridInner {
     fn selected_card(&self) -> Option<Card> {
         self.cards
             .get(self.selected.get())
-            .filter(|card| !card.card.bvid.is_empty())
+            .filter(|card| !card.card.id.display().is_empty())
             .map(|card| card.card.clone())
     }
 

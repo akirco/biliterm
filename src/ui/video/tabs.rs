@@ -69,12 +69,15 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         let sort_click = |tab: &Tab, order: CommentSort| {
             tab.hover(theme);
             let actions = ctx.actions.clone();
-            let aid = ctx.info.aid;
+            let video = ctx.info.id.clone();
             let style = sort.style.clone();
             tab.view.on_click(move |cx, _event| {
                 let theme = cx.app().theme();
                 style.style(order, theme);
-                let _ = actions.send(Action::SetCommentSort { aid, order });
+                let _ = actions.send(Action::SetCommentSort {
+                    video: video.clone(),
+                    order,
+                });
             });
         };
         sort_click(&sort.latest, CommentSort::Latest);
@@ -95,13 +98,16 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         crate::ui::style::style_input(&input, theme);
         *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());
         let actions = ctx.actions.clone();
-        let aid = ctx.info.aid;
+        let video = ctx.info.id.clone();
         input.on_submit(move |_cx, text| {
             let text = text.trim().to_string();
             if text.is_empty() {
                 return;
             }
-            let _ = actions.send(Action::AddComment { aid, text });
+            let _ = actions.send(Action::AddComment {
+                video: video.clone(),
+                text,
+            });
         });
         side.comment_slot.add(&input);
     }

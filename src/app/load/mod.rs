@@ -46,9 +46,10 @@ fn normalize_selection(ctx: &App, loaded: &Loaded) {
             let mut page = ctx.page.borrow_mut();
             let missing = page
                 .following_mid
-                .is_none_or(|mid| !users.iter().any(|user| user.mid == mid));
+                .as_ref()
+                .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid));
             if missing {
-                page.following_mid = Some(users[0].mid);
+                page.following_mid = Some(users[0].mid.clone());
             }
         }
         Loaded::Favorites(folders) if !folders.is_empty() => {
@@ -131,29 +132,33 @@ fn load_side_pane(app: &App) {
                 let Some(Loaded::Following(users, _)) = page_state.last_loaded.as_ref() else {
                     return;
                 };
-                let Some(mid) = page_state.following_mid else {
+                let Some(mid) = page_state.following_mid.clone() else {
                     return;
                 };
                 let Some(user) = users.iter().find(|user| user.mid == mid) else {
                     return;
                 };
                 (
-                    user.mid,
+                    user.mid.clone(),
                     user.name.clone(),
                     user.sign.clone(),
                     page_state.following_page.max(1),
                 )
             };
             let backend = app.provider();
-            let source = pane::Cards::User { mid, page };
+            let source = pane::Cards::User {
+                mid: mid.clone(),
+                page,
+            };
+            let mid_for_request = mid.clone();
             pane::cards(
                 app,
                 &right,
                 &source,
-                async move { backend.user_videos(mid, page).await },
+                async move { backend.user_videos(mid_for_request, page).await },
                 move |ctx, target, result| {
                     crate::ui::pages::following::fill_user_videos(
-                        ctx, target, mid, &name, &sign, result,
+                        ctx, target, &mid, &name, &sign, result,
                     );
                 },
             );
@@ -269,10 +274,10 @@ fn load_inner(ctx: &App, force: bool) {
             // switch) still finds it. An entry that has already expired is
             // left alone, so a page opened much later fetches again.
             if !force {
-                ctx.cache.touch_video(&seed.bvid);
+                ctx.cache.touch_video(&seed.id);
             }
             // A cached detail for this video renders without a request.
-            if !force && let Some(detail) = ctx.cache.load_video(&seed.bvid) {
+            if !force && let Some(detail) = ctx.cache.load_video(&seed.id) {
                 {
                     let mut page_state = ctx.page.borrow_mut();
                     page_state.last_loaded = Some(Loaded::Video(Box::new(detail.clone())));
@@ -296,7 +301,7 @@ fn load_inner(ctx: &App, force: bool) {
                 let mut page_state = ctx.page.borrow_mut();
                 // A forced refresh drops the cached detail.
                 if force {
-                    ctx.cache.remove_video(&seed.bvid);
+                    ctx.cache.remove_video(&seed.id);
                 }
                 page_state.last_loaded = Some(Loaded::Video(Box::new(detail.clone())));
                 page_state.last_loaded_page = None;
@@ -313,11 +318,11 @@ fn load_inner(ctx: &App, force: bool) {
     }
 
     if screen == Screen::User {
-        let Some(mid) = ctx.page.borrow().user_mid else {
+        let Some(mid) = ctx.page.borrow().user_mid.clone() else {
             return;
         };
         // A cached homepage for this user renders without a request.
-        if !force && let Some(loaded) = ctx.cache.load_homepage(mid) {
+        if !force && let Some(loaded) = ctx.cache.load_homepage(&mid) {
             present(ctx, loaded);
             return;
         }
@@ -326,11 +331,13 @@ fn load_inner(ctx: &App, force: bool) {
 
         let backend = ctx.provider();
         let cache = ctx.cache.clone();
+        let author_for_request = mid.clone();
+        let author_for_cache = mid;
         let future = async move {
-            let result = backend.user(mid).await;
+            let result = backend.user(author_for_request).await;
             // The write happens on the async thread, not on the UI thread.
             if let Ok(loaded @ Loaded::Profile(_)) = &result {
-                cache.store_homepage(mid, loaded);
+                cache.store_homepage(&author_for_cache, loaded);
             }
             result
         };

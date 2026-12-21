@@ -7,7 +7,7 @@ fn profile_shows_the_fields_it_was_handed() {
         &f.ctx.view_context(),
         &Profile {
             name: "测试用户".to_string(),
-            uid: 42,
+            uid: AuthorId::bilibili(42),
             level: 6,
             coins: 12.5,
             sign: "这是签名".to_string(),
@@ -32,7 +32,7 @@ fn a_user_homepage_reuses_the_profile_layout() {
         &f.ctx.view_context(),
         &Profile {
             name: "别人".to_string(),
-            uid: 7,
+            uid: AuthorId::bilibili(7),
             level: 3,
             coins: 0.0,
             sign: "签名".to_string(),
@@ -63,7 +63,7 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
         let f = filled_fixture();
         let profile = Profile {
             name: "测试用户".to_string(),
-            uid: 42,
+            uid: AuthorId::bilibili(42),
             level: 6,
             coins: 12.5,
             sign: "签名".to_string(),
@@ -146,7 +146,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
     let f = fixture();
     let profile = Profile {
         name: "测试用户".to_string(),
-        uid: 42,
+        uid: AuthorId::bilibili(42),
         level: 6,
         coins: 12.5,
         sign: "签名".to_string(),
@@ -199,7 +199,7 @@ fn the_settings_row_names_the_nav_place() {
         &f.ctx.view_context(),
         &Profile {
             name: "测试用户".to_string(),
-            uid: 42,
+            uid: AuthorId::bilibili(42),
             level: 6,
             coins: 12.5,
             sign: "签名".to_string(),
@@ -217,7 +217,7 @@ fn the_theme_cards_mark_the_selected_palette() {
     let f = fixture();
     let profile = Profile {
         name: "测试用户".to_string(),
-        uid: 42,
+        uid: AuthorId::bilibili(42),
         level: 6,
         coins: 12.5,
         sign: "签名".to_string(),

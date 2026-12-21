@@ -12,6 +12,107 @@ pub(crate) enum Source {
     YouTube,
 }
 
+impl Source {
+    /// The stable key used in file names and cache entries.
+    pub(crate) fn key(self) -> &'static str {
+        match self {
+            Self::Bilibili => "bilibili",
+            Self::YouTube => "youtube",
+        }
+    }
+}
+
+/// Source-aware identity of a video / piece of content.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub(crate) enum ContentId {
+    /// Bilibili video: public bvid and numeric aid.
+    Bilibili { bvid: String, aid: i64 },
+    /// YouTube video id.
+    YouTube { id: String },
+}
+
+impl ContentId {
+    pub(crate) fn bilibili(bvid: impl Into<String>, aid: i64) -> Self {
+        Self::Bilibili {
+            bvid: bvid.into(),
+            aid,
+        }
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn youtube(id: impl Into<String>) -> Self {
+        Self::YouTube { id: id.into() }
+    }
+
+    pub(crate) fn source(&self) -> Source {
+        match self {
+            Self::Bilibili { .. } => Source::Bilibili,
+            Self::YouTube { .. } => Source::YouTube,
+        }
+    }
+
+    /// The text shown in the UI and used as the provider's public id.
+    pub(crate) fn display(&self) -> &str {
+        match self {
+            Self::Bilibili { bvid, .. } => bvid,
+            Self::YouTube { id } => id,
+        }
+    }
+}
+
+/// Source-aware identity of an author / channel.
+#[derive(Clone, Debug, PartialEq, Eq, Hash, Serialize, Deserialize)]
+pub(crate) enum AuthorId {
+    /// Bilibili user mid.
+    Bilibili(i64),
+    /// YouTube channel id.
+    YouTube(String),
+}
+
+impl std::fmt::Display for ContentId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(self.display())
+    }
+}
+
+impl AuthorId {
+    pub(crate) fn bilibili_mid(&self) -> Option<i64> {
+        match self {
+            Self::Bilibili(mid) => Some(*mid),
+            Self::YouTube(_) => None,
+        }
+    }
+
+    pub(crate) fn bilibili(mid: i64) -> Self {
+        Self::Bilibili(mid)
+    }
+
+    #[allow(dead_code)]
+    pub(crate) fn youtube(id: impl Into<String>) -> Self {
+        Self::YouTube(id.into())
+    }
+
+    pub(crate) fn source(&self) -> Source {
+        match self {
+            Self::Bilibili(_) => Source::Bilibili,
+            Self::YouTube(_) => Source::YouTube,
+        }
+    }
+
+    pub(crate) fn display(&self) -> String {
+        match self {
+            Self::Bilibili(mid) => mid.to_string(),
+            Self::YouTube(id) => id.clone(),
+        }
+    }
+}
+
+impl std::fmt::Display for AuthorId {
+    fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        formatter.write_str(&self.display())
+    }
+}
+
 /// What the active provider can do. The controller checks these before issuing
 /// a command and the view uses them to leave unsupported controls out.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

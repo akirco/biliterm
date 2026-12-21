@@ -114,7 +114,11 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
         .as_ref()
         .and_then(|grid| grid.selected_card())
         .expect("a selected card");
-    assert_eq!(selected.bvid, "BV2", "right should move the grid selection");
+    assert_eq!(
+        selected.id.display(),
+        "BV2",
+        "right should move the grid selection"
+    );
 }
 
 /// With results on screen, the first Escape leaves a focused search field;

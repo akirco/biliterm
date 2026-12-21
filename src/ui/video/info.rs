@@ -30,10 +30,10 @@ pub(crate) fn fill_video_info(
     author_row.add(&author);
     {
         let actions = app.proxy();
-        let mid = detail.author_mid;
+        let mid = detail.author_id.clone();
         author_row.on_click(move |cx, _event| {
             cx.stop_propagation();
-            let _ = actions.send(Action::OpenUser(mid));
+            let _ = actions.send(Action::OpenUser(mid.clone()));
         });
     }
     // A background under the pointer, like the action buttons have.
@@ -42,7 +42,7 @@ pub(crate) fn fill_video_info(
     info_box.add(&author_row);
     // The bvid line carries the publish time, so the two identifying facts sit
     // together.
-    let mut id = detail.bvid.clone();
+    let mut id = detail.id.display().to_string();
     if detail.pubdate > 0 {
         id.push_str(&format!(
             " · {}",

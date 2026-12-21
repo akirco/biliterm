@@ -131,12 +131,12 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
         });
         *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
         let actions = ctx.actions.clone();
-        let bvid = ctx.info.bvid.clone();
-        let mid = ctx.info.author_mid;
+        let video = ctx.info.id.clone();
+        let author = ctx.info.author_id.clone();
         follow.on_click(move |_cx, _event| {
             let _ = actions.send(Action::ToggleFollow {
-                bvid: bvid.clone(),
-                mid,
+                video: video.clone(),
+                author: author.clone(),
             });
         });
         top_right.add(&follow);
@@ -182,12 +182,10 @@ fn coin_button(ctx: &DetailCtx, theme: Theme) -> View {
     });
     *ctx.ui.detail.actions.coin_label.borrow_mut() = Some(coin_label);
     let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
-    let aid = ctx.info.aid;
+    let video = ctx.info.id.clone();
     coin.on_click(move |_cx, _event| {
         let _ = actions.send(Action::Coin {
-            bvid: bvid.clone(),
-            aid,
+            video: video.clone(),
         });
     });
     coin
@@ -204,12 +202,10 @@ fn like_button(ctx: &DetailCtx, theme: Theme) -> View {
     });
     *ctx.ui.detail.actions.like_label.borrow_mut() = Some(like_label);
     let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
-    let aid = ctx.info.aid;
+    let video = ctx.info.id.clone();
     like.on_click(move |_cx, _event| {
         let _ = actions.send(Action::ToggleLike {
-            bvid: bvid.clone(),
-            aid,
+            video: video.clone(),
         });
     });
     like
@@ -227,12 +223,10 @@ fn favorite_button(ctx: &DetailCtx, theme: Theme) -> View {
     });
     *ctx.ui.detail.actions.favorite_label.borrow_mut() = Some(favorite_label);
     let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
-    let aid = ctx.info.aid;
+    let video = ctx.info.id.clone();
     favorite.on_click(move |_cx, _event| {
         let _ = actions.send(Action::ToggleFavorite {
-            bvid: bvid.clone(),
-            aid,
+            video: video.clone(),
         });
     });
     favorite
@@ -243,9 +237,11 @@ fn later_button(ctx: &DetailCtx, theme: Theme) -> View {
     let app = &ctx.tui;
     let (later, _) = action_button(app, theme, "\u{f017}", true, &ctx.ui.hover);
     let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
+    let video = ctx.info.id.clone();
     later.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::AddToview { bvid: bvid.clone() });
+        let _ = actions.send(Action::AddToview {
+            video: video.clone(),
+        });
     });
     later
 }
@@ -255,14 +251,14 @@ fn external_button(ctx: &DetailCtx, theme: Theme) -> View {
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
     let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
+    let video = ctx.info.id.clone();
     let title = ctx.info.title.clone();
     // A circled play, so the mpv button reads as a player and not as another
     // play/pause toggle next to the in-app triangle.
     let (external, _) = action_button(app, theme, "\u{f144}", true, &ctx.ui.hover);
     external.on_click(move |_cx, _event| {
         let _ = actions.send(Action::PlayExternal {
-            bvid: bvid.clone(),
+            video: video.clone(),
             cid: cid_cell.get(),
             quality: quality.get(),
             title: title.clone(),

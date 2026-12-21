@@ -2,6 +2,7 @@
 
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
+use crate::model::provider::ContentId;
 use crate::model::view::{CommentSort, DetailTab, DetailView, VideoActions};
 use crate::quality::Quality;
 use std::collections::HashMap;
@@ -13,7 +14,7 @@ use std::time::{Duration, Instant};
 pub struct DetailState {
     pub tab: DetailTab,
     pub comment_sort: CommentSort,
-    pub bvid: Option<String>,
+    pub video: Option<ContentId>,
     /// The rendition the player should fetch. Kept across re-renders, so a
     /// theme change or an action button does not drop the user back to 480P.
     pub quality: Quality,
@@ -32,7 +33,7 @@ pub struct DetailState {
     /// Where the playback was, so a re-render can continue from there.
     pub position: Duration,
     /// Which of the action buttons were already used, by bvid.
-    pub actions: HashMap<String, VideoActions>,
+    pub actions: HashMap<ContentId, VideoActions>,
     /// The last watch-history heartbeat and whether playback was active then.
     pub(crate) last_report: Option<Instant>,
     pub(crate) reported_playing: bool,
@@ -43,7 +44,7 @@ impl Default for DetailState {
         Self {
             tab: DetailTab::Info,
             comment_sort: CommentSort::Default,
-            bvid: None,
+            video: None,
             quality: Quality::DEFAULT,
             part_cid: None,
             seed: None,

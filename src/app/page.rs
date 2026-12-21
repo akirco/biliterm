@@ -2,6 +2,7 @@
 //! the selection each page keeps.
 
 use crate::model::page::{Page, Screen};
+use crate::model::provider::AuthorId;
 use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
 
@@ -42,16 +43,16 @@ pub struct PageState {
     pub generation: Generation,
     pub last_loaded: Option<Loaded>,
     pub last_loaded_page: Option<Page>,
-    pub following_mid: Option<i64>,
+    pub following_mid: Option<AuthorId>,
     pub following_page: u32,
     pub favorite_media_id: Option<i64>,
     pub favorite_page: u32,
     /// The user whose homepage is open, and the screen it returns to.
-    pub user_mid: Option<i64>,
+    pub user_mid: Option<AuthorId>,
     pub user_back: Screen,
     /// The follow state a homepage toggled this session, with the mid it
     /// belongs to. The cached profile may still carry the older relation.
-    pub user_following: Option<(i64, bool)>,
+    pub user_following: Option<(AuthorId, bool)>,
     /// The conversation the 消息 page has open. The id and the name are always
     /// set together, so they are one value rather than two options.
     pub message: Option<Thread>,
@@ -91,9 +92,9 @@ impl PageState {
             history_tab: self.history_tab,
             message_tab: self.message_tab,
             mine_tab: self.mine_tab,
-            following_mid: self.following_mid,
+            following_mid: self.following_mid.clone(),
             favorite_media_id: self.favorite_media_id,
-            user_following: self.user_following,
+            user_following: self.user_following.clone(),
             message: self.message.clone(),
         }
     }

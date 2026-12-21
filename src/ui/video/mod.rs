@@ -61,7 +61,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     let known_actions = ctx
         .detail
         .actions
-        .get(&detail.bvid)
+        .get(&detail.id)
         .copied()
         .unwrap_or(VideoActions {
             following: Some(detail.following),

@@ -10,6 +10,7 @@ use crate::api::VideoPayload;
 use crate::model::Loaded;
 use crate::model::VideoDetail;
 use crate::model::page::Screen;
+use crate::model::provider::ContentId;
 use crate::model::view::Flag;
 use crate::ui::video::{fill_video_comments, fill_video_info, paint_flag};
 use opentui::prelude::*;
@@ -53,13 +54,14 @@ pub(crate) fn refresh(ctx: &App) {
 }
 
 /// Fetch the comments of the current detail again in the chosen order.
-pub(crate) fn refresh_comments_current(base: &App, aid: i64, latest: bool) {
+pub(crate) fn refresh_comments_current(base: &App, video: &ContentId, latest: bool) {
     let Some(comments_box) = base.ui.detail.content.comments_box.borrow().clone() else {
         return;
     };
     let backend = base.provider();
     let hover = base.ui.hover.clone();
-    let future = async move { backend.comments(aid, latest).await };
+    let video_for_request = video.clone();
+    let future = async move { backend.comments(video_for_request, latest).await };
     let _ = base.tui.spawn(future, move |cx, result| {
         fill_video_comments(
             &comments_box,
@@ -81,22 +83,21 @@ fn fetch_into(
 ) {
     let backend = ctx.provider();
     let base = info.clone();
-    let bvid = info.bvid.clone();
-    let expected = bvid.clone();
-    let aid = info.aid;
+    let video = info.id.clone();
+    let expected = video.clone();
     let latest = ctx.detail.borrow().comment_sort.is_latest();
     let page = ctx.page.clone();
     let detail_state = ctx.detail.clone();
     let app_ctx = ctx.clone();
     let hover = ctx.ui.hover.clone();
-    let future = async move { backend.video_extras(bvid, aid, latest).await };
+    let future = async move { backend.video_extras(video, latest).await };
     let _ = ctx.tui.spawn(future, move |cx, result| {
         let app = cx.app();
         // The user may have left this video before the answer arrived.
         {
             let page = page.borrow();
             if page.screen != Screen::Video
-                || detail_state.borrow().bvid.as_deref() != Some(expected.as_str())
+                || detail_state.borrow().video.as_ref() != Some(&expected)
             {
                 return;
             }

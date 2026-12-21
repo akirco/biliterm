@@ -52,9 +52,10 @@ pub(crate) fn render_user(ctx: &ViewContext, profile: &Profile) {
 /// The top bar's private-message button: opens the compose dialog for this
 /// user. Sending to yourself is meaningless, so it is left out there.
 fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Option<View> {
-    if !ctx.capabilities.messages || ctx.viewer.current_uid == Some(profile.uid) {
+    if !ctx.capabilities.messages || ctx.viewer.current_uid.as_ref() == Some(&profile.uid) {
         return None;
     }
+    let uid = profile.uid.bilibili_mid()?;
     let (button, _) = text_button(
         &ctx.tui,
         theme,
@@ -65,11 +66,10 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
         ctx.ui.prefs.border.get(),
     );
     let actions = ctx.actions.clone();
-    let mid = profile.uid;
     let name = profile.name.clone();
     button.on_click(move |_cx, _event| {
         let _ = actions.send(Action::OpenMessage {
-            uid: mid,
+            uid,
             name: name.clone(),
         });
     });
@@ -80,11 +80,11 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
 /// the viewed user instead of the video's author. Following yourself is
 /// meaningless, so the button is left out there.
 fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Option<View> {
-    if !ctx.capabilities.follow || ctx.viewer.current_uid == Some(profile.uid) {
+    if !ctx.capabilities.follow || ctx.viewer.current_uid.as_ref() == Some(&profile.uid) {
         return None;
     }
-    let following = match ctx.page.user_following {
-        Some((mid, value)) if mid == profile.uid => value,
+    let following = match ctx.page.user_following.as_ref() {
+        Some((mid, value)) if mid == &profile.uid => *value,
         _ => profile.following.unwrap_or(false),
     };
     let (button, label) = text_button(
@@ -104,10 +104,10 @@ fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Opt
     *ctx.ui.detail.user_follow_label.borrow_mut() = Some(label);
 
     let actions = ctx.actions.clone();
-    let mid = profile.uid;
+    let author = profile.uid.clone();
     button.on_click(move |_cx, _event| {
         let _ = actions.send(Action::SetUserFollowing {
-            mid,
+            author: author.clone(),
             following: !following,
         });
     });

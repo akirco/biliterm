@@ -5,6 +5,7 @@ use super::*;
 use crate::App;
 use crate::api::Answer;
 use crate::api::Provider;
+use crate::model::provider::{AuthorId, ContentId};
 use crate::model::{FollowUser, MessageLine, MessageThread, Profile};
 use crate::settings::StyleMode;
 use crate::theme;
@@ -36,9 +37,8 @@ fn fixture() -> Fixture {
 
 fn card(bvid: &str, title: &str) -> Card {
     Card {
-        bvid: bvid.to_string(),
-        aid: 1,
-        author_mid: 2,
+        id: ContentId::bilibili(bvid, 1),
+        author_id: AuthorId::bilibili(2),
         title: title.to_string(),
         author: "作者".to_string(),
         cover: String::new(),
@@ -58,11 +58,11 @@ impl Provider for Fake {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
 
-    fn user(&self, _mid: i64) -> Answer<Loaded> {
+    fn user(&self, _author: AuthorId) -> Answer<Loaded> {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
 
-    fn user_videos(&self, _mid: i64, _page: u32) -> Answer<Vec<Card>> {
+    fn user_videos(&self, _author: AuthorId, _page: u32) -> Answer<Vec<Card>> {
         Box::pin(std::future::ready(Ok(self.videos.clone())))
     }
 

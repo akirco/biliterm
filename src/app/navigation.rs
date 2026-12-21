@@ -5,6 +5,7 @@ use crate::app::load;
 use crate::app::login;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
+use crate::model::provider::AuthorId;
 
 impl App {
     pub(crate) fn go_to(&self, index: usize) {
@@ -62,7 +63,7 @@ impl App {
             };
             let mut detail = self.detail.borrow_mut();
             detail.back = back;
-            detail.bvid = Some(card.bvid.clone());
+            detail.video = Some(card.id.clone());
             detail.part_cid = None;
             detail.seed = Some(card);
         }
@@ -73,7 +74,7 @@ impl App {
     /// Open a user's homepage over the current screen, remembering where to
     /// return. The video page, if that is where the click came from, is left
     /// the way the back button leaves it.
-    pub(crate) fn open_user(&self, mid: i64) {
+    pub(crate) fn open_user(&self, author: AuthorId) {
         let current = self.page.borrow().screen;
         let back = match current {
             Screen::Video => self.detail.borrow().back,
@@ -86,10 +87,10 @@ impl App {
         {
             let mut page = self.page.borrow_mut();
             // A different user starts from the relation its profile carries.
-            if page.user_mid != Some(mid) {
+            if page.user_mid.as_ref() != Some(&author) {
                 page.user_following = None;
             }
-            page.user_mid = Some(mid);
+            page.user_mid = Some(author);
             page.user_back = back;
             page.screen = Screen::User;
         }

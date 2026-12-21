@@ -6,6 +6,7 @@
 
 use crate::model::Card;
 use crate::model::Thread;
+use crate::model::provider::{AuthorId, ContentId};
 use crate::playback::Stream;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
@@ -23,7 +24,7 @@ pub(crate) enum Action {
     // Navigation.
     OpenVideo(Card),
     CloseVideo,
-    OpenUser(i64),
+    OpenUser(AuthorId),
     CloseUser,
     OpenMessage {
         uid: i64,
@@ -39,11 +40,11 @@ pub(crate) enum Action {
     SetHistoryTab(usize),
     SetMessageTab(usize),
     SetMineTab(usize),
-    SelectFollowing(i64),
+    SelectFollowing(AuthorId),
     SelectFolder(i64),
     SelectThread(Thread),
     LoadHot,
-    Unfollow(i64),
+    Unfollow(AuthorId),
     SendMessage {
         talker: i64,
         text: String,
@@ -54,13 +55,13 @@ pub(crate) enum Action {
     // Video detail.
     SetDetailTab(crate::model::view::DetailTab),
     SetCommentSort {
-        aid: i64,
+        video: ContentId,
         order: crate::model::view::CommentSort,
     },
     SelectPart(i64),
     SetQuality(crate::quality::Quality),
     PlaybackTick {
-        aid: i64,
+        video: ContentId,
         cid: i64,
         playing: bool,
         position: std::time::Duration,
@@ -69,34 +70,31 @@ pub(crate) enum Action {
     SetPlaying(bool),
     ClearPlayback,
     ToggleLike {
-        bvid: String,
-        aid: i64,
+        video: ContentId,
     },
     Coin {
-        bvid: String,
-        aid: i64,
+        video: ContentId,
     },
     ToggleFavorite {
-        bvid: String,
-        aid: i64,
+        video: ContentId,
     },
     ToggleFollow {
-        bvid: String,
-        mid: i64,
+        video: ContentId,
+        author: AuthorId,
     },
     SetUserFollowing {
-        mid: i64,
+        author: AuthorId,
         following: bool,
     },
     AddToview {
-        bvid: String,
+        video: ContentId,
     },
     AddComment {
-        aid: i64,
+        video: ContentId,
         text: String,
     },
     PlayExternal {
-        bvid: String,
+        video: ContentId,
         cid: i64,
         quality: crate::quality::Quality,
         title: String,

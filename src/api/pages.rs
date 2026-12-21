@@ -4,6 +4,7 @@
 use super::cards::{card_hot, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
+use crate::model::provider::AuthorId;
 use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
 
@@ -69,7 +70,7 @@ pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loade
         .list
         .into_iter()
         .map(|user| FollowUser {
-            mid: user.mid.0,
+            mid: AuthorId::bilibili(user.mid.0),
             name: user.uname,
             sign: user.sign,
         })
@@ -135,7 +136,7 @@ async fn profile(
     let videos = fetch_user_videos(client, mid, 1).await.unwrap_or_default();
     Ok(Loaded::Profile(Profile {
         name: user.name,
-        uid: user.mid.0,
+        uid: AuthorId::bilibili(user.mid.0),
         level: user.level,
         coins: user.coins,
         sign: user.sign,

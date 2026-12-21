@@ -7,6 +7,7 @@ use crate::api::{BiliProvider, Provider};
 use crate::model::VideoComment;
 use crate::model::VideoPart;
 use crate::model::page::Screen;
+use crate::model::provider::{AuthorId, ContentId};
 use crate::settings::StyleMode;
 use crate::theme;
 use crate::ui::layouts::build;
@@ -16,14 +17,13 @@ use std::sync::Arc;
 
 fn detail() -> VideoDetail {
     VideoDetail {
-        aid: 1,
         // A cid and a comment keep the page from asking for the extras,
         // which would need the network.
         cid: 2,
-        bvid: "BV1xx411c7mD".to_string(),
+        id: ContentId::bilibili("BV1xx411c7mD", 1),
         title: "一段测试视频".to_string(),
         author: "测试".to_string(),
-        author_mid: 3,
+        author_id: AuthorId::bilibili(3),
         danmaku: 1,
         cover: String::new(),
         desc: String::new(),

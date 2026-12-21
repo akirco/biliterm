@@ -9,6 +9,7 @@
 //! page, a video, or a conversation, not for a JSON file name.
 
 use crate::model::page::{Page, PageRequest};
+use crate::model::provider::{AuthorId, ContentId};
 use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use crate::paths;
 use serde::de::DeserializeOwned;
@@ -23,7 +24,7 @@ const DEFAULT_TTL_SECONDS: u64 = 60 * 60;
 /// Bumped when the stored shape changes. An older entry deserializes with the
 /// new fields empty and would be served as if it were complete, so a mismatch
 /// drops the whole cache: it is disposable.
-const SCHEMA: u32 = 3;
+const SCHEMA: u32 = 4;
 
 /// A page as it is stored on disk: the data plus when it was fetched.
 #[derive(Serialize, Deserialize)]
@@ -124,16 +125,28 @@ impl Cache {
         }
     }
 
-    fn homepage_key(mid: i64) -> String {
-        format!("home-{mid}")
+    fn homepage_key(author: &AuthorId) -> String {
+        format!(
+            "home-{}-{}",
+            author.source().key(),
+            safe_component(&author.display())
+        )
     }
 
-    fn video_key(bvid: &str) -> String {
-        format!("video-{}", safe_component(bvid))
+    fn video_key(id: &ContentId) -> String {
+        format!(
+            "video-{}-{}",
+            id.source().key(),
+            safe_component(id.display())
+        )
     }
 
-    pub(crate) fn user_key(mid: i64, page_no: u32) -> String {
-        format!("user-{mid}-{page_no}")
+    pub(crate) fn user_key(author: &AuthorId, page_no: u32) -> String {
+        format!(
+            "user-{}-{}-{page_no}",
+            author.source().key(),
+            safe_component(&author.display())
+        )
     }
 
     pub(crate) fn folder_key(media_id: i64, page_no: u32) -> String {
@@ -169,46 +182,46 @@ impl Cache {
         self.remove_key(&key);
     }
 
-    pub(crate) fn load_homepage(&self, mid: i64) -> Option<Loaded> {
-        let page = self.load_entry(&Self::homepage_key(mid))?;
+    pub(crate) fn load_homepage(&self, author: &AuthorId) -> Option<Loaded> {
+        let page = self.load_entry(&Self::homepage_key(author))?;
         match page.loaded {
-            Loaded::Profile(ref profile) if profile.uid == mid => Some(page.loaded),
+            Loaded::Profile(ref profile) if profile.uid == *author => Some(page.loaded),
             _ => None,
         }
     }
 
-    pub(crate) fn store_homepage(&self, mid: i64, loaded: &Loaded) {
+    pub(crate) fn store_homepage(&self, author: &AuthorId, loaded: &Loaded) {
         let page = CachedPage::new(loaded.clone(), 1, "", 0);
-        self.write_entry(&Self::homepage_key(mid), &page);
+        self.write_entry(&Self::homepage_key(author), &page);
     }
 
     pub(crate) fn store_video(&self, detail: &VideoDetail) {
         let page = CachedPage::new(Loaded::Video(Box::new(detail.clone())), 0, "", 0);
-        self.write_entry(&Self::video_key(&detail.bvid), &page);
+        self.write_entry(&Self::video_key(&detail.id), &page);
     }
 
-    pub(crate) fn load_video(&self, bvid: &str) -> Option<VideoDetail> {
-        let page = self.load_entry(&Self::video_key(bvid))?;
+    pub(crate) fn load_video(&self, id: &ContentId) -> Option<VideoDetail> {
+        let page = self.load_entry(&Self::video_key(id))?;
         match page.loaded {
-            Loaded::Video(detail) if detail.bvid == bvid => Some(*detail),
+            Loaded::Video(detail) if detail.id == *id => Some(*detail),
             _ => None,
         }
     }
 
-    pub(crate) fn restart_video(&self, bvid: &str) {
+    pub(crate) fn restart_video(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            restart_in(dir, &Self::video_key(bvid));
+            restart_in(dir, &Self::video_key(id));
         }
     }
 
-    pub(crate) fn touch_video(&self, bvid: &str) {
+    pub(crate) fn touch_video(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            touch_in(dir, &Self::video_key(bvid), self.ttl().as_secs());
+            touch_in(dir, &Self::video_key(id), self.ttl().as_secs());
         }
     }
 
-    pub(crate) fn remove_video(&self, bvid: &str) {
-        self.remove_key(&Self::video_key(bvid));
+    pub(crate) fn remove_video(&self, id: &ContentId) {
+        self.remove_key(&Self::video_key(id));
     }
 
     pub(crate) fn load_cards(&self, key: &str) -> Option<Vec<Card>> {
@@ -482,9 +495,8 @@ mod tests {
         assert!(cache.load_page(&req).is_none());
 
         let card = Card {
-            bvid: "BV1xx411c7mD".to_string(),
-            aid: 1,
-            author_mid: 2,
+            id: ContentId::bilibili("BV1xx411c7mD", 1),
+            author_id: AuthorId::bilibili(2),
             title: "标题".to_string(),
             author: "up".to_string(),
             cover: "https://example.com/c.jpg".to_string(),
@@ -508,8 +520,8 @@ mod tests {
         assert!(cache.load_page(&req).is_none());
         assert!(!path_in(&dir, "popular-2").exists());
 
-        let cards_key = Cache::user_key(42, 1);
-        assert_eq!(cards_key, "user-42-1");
+        let cards_key = Cache::user_key(&AuthorId::bilibili(42), 1);
+        assert_eq!(cards_key, "user-bilibili-42-1");
         cache.store_cards(&cards_key, 1, &[]);
         assert_eq!(
             cache.load_cards(&cards_key).map(|cards| cards.len()),
@@ -539,9 +551,15 @@ mod tests {
 
     #[test]
     fn a_bvid_cannot_escape_the_cache_directory() {
-        assert_eq!(Cache::video_key("BV1xx411c7mD"), "video-BV1xx411c7mD");
-        assert_eq!(Cache::video_key("../../etc/passwd"), "video-etcpasswd");
-        assert!(!Cache::video_key("../x").contains('/'));
+        assert_eq!(
+            Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1)),
+            "video-bilibili-BV1xx411c7mD"
+        );
+        assert_eq!(
+            Cache::video_key(&ContentId::bilibili("../../etc/passwd", 1)),
+            "video-bilibili-etcpasswd"
+        );
+        assert!(!Cache::video_key(&ContentId::bilibili("../x", 1)).contains('/'));
     }
 
     #[test]
@@ -549,7 +567,7 @@ mod tests {
         let dir = test_dir("video");
         let cache = Cache::in_dir(dir.clone());
 
-        let key = Cache::video_key("BV1xx411c7mD");
+        let key = Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
         let page = CachedPage {
             loaded: Loaded::Cards(Vec::new()),
             at: now().saturating_sub(cache.ttl().as_secs() + 30),
@@ -558,7 +576,7 @@ mod tests {
             tab: 0,
         };
         write_in(&dir, &key, &page);
-        cache.restart_video("BV1xx411c7mD");
+        cache.restart_video(&ContentId::bilibili("BV1xx411c7mD", 1));
         let back = cache.load_entry(&key).expect("restart should keep it");
         assert!(
             cache.fresh(back.at),
@@ -572,7 +590,7 @@ mod tests {
         let dir = test_dir("touch");
         let cache = Cache::in_dir(dir.clone());
 
-        let key = Cache::video_key("BV1xx411c7mD");
+        let key = Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
         let page = CachedPage {
             loaded: Loaded::Cards(Vec::new()),
             at: now().saturating_sub(240),
@@ -581,7 +599,7 @@ mod tests {
             tab: 0,
         };
         write_in(&dir, &key, &page);
-        cache.touch_video("BV1xx411c7mD");
+        cache.touch_video(&ContentId::bilibili("BV1xx411c7mD", 1));
         let back: CachedPage = read_in(&dir, &key).expect("the entry is kept");
         assert!(
             back.at > page.at,
@@ -589,7 +607,7 @@ mod tests {
         );
 
         write_in(&dir, &key, &CachedPage { at: 0, ..page });
-        cache.touch_video("BV1xx411c7mD");
+        cache.touch_video(&ContentId::bilibili("BV1xx411c7mD", 1));
         let back: CachedPage = read_in(&dir, &key).expect("the file is still there");
         assert_eq!(back.at, 0, "an expired entry should not be revived");
 

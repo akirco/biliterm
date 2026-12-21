@@ -8,6 +8,7 @@
 use crate::App;
 use crate::api::ApiError;
 use crate::cache::Cache;
+use crate::model::provider::AuthorId;
 use crate::model::{Card, MessageLine};
 use crate::ui::context::ViewContext;
 use opentui::prelude::View;
@@ -18,7 +19,7 @@ use std::future::Future;
 #[derive(Clone)]
 pub(crate) enum Cards {
     /// One user's uploads, from the 关注 pane.
-    User { mid: i64, page: u32 },
+    User { mid: AuthorId, page: u32 },
     /// One favorites folder's contents.
     Folder { media_id: i64, page: u32 },
 }
@@ -26,7 +27,7 @@ pub(crate) enum Cards {
 impl Cards {
     fn key(&self) -> String {
         match self {
-            Self::User { mid, page } => Cache::user_key(*mid, *page),
+            Self::User { mid, page } => Cache::user_key(mid, *page),
             Self::Folder { media_id, page } => Cache::folder_key(*media_id, *page),
         }
     }

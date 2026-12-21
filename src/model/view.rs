@@ -3,6 +3,7 @@
 
 use crate::model::Thread;
 use crate::model::page::{Page, Screen};
+use crate::model::provider::{AuthorId, ContentId};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;
@@ -93,9 +94,9 @@ pub(crate) struct PageView {
     pub history_tab: usize,
     pub message_tab: usize,
     pub mine_tab: usize,
-    pub following_mid: Option<i64>,
+    pub following_mid: Option<AuthorId>,
     pub favorite_media_id: Option<i64>,
-    pub user_following: Option<(i64, bool)>,
+    pub user_following: Option<(AuthorId, bool)>,
     pub message: Option<Thread>,
 }
 
@@ -126,7 +127,7 @@ pub(crate) struct DetailView {
     pub media: Option<PathBuf>,
     pub playing: bool,
     pub position: Duration,
-    pub actions: HashMap<String, VideoActions>,
+    pub actions: HashMap<ContentId, VideoActions>,
 }
 
 impl Default for DetailView {
@@ -145,7 +146,7 @@ impl Default for DetailView {
 }
 
 /// Who is signed in, for the few places a view hides account-only controls.
-#[derive(Clone, Copy, Default)]
+#[derive(Clone, Default)]
 pub(crate) struct Viewer {
-    pub current_uid: Option<i64>,
+    pub current_uid: Option<AuthorId>,
 }

@@ -55,12 +55,6 @@ pub(crate) fn start() {
         .spawn();
 }
 
-/// The page URL of a video: mpv resolves it with yt-dlp, so no API call is
-/// needed for the shortcuts.
-pub(crate) fn page_url(bvid: &str) -> String {
-    format!("https://www.bilibili.com/video/{bvid}")
-}
-
 /// Hands `url` to mpv. With `background` the idle player is told over IPC,
 /// replacing what it was playing; without it a one-shot mpv starts and exits
 /// when the video ends.

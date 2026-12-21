@@ -85,7 +85,7 @@ fn the_follow_button_reads_the_relation_from_the_detail() {
 fn the_action_buttons_start_from_the_known_state() {
     let (app, ctx) = fixture();
     ctx.detail.borrow_mut().actions.insert(
-        "BV1xx411c7mD".to_string(),
+        ContentId::bilibili("BV1xx411c7mD", 1),
         VideoActions {
             liked: true,
             coin: true,
@@ -183,7 +183,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
     assert_eq!(icon.fg, theme.foreground, "no coin recorded yet");
 
     ctx.detail.borrow_mut().actions.insert(
-        "BV1xx411c7mD".to_string(),
+        ContentId::bilibili("BV1xx411c7mD", 1),
         VideoActions {
             liked: true,
             coin: true,
@@ -227,7 +227,7 @@ fn the_bvid_line_carries_the_publish_time() {
     let screen = app.render().text();
     let time = crate::ui::format::format_datetime(detail.pubdate);
     assert!(
-        screen.contains(&format!("{} · {time}", detail.bvid)),
+        screen.contains(&format!("{} · {time}", detail.id.display())),
         "the bvid line should carry the publish time: {screen}"
     );
 }
@@ -303,11 +303,11 @@ impl Provider for Restricted {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn user(&self, _mid: i64) -> Answer<Loaded> {
+    fn user(&self, _author: AuthorId) -> Answer<Loaded> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn user_videos(&self, _mid: i64, _page: u32) -> Answer<Vec<Card>> {
+    fn user_videos(&self, _author: AuthorId, _page: u32) -> Answer<Vec<Card>> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
@@ -319,7 +319,7 @@ impl Provider for Restricted {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn coin(&self, _aid: i64) -> Answer<()> {
+    fn coin(&self, _id: ContentId) -> Answer<()> {
         self.coin_calls
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Box::pin(std::future::ready(Ok(())))
@@ -384,8 +384,7 @@ fn unsupported_controls_are_left_out_of_the_video_page() {
 fn controller_rejects_commands_the_provider_does_not_support() {
     let (app, ctx, coin_calls) = restricted_fixture();
     let _ = ctx.ui.actions.send(crate::ui::state::Action::Coin {
-        bvid: "BV1xx411c7mD".into(),
-        aid: 1,
+        video: ContentId::bilibili("BV1xx411c7mD", 1),
     });
     let _ = ctx
         .ui

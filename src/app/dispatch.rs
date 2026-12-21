@@ -53,7 +53,7 @@ fn handle(app: &App, action: Action) {
     match action {
         Action::OpenVideo(card) => app.open_video(card),
         Action::CloseVideo => app.close_video(),
-        Action::OpenUser(mid) => app.open_user(mid),
+        Action::OpenUser(author) => app.open_user(author),
         Action::CloseUser => app.close_user(),
         Action::LoadPage => load::load(app),
         Action::RefreshPage => load::refetch(app),
@@ -92,10 +92,10 @@ fn handle(app: &App, action: Action) {
                 load::load(app);
             }
         }
-        Action::SelectFollowing(mid) => {
+        Action::SelectFollowing(author) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.following_mid = Some(mid);
+                page.following_mid = Some(author);
                 page.following_page = 1;
             }
             load::debounce_reload(app, Screen::List(Page::Following));
@@ -131,15 +131,19 @@ fn handle(app: &App, action: Action) {
                 }
             });
         }
-        Action::Unfollow(mid) => actions::following::unfollow(app, mid),
+        Action::Unfollow(author) => actions::following::unfollow(app, author),
         Action::SendMessage { talker, text } => actions::messages::send(app, talker, &text),
         Action::PlaySelected => actions::media::play_selected(app),
         Action::QueuePlaylist => actions::media::queue_selected(app),
 
         Action::SetDetailTab(tab) => app.detail.borrow_mut().tab = tab,
-        Action::SetCommentSort { aid, order } => {
+        Action::SetCommentSort { video, order } => {
             app.detail.borrow_mut().comment_sort = order;
-            crate::app::load::video_extras::refresh_comments_current(app, aid, order.is_latest());
+            crate::app::load::video_extras::refresh_comments_current(
+                app,
+                &video,
+                order.is_latest(),
+            );
         }
         Action::SelectPart(cid) => {
             let mut detail = app.detail.borrow_mut();
@@ -149,11 +153,11 @@ fn handle(app: &App, action: Action) {
         }
         Action::SetQuality(quality) => app.detail.borrow_mut().quality = quality,
         Action::PlaybackTick {
-            aid,
+            video,
             cid,
             playing,
             position,
-        } => actions::video::playback_tick(app, aid, cid, playing, position),
+        } => actions::video::playback_tick(app, &video, cid, playing, position),
         Action::PlaybackOpened(path) => {
             let mut detail = app.detail.borrow_mut();
             detail.media = Some(path);
@@ -165,25 +169,25 @@ fn handle(app: &App, action: Action) {
             detail.media = None;
             detail.playing = false;
         }
-        Action::ToggleLike { bvid, aid } => actions::video::toggle_like(app, &bvid, aid),
-        Action::Coin { bvid, aid } => actions::video::coin(app, &bvid, aid),
-        Action::ToggleFavorite { bvid, aid } => {
-            actions::video::toggle_favorite(app, &bvid, aid);
+        Action::ToggleLike { video } => actions::video::toggle_like(app, &video),
+        Action::Coin { video } => actions::video::coin(app, &video),
+        Action::ToggleFavorite { video } => actions::video::toggle_favorite(app, &video),
+        Action::ToggleFollow { video, author } => {
+            actions::video::toggle_follow(app, &video, &author);
         }
-        Action::ToggleFollow { bvid, mid } => actions::video::toggle_follow(app, &bvid, mid),
-        Action::SetUserFollowing { mid, following } => {
-            actions::profile::set_following(app, mid, following, |base, value| {
+        Action::SetUserFollowing { author, following } => {
+            actions::profile::set_following(app, author, following, |base, value| {
                 crate::ui::pages::profile::paint_follow_label(&base.ui, base.tui.theme(), value);
             });
         }
-        Action::AddToview { bvid } => actions::video::add_toview(app, &bvid),
-        Action::AddComment { aid, text } => actions::video::add_comment(app, aid, text),
+        Action::AddToview { video } => actions::video::add_toview(app, &video),
+        Action::AddComment { video, text } => actions::video::add_comment(app, &video, text),
         Action::PlayExternal {
-            bvid,
+            video,
             cid,
             quality,
             title,
-        } => actions::media::play_external(app, &bvid, cid, quality, &title),
+        } => actions::media::play_external(app, video, cid, quality, &title),
 
         Action::SetStyleMode(mode) => app.apply_style_mode(mode),
         Action::SetTheme(index) => app.apply_theme(index),

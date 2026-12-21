@@ -3,13 +3,13 @@
 //! Nothing here knows which screen is showing. These types are the payloads
 //! that [`Loaded`] carries, so they are all serializable.
 
+use crate::model::provider::{AuthorId, ContentId};
 use serde::{Deserialize, Serialize};
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Card {
-    pub bvid: String,
-    pub aid: i64,
-    pub author_mid: i64,
+    pub id: ContentId,
+    pub author_id: AuthorId,
     pub title: String,
     pub author: String,
     pub cover: String,
@@ -21,7 +21,7 @@ pub struct Card {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FollowUser {
-    pub mid: i64,
+    pub mid: AuthorId,
     pub name: String,
     pub sign: String,
 }
@@ -109,12 +109,11 @@ pub struct VideoPart {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoDetail {
-    pub aid: i64,
+    pub id: ContentId,
     pub cid: i64,
-    pub bvid: String,
     pub title: String,
     pub author: String,
-    pub author_mid: i64,
+    pub author_id: AuthorId,
     pub danmaku: i64,
     pub cover: String,
     pub desc: String,
@@ -145,12 +144,11 @@ impl VideoDetail {
     /// the page, but with the cid, the description and the comments missing.
     pub fn from_card(card: &Card) -> Self {
         Self {
-            aid: card.aid,
+            id: card.id.clone(),
             cid: 0,
-            bvid: card.bvid.clone(),
             title: card.title.clone(),
             author: card.author.clone(),
-            author_mid: card.author_mid,
+            author_id: card.author_id.clone(),
             danmaku: 0,
             cover: card.cover.clone(),
             desc: String::new(),
@@ -171,7 +169,7 @@ impl VideoDetail {
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Profile {
     pub name: String,
-    pub uid: i64,
+    pub uid: AuthorId,
     pub level: i64,
     pub coins: f64,
     pub sign: String,
@@ -199,13 +197,13 @@ pub enum Loaded {
 #[cfg(test)]
 mod tests {
     use super::{Card, VideoDetail};
+    use crate::model::provider::{AuthorId, ContentId};
 
     #[test]
     fn a_detail_seeded_from_a_card_keeps_the_length() {
         let card = Card {
-            bvid: "BV1xx411c7mD".to_string(),
-            aid: 1,
-            author_mid: 2,
+            id: ContentId::bilibili("BV1xx411c7mD", 1),
+            author_id: AuthorId::bilibili(2),
             title: "t".to_string(),
             author: "a".to_string(),
             cover: String::new(),

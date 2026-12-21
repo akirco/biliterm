@@ -1,5 +1,6 @@
 use crate::model::Card;
 use crate::model::FollowUser;
+use crate::model::provider::AuthorId;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::components::text_button;
@@ -34,9 +35,10 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     if theme.filled() {
         left.add(&Text::new(&ctx.tui, title.trim()).bold().fg(theme.accent));
     }
-    let wanted_mid = ctx.page.following_mid;
+    let wanted_mid = ctx.page.following_mid.clone();
     let selected_index = wanted_mid
-        .and_then(|mid| users.iter().position(|user| user.mid == mid))
+        .as_ref()
+        .and_then(|mid| users.iter().position(|user| &user.mid == mid))
         .unwrap_or(0);
     let options: Vec<String> = users
         .iter()
@@ -61,7 +63,7 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     let users_for_list = users.to_vec();
     list.on_change(move |_cx, index, _option| {
         if let Some(user) = users_for_list.get(index) {
-            let _ = actions.send(Action::SelectFollowing(user.mid));
+            let _ = actions.send(Action::SelectFollowing(user.mid.clone()));
         }
     });
 
@@ -99,7 +101,7 @@ fn user_header(
 
 /// The unfollow button in the header row: asks the controller to unfollow the
 /// selected user and refresh the page.
-fn unfollow_button(ctx: &ViewContext, mid: i64) -> View {
+fn unfollow_button(ctx: &ViewContext, mid: &AuthorId) -> View {
     let theme = ctx.tui.theme();
     let (button, _) = text_button(
         &ctx.tui,
@@ -111,8 +113,9 @@ fn unfollow_button(ctx: &ViewContext, mid: i64) -> View {
         ctx.ui.prefs.border.get(),
     );
     let actions = ctx.actions.clone();
+    let mid = mid.clone();
     button.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::Unfollow(mid));
+        let _ = actions.send(Action::Unfollow(mid.clone()));
     });
     button
 }
@@ -122,7 +125,7 @@ fn unfollow_button(ctx: &ViewContext, mid: i64) -> View {
 pub(crate) fn fill_user_videos(
     ctx: &ViewContext,
     target: &View,
-    mid: i64,
+    mid: &AuthorId,
     name: &str,
     sign: &str,
     result: Result<Vec<Card>, String>,

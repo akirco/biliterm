@@ -74,10 +74,10 @@ impl VideoCard {
         author_row.add(&author);
         {
             let actions = app.proxy();
-            let mid = card.author_mid;
+            let mid = card.author_id.clone();
             author_row.on_click(move |cx, _event| {
                 cx.stop_propagation();
-                let _ = actions.send(Action::OpenUser(mid));
+                let _ = actions.send(Action::OpenUser(mid.clone()));
             });
         }
         // A background under the pointer, like the action buttons have. The
@@ -194,9 +194,8 @@ mod tests {
         let images = Images::new(|_, _| {});
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
-            bvid: "BV1".to_string(),
-            aid: 1,
-            author_mid: 2,
+            id: crate::model::provider::ContentId::bilibili("BV1", 1),
+            author_id: crate::model::provider::AuthorId::bilibili(2),
             title: "标题".to_string(),
             author: "作者".to_string(),
             cover: String::new(),

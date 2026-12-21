@@ -3,6 +3,7 @@
 use crate::api::{ApiError, expect_data};
 use crate::format::{clean, normalize_pic, parse_clock};
 use crate::model::Card;
+use crate::model::provider::{AuthorId, ContentId};
 use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;
@@ -95,9 +96,8 @@ pub(crate) async fn fetch_folder_items(
 
 pub(super) fn card_hot(item: &VideoHotItem) -> Card {
     Card {
-        bvid: item.bvid.clone(),
-        aid: item.aid,
-        author_mid: item.owner.mid.0,
+        id: ContentId::bilibili(item.bvid.clone(), item.aid),
+        author_id: AuthorId::bilibili(item.owner.mid.0),
         title: clean(&item.title),
         author: clean(&item.owner.name),
         cover: normalize_pic(&item.pic),
@@ -118,9 +118,8 @@ pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
         .map_or_else(|| "未知 UP".to_string(), |owner| clean(&owner.name));
     let play = item.stat.as_ref().map(|stat| stat.view);
     Some(Card {
-        bvid: item.bvid.clone(),
-        aid: item.id,
-        author_mid: item.owner.as_ref().map_or(0, |owner| owner.mid.0),
+        id: ContentId::bilibili(item.bvid.clone(), item.id),
+        author_id: AuthorId::bilibili(item.owner.as_ref().map_or(0, |owner| owner.mid.0)),
         title: clean(&item.title),
         author,
         cover: normalize_pic(&item.pic),
@@ -131,9 +130,8 @@ pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
 
 fn card_search(item: &SearchVideo) -> Card {
     Card {
-        bvid: item.bvid.clone(),
-        aid: item.aid,
-        author_mid: item.mid.0,
+        id: ContentId::bilibili(item.bvid.clone(), item.aid),
+        author_id: AuthorId::bilibili(item.mid.0),
         title: clean(&item.title),
         author: clean(&item.author),
         cover: normalize_pic(&item.pic),
@@ -144,9 +142,8 @@ fn card_search(item: &SearchVideo) -> Card {
 
 fn card_history(item: &HistoryItem) -> Card {
     Card {
-        bvid: item.history.bvid.clone(),
-        aid: item.history.oid,
-        author_mid: item.author_mid.0,
+        id: ContentId::bilibili(item.history.bvid.clone(), item.history.oid),
+        author_id: AuthorId::bilibili(item.author_mid.0),
         title: clean(&item.title),
         author: clean(&item.author_name),
         cover: normalize_pic(&item.cover),
@@ -157,9 +154,8 @@ fn card_history(item: &HistoryItem) -> Card {
 
 fn card_toview(item: &ToviewItem) -> Card {
     Card {
-        bvid: item.bvid.clone(),
-        aid: item.aid,
-        author_mid: item.owner.mid.0,
+        id: ContentId::bilibili(item.bvid.clone(), item.aid),
+        author_id: AuthorId::bilibili(item.owner.mid.0),
         title: clean(&item.title),
         author: clean(&item.owner.name),
         cover: normalize_pic(&item.pic),
@@ -170,9 +166,8 @@ fn card_toview(item: &ToviewItem) -> Card {
 
 fn card_user_video(item: &UserVideoItem) -> Card {
     Card {
-        bvid: item.bvid.clone(),
-        aid: item.aid,
-        author_mid: item.mid.0,
+        id: ContentId::bilibili(item.bvid.clone(), item.aid),
+        author_id: AuthorId::bilibili(item.mid.0),
         title: clean(&item.title),
         author: clean(&item.author),
         cover: normalize_pic(&item.pic),
@@ -183,9 +178,8 @@ fn card_user_video(item: &UserVideoItem) -> Card {
 
 fn card_fav(item: &bili::fav::FavResource) -> Card {
     Card {
-        bvid: item.bvid.clone(),
-        aid: item.id,
-        author_mid: item.upper.mid.0,
+        id: ContentId::bilibili(item.bvid.clone(), item.id),
+        author_id: AuthorId::bilibili(item.upper.mid.0),
         title: clean(&item.title),
         author: clean(&item.upper.name),
         cover: normalize_pic(&item.cover),
@@ -216,8 +210,8 @@ mod tests {
             "stat": {"view": 12345},
         }));
         let card = card_hot(&item);
-        assert_eq!(card.bvid, "BV1xx411c7mD");
-        assert_eq!(card.author_mid, 42);
+        assert_eq!(card.id, ContentId::bilibili("BV1xx411c7mD", 7));
+        assert_eq!(card.author_id, AuthorId::bilibili(42));
         assert_eq!(card.play, Some(12345));
         assert_eq!(card.duration, 754);
         assert!(
