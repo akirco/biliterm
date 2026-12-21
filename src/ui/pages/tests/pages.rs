@@ -25,3 +25,35 @@ fn a_payload_draws_the_page_it_belongs_to() {
     let screen = f.app.render().text();
     assert!(screen.contains("热门里的视频"), "{screen}");
 }
+
+/// Switching the active source rebuilds the sidebar from the new provider's
+/// capabilities and moves off a page it cannot open.
+#[test]
+fn switching_source_filters_navigation_and_keeps_a_supported_page() {
+    let f = switchable_fixture();
+    assert_eq!(f.ctx.ui.layout.nav.pages().len(), 8);
+    f.ctx.page.borrow_mut().screen = Screen::List(Page::Popular);
+    let _ = f
+        .ctx
+        .ui
+        .actions
+        .send(crate::ui::state::Action::SetSource(Source::YouTube));
+    f.app.advance(Duration::ZERO);
+    assert_eq!(f.ctx.providers.source(), Source::YouTube);
+    assert_eq!(
+        f.ctx.ui.layout.nav.pages(),
+        vec![Page::Recommend, Page::Search]
+    );
+    assert_eq!(
+        f.ctx.page.borrow().screen,
+        Screen::List(Page::Recommend),
+        "a page the new source cannot open falls back to its first page"
+    );
+    let screen = f.app.render().text();
+    assert!(screen.contains("推荐"), "{screen}");
+    assert!(screen.contains("搜索"), "{screen}");
+    assert!(
+        !screen.contains("消息"),
+        "unsupported pages are left out of the sidebar: {screen}"
+    );
+}

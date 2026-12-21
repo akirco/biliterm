@@ -1,5 +1,7 @@
 //! The sidebar pages and the screens the content pane can show.
 
+use crate::model::provider::Source;
+
 #[derive(Clone, Debug, Copy, PartialEq, Eq, Hash)]
 pub enum Page {
     Recommend,
@@ -50,6 +52,7 @@ impl From<Page> for Screen {
 /// query state that tells one cached answer from another.
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct PageRequest {
+    pub source: Source,
     pub page: Page,
     pub page_no: u32,
     pub keyword: String,

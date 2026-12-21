@@ -195,5 +195,6 @@ fn handle(app: &App, action: Action) {
         Action::SetTtl(minutes) => app.apply_ttl(minutes),
         Action::SetMpvBackground(enabled) => app.apply_mpv_background(enabled),
         Action::SetBorderStyle(kind) => app.apply_border(kind),
+        Action::SetSource(source) => app.apply_source(source),
     }
 }

@@ -13,16 +13,18 @@ pub(crate) struct Providers {
 }
 
 impl Providers {
-    /// Build a registry from providers; the current source must be present.
+    /// Build a registry from providers. A requested source that is not
+    /// registered falls back to the first available provider.
     pub(crate) fn new(providers: Vec<Arc<dyn Provider>>, current: Source) -> Self {
         let mut by_source = HashMap::new();
         for provider in providers {
             by_source.insert(provider.source(), provider);
         }
-        debug_assert!(
-            by_source.contains_key(&current),
-            "current source must have a provider"
-        );
+        let current = if by_source.contains_key(&current) {
+            current
+        } else {
+            by_source.keys().next().copied().unwrap_or(current)
+        };
         Self {
             current: Cell::new(current),
             by_source,
@@ -49,5 +51,24 @@ impl Providers {
 
     pub(crate) fn capabilities(&self) -> Capabilities {
         self.provider().capabilities()
+    }
+
+    /// Switch the active source. Returns false when no provider is registered
+    /// for it.
+    pub(crate) fn set_source(&self, source: Source) -> bool {
+        if self.by_source.contains_key(&source) {
+            self.current.set(source);
+            true
+        } else {
+            false
+        }
+    }
+
+    /// Every registered source, in a stable display order.
+    pub(crate) fn available(&self) -> Vec<Source> {
+        Source::ALL
+            .into_iter()
+            .filter(|source| self.by_source.contains_key(source))
+            .collect()
     }
 }

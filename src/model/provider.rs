@@ -13,6 +13,9 @@ pub(crate) enum Source {
 }
 
 impl Source {
+    /// Every source the app knows how to register.
+    pub(crate) const ALL: [Self; 2] = [Self::Bilibili, Self::YouTube];
+
     /// The stable key used in file names and cache entries.
     pub(crate) fn key(self) -> &'static str {
         match self {

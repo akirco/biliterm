@@ -1,6 +1,7 @@
 //! The settings tab: the startup choices, the border style, and the theme
 //! cards.
 
+use crate::model::provider::Source;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::ThemeExt;
@@ -16,6 +17,8 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     let panel = titled_panel(app, theme, " 设置 ", ctx.ui.prefs.border.get())
         .padding(1)
         .gap(1);
+    panel.add(&Text::new(app, "数据源").bold().fg(theme.accent));
+    panel.add(&source_row(ctx, theme));
     panel.add(&Text::new(app, "启动模式").bold().fg(theme.accent));
     panel.add(&mode_row(ctx, theme));
     panel.add(&Text::new(app, "导航位置").bold().fg(theme.accent));
@@ -35,6 +38,33 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     let scroll = ScrollBox::new(app).grow(1.0).scrollbars(true);
     scroll.add(&panel);
     ctx.ui.layout.content.add(&scroll);
+}
+
+/// The content source row: cycles through the registered providers.
+fn source_row(ctx: &ViewContext, theme: Theme) -> View {
+    let app = &ctx.tui;
+    let row = View::new(app).row().padding_x(1);
+    row.add(&Text::new(app, source_label(ctx.source)).fg(theme.foreground));
+    let (hover, _) = crate::ui::style::hover_colors(theme);
+    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
+
+    let actions = ctx.actions.clone();
+    let next = match ctx.sources.iter().position(|source| *source == ctx.source) {
+        Some(index) if !ctx.sources.is_empty() => ctx.sources[(index + 1) % ctx.sources.len()],
+        _ => ctx.source,
+    };
+    row.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::SetSource(next));
+    });
+    row
+}
+
+/// The display name of a source in the settings tab.
+fn source_label(source: Source) -> &'static str {
+    match source {
+        Source::Bilibili => "哔哩哔哩",
+        Source::YouTube => "YouTube",
+    }
 }
 
 /// The startup layout row: border mode or borderless.

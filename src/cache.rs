@@ -24,7 +24,7 @@ const DEFAULT_TTL_SECONDS: u64 = 60 * 60;
 /// Bumped when the stored shape changes. An older entry deserializes with the
 /// new fields empty and would be served as if it were complete, so a mismatch
 /// drops the whole cache: it is disposable.
-const SCHEMA: u32 = 4;
+const SCHEMA: u32 = 5;
 
 /// A page as it is stored on disk: the data plus when it was fetched.
 #[derive(Serialize, Deserialize)]
@@ -113,7 +113,7 @@ impl Cache {
     /// The file name a page is cached under. Every key is plain ASCII, so it is
     /// safe to use directly as a file name.
     fn page_key(&self, request: &PageRequest) -> String {
-        match request.page {
+        let name = match request.page {
             Page::Recommend => "recommend".to_string(),
             Page::Popular => format!("popular-{}", request.page_no),
             Page::Search => format!("search-{}-{:016x}", request.page_no, hash(&request.keyword)),
@@ -122,7 +122,8 @@ impl Cache {
             Page::Favorites => format!("favorites-{}", request.page_no),
             Page::Messages => "messages".to_string(),
             Page::Mine => "mine".to_string(),
-        }
+        };
+        format!("{}-{name}", request.source.key())
     }
 
     fn homepage_key(author: &AuthorId) -> String {
@@ -472,6 +473,7 @@ mod tests {
 
     fn request(page: Page, page_no: u32, keyword: &str, tab: usize) -> PageRequest {
         PageRequest {
+            source: crate::model::provider::Source::Bilibili,
             page,
             page_no,
             keyword: keyword.to_string(),
@@ -512,13 +514,13 @@ mod tests {
             Loaded::Cards(cards) => assert_eq!(cards[0].title, "标题"),
             _ => panic!("wrong variant"),
         }
-        assert!(cache.load_entry("popular-2").is_some());
+        assert!(cache.load_entry("bilibili-popular-2").is_some());
 
-        let page = cache.load_entry("popular-2").unwrap();
+        let page = cache.load_entry("bilibili-popular-2").unwrap();
         let stale = CachedPage { at: 0, ..page };
-        cache.write_entry("popular-2", &stale);
+        cache.write_entry("bilibili-popular-2", &stale);
         assert!(cache.load_page(&req).is_none());
-        assert!(!path_in(&dir, "popular-2").exists());
+        assert!(!path_in(&dir, "bilibili-popular-2").exists());
 
         let cards_key = Cache::user_key(&AuthorId::bilibili(42), 1);
         assert_eq!(cards_key, "user-bilibili-42-1");
