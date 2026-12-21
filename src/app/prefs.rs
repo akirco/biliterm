@@ -173,4 +173,13 @@ impl App {
         };
         crate::ui::pages::render(self, loaded);
     }
+
+    /// Change the mpv background choice and start the idle player when it is
+    /// switched on.
+    pub(crate) fn set_mpv_background(&self, enabled: bool) {
+        self.ui.prefs.mpv_background.set(enabled);
+        if enabled {
+            crate::external::start();
+        }
+    }
 }

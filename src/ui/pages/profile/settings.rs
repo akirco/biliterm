@@ -144,10 +144,7 @@ fn mpv_row(ctx: &App, theme: Theme) -> View {
     let base = ctx.clone();
     row.on_click(move |_cx, _event| {
         let next = !base.ui.prefs.mpv_background.get();
-        base.ui.prefs.mpv_background.set(next);
-        if next {
-            crate::external::start();
-        }
+        base.set_mpv_background(next);
         let palettes = crate::theme::palettes();
         crate::ui::layouts::restyle(
             &base,
