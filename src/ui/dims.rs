@@ -1,7 +1,4 @@
 //! Layout sizes shared by the pages, the widgets, and the dialogs.
-
-/// Width of the sidebar rail.
-pub(crate) const SIDEBAR_WIDTH: f32 = 14.0;
 /// Width of the side pane on the following and favorites pages.
 pub(crate) const SUB_LIST_WIDTH: f32 = 24.0;
 /// Height of a video card.

@@ -5,7 +5,6 @@
 //! the app to render a page headlessly.
 
 use crate::App;
-use crate::r#const::SIDEBAR_WIDTH;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::Palette;
@@ -19,6 +18,9 @@ use opentui::prelude::App as Tui;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+
+/// Width of the sidebar rail.
+const SIDEBAR_WIDTH: f32 = 14.0;
 
 pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: BorderStyle) -> Ui {
     app.root().row();

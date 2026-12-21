@@ -1,7 +1,7 @@
 //! The layouts of the list pages: a two-column split, and the results column.
 
 use crate::App;
-use crate::r#const::SUB_LIST_WIDTH;
+use crate::ui::dims::SUB_LIST_WIDTH;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
 

@@ -4,8 +4,8 @@
 //! The layout builds every region and its containers; the page and the section
 //! builders only put their components and content into the slots.
 
-use crate::r#const::DETAIL_SIDE_PERCENT;
 use crate::theme::ThemeExt;
+use crate::ui::dims::DETAIL_SIDE_PERCENT;
 use crate::ui::style::{panel, stack_gap};
 use opentui::prelude::*;
 

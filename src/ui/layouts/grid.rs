@@ -5,10 +5,10 @@
 //! selection; the card itself is a component the grid places.
 
 use crate::api::Backend;
-use crate::r#const::CARD_HEIGHT;
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{VideoCard, add_notice};
+use crate::ui::dims::CARD_HEIGHT;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
