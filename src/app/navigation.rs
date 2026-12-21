@@ -9,9 +9,13 @@ use crate::model::page::{Page, Screen};
 impl App {
     pub(crate) fn go_to(&self, index: usize) {
         let target = Page::from_index(index);
+        if !self.capabilities().supports_page(target) {
+            crate::ui::components::toast::notify(&self.tui, &self.ui, "当前数据源不支持该页面");
+            return;
+        }
         // Everything but 推荐 / 热门 needs an account: ask for one instead of
         // loading a page that would only come back empty or rejected.
-        if target.needs_login() && !self.backend.is_logged_in() {
+        if target.needs_login() && !self.provider().is_logged_in() {
             login::prompt(self, Some(index));
             return;
         }

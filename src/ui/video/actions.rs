@@ -113,32 +113,34 @@ pub(super) fn top_bar(ctx: &DetailCtx) -> View {
     top.add(&back);
 
     let top_right = View::new(app).row().gap(1);
-    let following = ctx.known.following.unwrap_or(ctx.info.following);
-    let (follow, follow_label) = text_button(
-        app,
-        theme,
-        if following { "已关注" } else { "关注" },
-        10.0,
-        6.0,
-        &ctx.ui.hover,
-        ctx.ui.prefs.border.get(),
-    );
-    follow_label.fg(if following {
-        theme.accent
-    } else {
-        theme.foreground
-    });
-    *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
-    let actions = ctx.actions.clone();
-    let bvid = ctx.info.bvid.clone();
-    let mid = ctx.info.author_mid;
-    follow.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::ToggleFollow {
-            bvid: bvid.clone(),
-            mid,
+    if ctx.capabilities.follow {
+        let following = ctx.known.following.unwrap_or(ctx.info.following);
+        let (follow, follow_label) = text_button(
+            app,
+            theme,
+            if following { "已关注" } else { "关注" },
+            10.0,
+            6.0,
+            &ctx.ui.hover,
+            ctx.ui.prefs.border.get(),
+        );
+        follow_label.fg(if following {
+            theme.accent
+        } else {
+            theme.foreground
         });
-    });
-    top_right.add(&follow);
+        *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
+        let actions = ctx.actions.clone();
+        let bvid = ctx.info.bvid.clone();
+        let mid = ctx.info.author_mid;
+        follow.on_click(move |_cx, _event| {
+            let _ = actions.send(Action::ToggleFollow {
+                bvid: bvid.clone(),
+                mid,
+            });
+        });
+        top_right.add(&follow);
+    }
 
     top.add(&top_right);
     top
@@ -150,11 +152,21 @@ pub(super) fn buttons(ctx: &DetailCtx) -> View {
     let app = &ctx.tui;
     let theme = app.theme();
     let row = View::new(app).row().gap(3);
-    row.add(&coin_button(ctx, theme));
-    row.add(&like_button(ctx, theme));
-    row.add(&favorite_button(ctx, theme));
-    row.add(&later_button(ctx, theme));
-    row.add(&external_button(ctx, theme));
+    if ctx.capabilities.coin {
+        row.add(&coin_button(ctx, theme));
+    }
+    if ctx.capabilities.like {
+        row.add(&like_button(ctx, theme));
+    }
+    if ctx.capabilities.favorite {
+        row.add(&favorite_button(ctx, theme));
+    }
+    if ctx.capabilities.watch_later {
+        row.add(&later_button(ctx, theme));
+    }
+    if ctx.capabilities.external_play {
+        row.add(&external_button(ctx, theme));
+    }
     row
 }
 

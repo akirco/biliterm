@@ -57,7 +57,7 @@ pub(crate) fn refresh_comments_current(base: &App, aid: i64, latest: bool) {
     let Some(comments_box) = base.ui.detail.content.comments_box.borrow().clone() else {
         return;
     };
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let hover = base.ui.hover.clone();
     let future = async move { backend.comments(aid, latest).await };
     let _ = base.tui.spawn(future, move |cx, result| {
@@ -79,7 +79,7 @@ fn fetch_into(
     seed: Option<Seed>,
     rebuild_parts: bool,
 ) {
-    let backend = ctx.backend.clone();
+    let backend = ctx.provider();
     let base = info.clone();
     let bvid = info.bvid.clone();
     let expected = bvid.clone();

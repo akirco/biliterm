@@ -4,6 +4,7 @@
 //! A view never owns the controller or the outside world. Mutations travel as
 //! [`Action`]s; the controller updates state and asks the view to draw again.
 
+use crate::model::provider::Capabilities;
 use crate::model::view::{DetailView, PageView, Viewer};
 use crate::playback::Stream;
 use crate::ui::state::{Action, Ui};
@@ -74,6 +75,7 @@ pub(crate) struct ViewContext {
     pub page: PageView,
     pub detail: DetailView,
     pub viewer: Viewer,
+    pub capabilities: Capabilities,
     pub actions: AppProxy,
     pub images: Images,
     pub playback: PlaybackService,

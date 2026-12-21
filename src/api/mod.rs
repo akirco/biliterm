@@ -11,17 +11,19 @@ use std::sync::atomic::{AtomicBool, Ordering};
 
 mod actions;
 mod auth;
-mod backend;
 mod cards;
 mod messages;
 mod pages;
+mod provider;
+mod registry;
 mod video;
 
 pub(crate) use auth::LoginPoll;
-pub(crate) use backend::{Backend, BiliBackend};
-// The fake backend in the page tests builds these by hand.
+pub(crate) use provider::{BiliProvider, Provider};
+pub(crate) use registry::Providers;
+// The fake provider in the page tests builds these by hand.
 #[cfg(test)]
-pub(crate) use backend::Answer;
+pub(crate) use provider::Answer;
 pub(crate) use video::VideoPayload;
 pub(crate) use video::fetch_play_stream;
 

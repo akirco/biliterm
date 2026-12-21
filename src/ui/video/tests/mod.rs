@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::App;
-use crate::api::{Backend, BiliBackend};
+use crate::api::{BiliProvider, Provider};
 use crate::model::VideoComment;
 use crate::model::VideoPart;
 use crate::model::page::Screen;
@@ -63,8 +63,13 @@ fn fixture() -> (TestApp, App) {
     let theme = theme::palettes()[0].theme(StyleMode::Border);
     let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
-    let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
-    let ctx = App::new(&app, &client, backend, &ui);
+    let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
+    let ctx = App::new(
+        &app,
+        &client,
+        std::rc::Rc::new(crate::api::Providers::single(backend)),
+        &ui,
+    );
     ctx.page.borrow_mut().screen = Screen::Video;
     (app, ctx)
 }

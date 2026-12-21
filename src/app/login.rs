@@ -7,7 +7,7 @@
 //! and the page the user asked for opens by itself.
 
 use crate::App;
-use crate::api::{Backend, LoginPoll};
+use crate::api::{LoginPoll, Provider};
 use crate::cache::Cache;
 use crate::ui::components::toast::notify;
 use crate::ui::dialogs::login as dialog;
@@ -74,8 +74,12 @@ impl LoginEvent {
 /// Gate an action: returns `true` when the user is signed in, otherwise opens
 /// the dialog and returns `false`.
 pub(crate) fn ensure(app: &App, target: Option<usize>) -> bool {
-    if app.backend.is_logged_in() {
+    if app.provider().is_logged_in() {
         return true;
+    }
+    if !app.capabilities().login_qr {
+        crate::ui::components::toast::notify(&app.tui, &app.ui, "当前数据源不支持扫码登录");
+        return false;
     }
     prompt(app, target);
     false
@@ -122,7 +126,7 @@ pub(crate) fn retry(app: &App) {
 
 fn start(app: &App, id: u64, cancel: Arc<AtomicBool>) {
     let proxy = app.tui.proxy();
-    let backend = app.backend.clone();
+    let backend = app.provider();
     let cache = app.cache.clone();
     let future = async move { run(&backend, &proxy, id, &cancel, &cache).await };
     let _ = app.tui.spawn(future, |_cx, ()| {});
@@ -130,7 +134,7 @@ fn start(app: &App, id: u64, cancel: Arc<AtomicBool>) {
 
 /// Ask for a QR code, then poll until it is confirmed, rejected, or expired.
 async fn run(
-    backend: &Arc<dyn Backend>,
+    backend: &Arc<dyn Provider>,
     proxy: &AppProxy,
     id: u64,
     cancel: &AtomicBool,

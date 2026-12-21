@@ -1,16 +1,18 @@
 //! Building the app at startup and handing it to the OpenTUI event loop.
 
 use super::App;
-use crate::api::{Backend, BiliBackend};
+use crate::api::{BiliProvider, Provider, Providers};
 use crate::app::load;
 use crate::app::login;
 use crate::event;
+use crate::model::provider::Source;
 use crate::paths;
 use crate::settings;
 use crate::theme;
 use bili::BiliClient;
 use opentui::prelude::App as Tui;
 use opentui::prelude::AppOptions;
+use std::rc::Rc;
 use std::sync::Arc;
 
 pub fn run() -> opentui::Result<()> {
@@ -36,11 +38,12 @@ pub fn run() -> opentui::Result<()> {
     let theme = tui.theme();
     let border = crate::ui::style::border_style_of(settings.border);
     let ui = crate::ui::layouts::build(&tui, theme, style_mode, border);
-    // The one place the real backend is built. Pages only see the trait, so a
-    // test can hand them a fake instead.
-    let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
+    // The one place the real provider is built. Pages only see the trait, so
+    // a test can hand them a fake instead.
+    let provider: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
+    let providers = Rc::new(Providers::new(vec![provider], Source::Bilibili));
 
-    let app = App::new(&tui, &client, backend, &ui);
+    let app = App::new(&tui, &client, providers, &ui);
     // Drop entries that are past their TTL before the first page is loaded.
     app.cache.prune();
     app.ui.prefs.theme_index.set(theme_index);

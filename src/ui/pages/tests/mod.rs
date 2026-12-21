@@ -4,7 +4,7 @@
 use super::*;
 use crate::App;
 use crate::api::Answer;
-use crate::api::Backend;
+use crate::api::Provider;
 use crate::model::{FollowUser, MessageLine, MessageThread, Profile};
 use crate::settings::StyleMode;
 use crate::theme;
@@ -24,8 +24,13 @@ fn fixture() -> Fixture {
     let theme = theme::palettes()[0].theme(StyleMode::Border);
     let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
-    let backend: Arc<dyn Backend> = Arc::new(crate::api::BiliBackend::new(&client));
-    let ctx = App::new(&app, &client, backend, &ui);
+    let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
+    let ctx = App::new(
+        &app,
+        &client,
+        std::rc::Rc::new(crate::api::Providers::single(backend)),
+        &ui,
+    );
     Fixture { app, ctx }
 }
 
@@ -42,13 +47,13 @@ fn card(bvid: &str, title: &str) -> Card {
     }
 }
 
-/// A backend that answers from memory. Only the calls a page makes are
+/// A provider that answers from memory. Only the calls a page makes are
 /// meaningful; the rest return empty answers.
 struct Fake {
     videos: Vec<Card>,
 }
 
-impl Backend for Fake {
+impl Provider for Fake {
     fn page(&self, _page: Page, _page_no: u32, _keyword: String, _tab: usize) -> Answer<Loaded> {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
@@ -77,8 +82,13 @@ fn filled_fixture() -> Fixture {
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
     let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
-    let backend: Arc<dyn Backend> = Arc::new(crate::api::BiliBackend::new(&client));
-    let ctx = App::new(&app, &client, backend, &ui);
+    let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
+    let ctx = App::new(
+        &app,
+        &client,
+        std::rc::Rc::new(crate::api::Providers::single(backend)),
+        &ui,
+    );
     Fixture { app, ctx }
 }
 

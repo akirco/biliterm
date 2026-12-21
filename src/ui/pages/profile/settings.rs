@@ -22,8 +22,10 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     panel.add(&nav_row(ctx, theme));
     panel.add(&Text::new(app, "缓存时长").bold().fg(theme.accent));
     panel.add(&ttl_row(ctx, theme));
-    panel.add(&Text::new(app, "mpv 后台").bold().fg(theme.accent));
-    panel.add(&mpv_row(ctx, theme));
+    if ctx.capabilities.external_play {
+        panel.add(&Text::new(app, "mpv 后台").bold().fg(theme.accent));
+        panel.add(&mpv_row(ctx, theme));
+    }
     panel.add(&Text::new(app, "边框样式").bold().fg(theme.accent));
     panel.add(&border_row(ctx, theme));
     panel.add(&Text::new(app, "主题").bold().fg(theme.accent));

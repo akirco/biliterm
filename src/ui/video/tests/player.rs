@@ -1,4 +1,6 @@
 use super::*;
+use crate::api::Answer;
+use crate::model::{Card, Loaded, MessageLine};
 
 /// The player row used to read `▶ 00:00 / 00:00` with no track until the
 /// first play, because the length only arrived with the stream. The length
@@ -261,5 +263,152 @@ fn escape_blurs_the_comment_field_before_leaving_the_video() {
         ctx.page.borrow().screen,
         Screen::Video,
         "the second Escape should leave the video"
+    );
+}
+
+/// A provider with no optional actions, to prove the view hides controls and
+/// the controller rejects commands before reaching the provider.
+struct Restricted {
+    coin_calls: Arc<std::sync::atomic::AtomicUsize>,
+}
+
+impl Provider for Restricted {
+    fn source(&self) -> crate::model::provider::Source {
+        crate::model::provider::Source::YouTube
+    }
+
+    fn capabilities(&self) -> crate::model::provider::Capabilities {
+        crate::model::provider::Capabilities {
+            like: false,
+            coin: false,
+            favorite: false,
+            follow: false,
+            watch_later: false,
+            comments: false,
+            hot_search: false,
+            external_play: false,
+            history_report: false,
+            messages: false,
+            ..crate::model::provider::Capabilities::bilibili()
+        }
+    }
+
+    fn page(
+        &self,
+        _page: crate::model::page::Page,
+        _page_no: u32,
+        _keyword: String,
+        _tab: usize,
+    ) -> Answer<Loaded> {
+        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+    }
+
+    fn user(&self, _mid: i64) -> Answer<Loaded> {
+        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+    }
+
+    fn user_videos(&self, _mid: i64, _page: u32) -> Answer<Vec<Card>> {
+        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+    }
+
+    fn folder_items(&self, _media_id: i64, _page: u32) -> Answer<Vec<Card>> {
+        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+    }
+
+    fn messages(&self, _talker: i64) -> Answer<Vec<MessageLine>> {
+        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+    }
+
+    fn coin(&self, _aid: i64) -> Answer<()> {
+        self.coin_calls
+            .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
+        Box::pin(std::future::ready(Ok(())))
+    }
+}
+
+fn restricted_fixture() -> (TestApp, App, Arc<std::sync::atomic::AtomicUsize>) {
+    let app = TestApp::new(120, 34);
+    let theme = theme::palettes()[0].theme(StyleMode::Border);
+    let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+    let client = BiliClient::builder().build().expect("client");
+    let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
+    let provider: Arc<dyn Provider> = Arc::new(Restricted {
+        coin_calls: calls.clone(),
+    });
+    let ctx = App::new(
+        &app,
+        &client,
+        std::rc::Rc::new(crate::api::Providers::single(provider)),
+        &ui,
+    );
+    ctx.page.borrow_mut().screen = Screen::Video;
+    (app, ctx, calls)
+}
+
+#[test]
+fn unsupported_controls_are_left_out_of_the_video_page() {
+    let (app, ctx, _) = restricted_fixture();
+    let mut detail = detail();
+    detail.following = true;
+    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
+    let screen = app.render().text();
+    assert!(screen.contains("信息"), "{screen}");
+    assert!(
+        !screen.contains("评论"),
+        "comments are unsupported: {screen}"
+    );
+    assert!(
+        !screen.contains("已关注"),
+        "the follow control is unsupported: {screen}"
+    );
+    assert!(
+        !screen.contains('\u{ede8}'),
+        "coin is unsupported: {screen}"
+    );
+    assert!(
+        !screen.contains('\u{f08a}'),
+        "like is unsupported: {screen}"
+    );
+    assert!(
+        !screen.contains('\u{f006}'),
+        "favorite is unsupported: {screen}"
+    );
+    assert!(
+        !screen.contains('\u{f017}'),
+        "watch later is unsupported: {screen}"
+    );
+    assert!(!screen.contains('\u{f144}'), "mpv is unsupported: {screen}");
+}
+
+#[test]
+fn controller_rejects_commands_the_provider_does_not_support() {
+    let (app, ctx, coin_calls) = restricted_fixture();
+    let _ = ctx.ui.actions.send(crate::ui::state::Action::Coin {
+        bvid: "BV1xx411c7mD".into(),
+        aid: 1,
+    });
+    let _ = ctx
+        .ui
+        .actions
+        .send(crate::ui::state::Action::SubmitSearch("x".into()));
+    app.render();
+    assert_eq!(
+        coin_calls.load(std::sync::atomic::Ordering::Relaxed),
+        0,
+        "the controller must not call the provider for an unsupported action"
+    );
+    // The coin action is rejected by capability before it reaches the provider;
+    // submit search has no matching page capability and is rejected too.
+    let screen = app.render().text();
+    assert!(
+        screen.contains("当前数据源不支持该操作"),
+        "the rejection reaches the view: {screen}"
+    );
+    // The search page itself is unsupported for this provider.
+    ctx.go_to(crate::model::page::Page::Messages.index());
+    assert_eq!(
+        ctx.page.borrow().screen,
+        Screen::Video,
+        "an unsupported page is not entered"
     );
 }

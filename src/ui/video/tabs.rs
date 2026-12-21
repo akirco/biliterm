@@ -58,35 +58,42 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         side.info_col.add(&parts);
     }
 
-    // Comments pane: the sort tabs sit in its top left corner.
-    let sort = SortTabs::new(app, theme, ctx.detail.comment_sort);
-    let sort_bar = View::new(app).row().gap(3);
-    sort_bar.add(&sort.latest.view).add(&sort.default.view);
-    // Clicking a sort tab switches the order, restyles both tabs, and asks
-    // the controller to fetch the comments again in that order.
-    let sort_click = |tab: &Tab, order: CommentSort| {
-        tab.hover(theme);
-        let actions = ctx.actions.clone();
-        let aid = ctx.info.aid;
-        let style = sort.style.clone();
-        tab.view.on_click(move |cx, _event| {
-            let theme = cx.app().theme();
-            style.style(order, theme);
-            let _ = actions.send(Action::SetCommentSort { aid, order });
-        });
-    };
-    sort_click(&sort.latest, CommentSort::Latest);
-    sort_click(&sort.default, CommentSort::Default);
-    side.comments_panel.add(&sort_bar);
+    let comments_enabled = ctx.capabilities.comments;
+    if comments_enabled {
+        // Comments pane: the sort tabs sit in its top left corner.
+        let sort = SortTabs::new(app, theme, ctx.detail.comment_sort);
+        let sort_bar = View::new(app).row().gap(3);
+        sort_bar.add(&sort.latest.view).add(&sort.default.view);
+        // Clicking a sort tab switches the order, restyles both tabs, and asks
+        // the controller to fetch the comments again in that order.
+        let sort_click = |tab: &Tab, order: CommentSort| {
+            tab.hover(theme);
+            let actions = ctx.actions.clone();
+            let aid = ctx.info.aid;
+            let style = sort.style.clone();
+            tab.view.on_click(move |cx, _event| {
+                let theme = cx.app().theme();
+                style.style(order, theme);
+                let _ = actions.send(Action::SetCommentSort { aid, order });
+            });
+        };
+        sort_click(&sort.latest, CommentSort::Latest);
+        sort_click(&sort.default, CommentSort::Default);
+        side.comments_panel.add(&sort_bar);
+    }
     side.comments_scroll.add(comments_box);
     side.comments_panel.add(&side.comments_scroll);
 
-    let tab = ctx.detail.tab;
+    let tab = if comments_enabled {
+        ctx.detail.tab
+    } else {
+        DetailTab::Info
+    };
     let info_shown = tab == DetailTab::Info;
-    let input = Input::new(app).placeholder("评论框").grow(1.0);
-    crate::ui::style::style_input(&input, theme);
-    *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());
-    {
+    if comments_enabled {
+        let input = Input::new(app).placeholder("评论框").grow(1.0);
+        crate::ui::style::style_input(&input, theme);
+        *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());
         let actions = ctx.actions.clone();
         let aid = ctx.info.aid;
         input.on_submit(move |_cx, text| {
@@ -96,11 +103,11 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
             }
             let _ = actions.send(Action::AddComment { aid, text });
         });
+        side.comment_slot.add(&input);
     }
-    side.comment_slot.add(&input);
 
     let info = Tab::new(app, theme, "信息", info_shown, 2);
-    let comments = Tab::new(app, theme, "评论", !info_shown, 2);
+    let comments = Tab::new(app, theme, "评论", !info_shown && comments_enabled, 2);
     let panes = PagePanes {
         info_box: side.info_box.clone(),
         comments_panel: side.comments_panel.clone(),
@@ -125,7 +132,9 @@ pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
         });
     };
     page_click(&info, DetailTab::Info);
-    page_click(&comments, DetailTab::Comments);
-
-    side.tab_bar.add(&info.view).add(&comments.view);
+    side.tab_bar.add(&info.view);
+    if comments_enabled {
+        page_click(&comments, DetailTab::Comments);
+        side.tab_bar.add(&comments.view);
+    }
 }

@@ -7,7 +7,7 @@ use crate::ui::components::toast::notify_toast;
 /// Resolve the stream and hand it to mpv. The background toggle decides
 /// whether mpv stays idle between videos.
 pub(crate) fn play_external(base: &App, bvid: &str, cid: i64, quality: Quality, title: &str) {
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let background = base.ui.prefs.mpv_background.get();
     let toast = base.ui.toast.clone();
     let bvid = bvid.to_string();

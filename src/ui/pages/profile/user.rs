@@ -52,7 +52,7 @@ pub(crate) fn render_user(ctx: &ViewContext, profile: &Profile) {
 /// The top bar's private-message button: opens the compose dialog for this
 /// user. Sending to yourself is meaningless, so it is left out there.
 fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Option<View> {
-    if ctx.viewer.current_uid == Some(profile.uid) {
+    if !ctx.capabilities.messages || ctx.viewer.current_uid == Some(profile.uid) {
         return None;
     }
     let (button, _) = text_button(
@@ -80,7 +80,7 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
 /// the viewed user instead of the video's author. Following yourself is
 /// meaningless, so the button is left out there.
 fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Option<View> {
-    if ctx.viewer.current_uid == Some(profile.uid) {
+    if !ctx.capabilities.follow || ctx.viewer.current_uid == Some(profile.uid) {
         return None;
     }
     let following = match ctx.page.user_following {

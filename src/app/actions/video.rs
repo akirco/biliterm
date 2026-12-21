@@ -41,7 +41,7 @@ pub(crate) fn toggle_like(base: &App, bvid: &str, aid: i64) {
     }
     let current = known_actions(base, bvid).liked;
     let next = !current;
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let weak = base.weak();
     let bvid = bvid.to_string();
     let future = async move { backend.like(aid, next).await };
@@ -65,7 +65,7 @@ pub(crate) fn coin(base: &App, bvid: &str, aid: i64) {
     if !base.ensure_login() {
         return;
     }
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let weak = base.weak();
     let bvid = bvid.to_string();
     let future = async move { backend.coin(aid).await };
@@ -85,7 +85,7 @@ pub(crate) fn toggle_favorite(base: &App, bvid: &str, aid: i64) {
     }
     let current = known_actions(base, bvid).favorited;
     let next = !current;
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let weak = base.weak();
     let bvid = bvid.to_string();
     let future = async move { backend.favorite(aid, next).await };
@@ -113,7 +113,7 @@ pub(crate) fn toggle_follow(base: &App, bvid: &str, mid: i64) {
     let cached_following = actions.following.unwrap_or(false);
     let current = Flag::Following.get(actions, cached_following);
     let next = !current;
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let weak = base.weak();
     let bvid = bvid.to_string();
     let future = async move { backend.follow(mid, next).await };
@@ -137,7 +137,7 @@ pub(crate) fn add_toview(base: &App, bvid: &str) {
     if !base.ensure_login() {
         return;
     }
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let toast = base.ui.toast.clone();
     let tui = base.tui.clone();
     let bvid = bvid.to_string();
@@ -152,7 +152,7 @@ pub(crate) fn add_comment(base: &App, aid: i64, text: String) {
     if !base.ensure_login() {
         return;
     }
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let weak = base.weak();
     let future = async move { backend.add_comment(aid, text).await };
     let _ = base.tui.spawn(future, move |_cx, result| {
@@ -186,8 +186,8 @@ pub(crate) fn playback_tick(base: &App, aid: i64, cid: i64, playing: bool, posit
         detail.reported_playing = playing;
         (due, stopped)
     };
-    if (due || stopped) && base.backend.is_logged_in() {
-        let backend = base.backend.clone();
+    if (due || stopped) && base.capabilities().history_report && base.provider().is_logged_in() {
+        let backend = base.provider();
         let weak = base.weak();
         let future = async move { backend.report_history(aid, cid, seconds).await };
         let _ = base.tui.spawn(future, move |_cx, result| {

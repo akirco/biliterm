@@ -11,7 +11,7 @@ pub(crate) fn unfollow(base: &App, mid: i64) {
     if !base.ensure_login() {
         return;
     }
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let cache = base.cache.clone();
     let toast = base.ui.toast.clone();
     let actions = base.ui.actions.clone();

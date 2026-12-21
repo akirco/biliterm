@@ -1,7 +1,7 @@
 //! Loading the current screen: cache first, fetch otherwise, then draw.
 //!
 //! It reads the screen and page number from the app state, serves the cached
-//! page when it is fresh, and otherwise asks the backend and draws the answer.
+//! page when it is fresh, and otherwise asks the provider and draws the answer.
 //! The page generation drops an answer for a screen the user already left.
 
 pub(crate) mod pane;
@@ -144,7 +144,7 @@ fn load_side_pane(app: &App) {
                     page_state.following_page.max(1),
                 )
             };
-            let backend = app.backend.clone();
+            let backend = app.provider();
             let source = pane::Cards::User { mid, page };
             pane::cards(
                 app,
@@ -172,7 +172,7 @@ fn load_side_pane(app: &App) {
                 }
                 (media_id, page_state.favorite_page.max(1))
             };
-            let backend = app.backend.clone();
+            let backend = app.provider();
             let source = pane::Cards::Folder { media_id, page };
             pane::cards(
                 app,
@@ -195,7 +195,7 @@ fn load_side_pane(app: &App) {
                 };
                 thread
             };
-            let backend = app.backend.clone();
+            let backend = app.provider();
             let fill_thread = thread.clone();
             let talker = thread.talker;
             pane::thread(
@@ -324,7 +324,7 @@ fn load_inner(ctx: &App, force: bool) {
 
         show_loading(ctx);
 
-        let backend = ctx.backend.clone();
+        let backend = ctx.provider();
         let cache = ctx.cache.clone();
         let future = async move {
             let result = backend.user(mid).await;
@@ -344,6 +344,14 @@ fn load_inner(ctx: &App, force: bool) {
     let Some(page) = screen.list() else {
         return;
     };
+    if !ctx.capabilities().supports_page(page) {
+        ctx.ui.layout.content.clear();
+        ctx.ui
+            .layout
+            .content
+            .add(&Text::new(&ctx.tui, "当前数据源不支持该页面").fg(ctx.tui.theme().muted));
+        return;
+    }
     let request = PageRequest {
         page,
         page_no,
@@ -361,7 +369,7 @@ fn load_inner(ctx: &App, force: bool) {
     show_loading(ctx);
 
     let store_request = request;
-    let fetch_backend = ctx.backend.clone();
+    let fetch_backend = ctx.provider();
     let cache = ctx.cache.clone();
     let future = async move {
         let result = fetch_backend

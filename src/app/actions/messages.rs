@@ -7,7 +7,7 @@ use crate::ui::state::Action;
 /// Send a private message and reload the thread and session list afterwards.
 /// The sent message is not in the cached log, so both entries are dropped.
 pub(crate) fn send(base: &App, talker: i64, text: &str) {
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let cache = base.cache.clone();
     let actions = base.ui.actions.clone();
     let text = text.to_string();

@@ -12,8 +12,8 @@ fn the_following_title_shows_the_page_number() {
     f.ctx
         .cache
         .remove_cards(&crate::cache::Cache::user_key(mid, 1));
-    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
-    let ctx = f.ctx.with_backend(backend);
+    let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_provider(backend);
     {
         let mut page = ctx.page.borrow_mut();
         page.screen = Screen::List(Page::Following);
@@ -39,8 +39,8 @@ fn the_following_title_shows_the_page_number() {
     f.ctx
         .cache
         .remove_cards(&crate::cache::Cache::user_key(mid, 1));
-    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
-    let ctx = f.ctx.with_backend(backend);
+    let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_provider(backend);
     {
         let mut page = ctx.page.borrow_mut();
         page.screen = Screen::List(Page::Following);
@@ -72,8 +72,8 @@ fn an_empty_following_list_says_so() {
 #[test]
 fn scrolling_the_following_list_debounces_the_reload() {
     let f = fixture();
-    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
-    let ctx = f.ctx.with_backend(backend);
+    let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_provider(backend);
     let users = [
         FollowUser {
             mid: 9_000_000_011,
@@ -125,7 +125,7 @@ fn an_empty_favorites_list_says_so() {
     assert!(screen.contains("还没有创建收藏夹"), "{screen}");
 }
 
-/// The point of the backend seam: a page's load path runs to completion
+/// The point of the provider seam: a page's load path runs to completion
 /// with no network, from the placeholder to the filled grid.
 #[test]
 fn a_side_pane_fills_from_the_backend_without_a_network() {
@@ -134,10 +134,10 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
     let mid = 9_000_000_001;
     let key = crate::cache::Cache::user_key(mid, 1);
     f.ctx.cache.remove_cards(&key);
-    let backend: Arc<dyn Backend> = Arc::new(Fake {
+    let backend: Arc<dyn Provider> = Arc::new(Fake {
         videos: vec![card("BV1", "假后端给的视频")],
     });
-    let ctx = f.ctx.with_backend(backend);
+    let ctx = f.ctx.with_provider(backend);
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,
@@ -154,7 +154,7 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
         f.app.render().text().contains("假后端给的视频")
     });
     f.ctx.cache.remove_cards(&key);
-    assert!(filled, "the backend's card should replace the placeholder");
+    assert!(filled, "the provider's card should replace the placeholder");
 }
 
 /// The right pane's header carries a 取关 button on the nickname row.
@@ -164,8 +164,8 @@ fn the_following_pane_has_an_unfollow_button() {
     let mid = 9_000_000_031;
     let key = crate::cache::Cache::user_key(mid, 1);
     f.ctx.cache.store_cards(&key, 1, &[]);
-    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
-    let ctx = f.ctx.with_backend(backend);
+    let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_provider(backend);
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,
@@ -193,8 +193,8 @@ fn clicking_a_followed_user_selects_them() {
     let mid = 9_000_000_002;
     let key = crate::cache::Cache::user_key(mid, 1);
     f.ctx.cache.remove_cards(&key);
-    let backend: Arc<dyn Backend> = Arc::new(Fake { videos: Vec::new() });
-    let ctx = f.ctx.with_backend(backend);
+    let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
+    let ctx = f.ctx.with_provider(backend);
     render_following(
         &ctx.view_context(),
         &[
@@ -232,7 +232,7 @@ fn a_style_switch_reframes_a_split_page() {
     let mid = 9_000_000_004;
     let key = crate::cache::Cache::user_key(mid, 1);
     f.ctx.cache.store_cards(&key, 1, &[card("BV7", "标题一")]);
-    let backend: Arc<dyn Backend> = Arc::new(Fake {
+    let backend: Arc<dyn Provider> = Arc::new(Fake {
         videos: vec![card("BV7", "标题一")],
     });
     // The page draws in the app's theme, so the test has to set the one the
@@ -240,7 +240,7 @@ fn a_style_switch_reframes_a_split_page() {
     f.app
         .app()
         .set_theme(theme::palettes()[0].theme(StyleMode::Border));
-    let ctx = f.ctx.with_backend(backend);
+    let ctx = f.ctx.with_provider(backend);
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,

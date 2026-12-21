@@ -29,7 +29,16 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Card], notice: Option<&s
 
     if keyword.is_empty() {
         // Nothing typed yet: the trending list stands in for the results.
-        render_hot(ctx);
+        if ctx.capabilities.hot_search {
+            render_hot(ctx);
+        } else {
+            add_notice(
+                &ctx.tui,
+                &ctx.ui.layout.content,
+                theme,
+                "当前数据源不支持热搜",
+            );
+        }
     } else {
         let results = results_view(ctx);
         if let Some(note) = notice {

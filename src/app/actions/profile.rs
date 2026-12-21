@@ -14,7 +14,7 @@ pub(crate) fn set_following(
     if !base.ensure_login() {
         return;
     }
-    let backend = base.backend.clone();
+    let backend = base.provider();
     let toast = base.ui.toast.clone();
     let weak = base.weak();
     let future = async move { backend.follow(mid, following).await };

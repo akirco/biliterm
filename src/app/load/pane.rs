@@ -2,7 +2,7 @@
 //! folders, and message threads).
 //!
 //! The view draws the placeholder and supplies a fill callback; this module
-//! checks the cache, asks the backend when needed, writes the answer back, and
+//! checks the cache, asks the provider when needed, writes the answer back, and
 //! hands the result to the view on the UI thread.
 
 use crate::App;

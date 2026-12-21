@@ -166,7 +166,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::{Backend, BiliBackend};
+    use crate::api::{BiliProvider, Provider};
     use opentui::testing::TestApp;
     use std::sync::Arc;
 
@@ -176,8 +176,13 @@ mod tests {
         let theme = crate::theme::palettes()[0].theme(StyleMode::Border);
         let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
         let client = bili::BiliClient::builder().build().expect("client");
-        let backend: Arc<dyn Backend> = Arc::new(BiliBackend::new(&client));
-        let ctx = crate::App::new(&app, &client, backend, &ui);
+        let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
+        let ctx = crate::App::new(
+            &app,
+            &client,
+            std::rc::Rc::new(crate::api::Providers::single(backend)),
+            &ui,
+        );
         (app, ctx)
     }
 

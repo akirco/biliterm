@@ -1,6 +1,6 @@
 //! The seam between the pages and Bilibili.
 //!
-//! A page asks a `Backend` for its data or an account action instead of calling
+//! A page asks a `Provider` for its data or an account action instead of calling
 //! `api::fetch_*` or `BiliClient` itself, so a test can hand it a fake and
 //! drive the whole load path (fetch → fill → grid) without a network.
 //!
@@ -13,6 +13,7 @@ use crate::api::ApiError;
 use crate::api::auth::{LoginPoll, LoginQr};
 use crate::api::video::VideoPayload;
 use crate::model::page::Page;
+use crate::model::provider::{Capabilities, Source};
 use crate::model::{Card, Loaded, MessageLine, VideoComment};
 use bili::BiliClient;
 use std::future::Future;
@@ -24,12 +25,22 @@ pub(crate) type Answer<T> = Pin<Box<dyn Future<Output = Result<T, ApiError>> + S
 
 fn unsupported<T>(name: &str) -> Answer<T> {
     let name = name.to_string();
-    Box::pin(async move { Err(ApiError::Message(format!("测试后端不支持{name}"))) })
+    Box::pin(async move { Err(ApiError::Message(format!("当前数据源不支持{name}"))) })
 }
 
 /// Everything the pages ask Bilibili for, in one place. The default methods
 /// keep a page-test fake small: it only overrides the calls its pages make.
-pub(crate) trait Backend: Send + Sync {
+pub(crate) trait Provider: Send + Sync {
+    /// Which source this provider speaks to.
+    fn source(&self) -> Source {
+        Source::Bilibili
+    }
+
+    /// What optional features this provider supports.
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::bilibili()
+    }
+
     /// A sidebar page, with its login gate.
     fn page(&self, page: Page, page_no: u32, keyword: String, tab: usize) -> Answer<Loaded>;
     /// A user's homepage, which the 我的 page's layout draws.
@@ -93,11 +104,11 @@ pub(crate) trait Backend: Send + Sync {
 }
 
 /// The real thing: every call becomes a request.
-pub(crate) struct BiliBackend {
+pub(crate) struct BiliProvider {
     client: BiliClient,
 }
 
-impl BiliBackend {
+impl BiliProvider {
     pub(crate) fn new(client: &BiliClient) -> Self {
         Self {
             client: client.clone(),
@@ -105,7 +116,15 @@ impl BiliBackend {
     }
 }
 
-impl Backend for BiliBackend {
+impl Provider for BiliProvider {
+    fn source(&self) -> Source {
+        Source::Bilibili
+    }
+
+    fn capabilities(&self) -> Capabilities {
+        Capabilities::bilibili()
+    }
+
     fn page(&self, page: Page, page_no: u32, keyword: String, tab: usize) -> Answer<Loaded> {
         let client = self.client.clone();
         Box::pin(async move { super::fetch_page(&client, page, page_no, &keyword, tab).await })

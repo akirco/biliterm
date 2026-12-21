@@ -2,7 +2,7 @@
 //! update logic that turns an action into work.
 //!
 //! It is shaped like a ratatui app. One [`App`] owns the state each screen
-//! reads (`page`, `detail`, `login`) together with the client, the backend
+//! reads (`page`, `detail`, `login`) together with the client, the provider
 //! seam, and the view handles. The view code in `ui` only borrows it; nothing
 //! here draws.
 //!
@@ -24,11 +24,12 @@ mod prefs;
 
 pub use bootstrap::run;
 
-use crate::api::Backend;
+use crate::api::{Provider, Providers};
 use crate::app::detail::DetailState;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
+use crate::model::provider::Capabilities;
 use crate::model::view::Flag;
 use crate::model::view::Viewer;
 use crate::ui::context::{Images, PlaybackService, ViewContext};
@@ -46,7 +47,7 @@ pub(crate) struct AppInner {
     /// The OpenTUI application: the window and the view tree.
     pub tui: Tui,
     pub client: BiliClient,
-    pub backend: Arc<dyn Backend>,
+    pub providers: Rc<Providers>,
     pub cache: Arc<Cache>,
     pub page: Rc<RefCell<PageState>>,
     pub detail: Rc<RefCell<DetailState>>,
@@ -73,11 +74,11 @@ impl Deref for App {
 }
 
 impl App {
-    pub(crate) fn new(tui: &Tui, client: &BiliClient, backend: Arc<dyn Backend>, ui: &Ui) -> Self {
+    pub(crate) fn new(tui: &Tui, client: &BiliClient, providers: Rc<Providers>, ui: &Ui) -> Self {
         let app = Self(Rc::new(AppInner {
             tui: tui.clone(),
             client: client.clone(),
-            backend,
+            providers,
             cache: Arc::new(Cache::open()),
             page: Rc::new(RefCell::new(PageState::default())),
             detail: Rc::new(RefCell::new(DetailState::default())),
@@ -88,14 +89,24 @@ impl App {
         app
     }
 
+    /// The provider for the active content source.
+    pub(crate) fn provider(&self) -> Arc<dyn Provider> {
+        self.providers.provider()
+    }
+
+    /// What the active provider supports.
+    pub(crate) fn capabilities(&self) -> Capabilities {
+        self.providers.capabilities()
+    }
+
     /// A copy of this app that shares its state and view handles but talks to
-    /// a different backend. Only the page tests need it, to swap in a fake.
+    /// a different provider. Only the page tests need it, to swap in a fake.
     #[cfg(test)]
-    pub(crate) fn with_backend(&self, backend: Arc<dyn Backend>) -> Self {
+    pub(crate) fn with_provider(&self, provider: Arc<dyn Provider>) -> Self {
         Self(Rc::new(AppInner {
             tui: self.tui.clone(),
             client: self.client.clone(),
-            backend,
+            providers: Rc::new(Providers::single(provider)),
             cache: self.cache.clone(),
             page: self.page.clone(),
             detail: self.detail.clone(),
@@ -115,7 +126,7 @@ impl App {
     /// services (cover images and stream start/stop).
     pub(crate) fn view_context(&self) -> ViewContext {
         let images = {
-            let backend = self.backend.clone();
+            let backend = self.provider();
             let tui = self.tui.clone();
             Images::new(move |url, done| {
                 let backend = backend.clone();
@@ -133,7 +144,7 @@ impl App {
             )
         };
         let viewer = Viewer {
-            current_uid: self.backend.current_uid(),
+            current_uid: self.provider().current_uid(),
         };
         ViewContext {
             tui: self.tui.clone(),
@@ -141,6 +152,7 @@ impl App {
             page: self.page.borrow().view(),
             detail: self.detail.borrow().view(),
             viewer,
+            capabilities: self.capabilities(),
             actions: self.ui.actions.clone(),
             images,
             playback,
