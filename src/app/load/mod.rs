@@ -360,7 +360,6 @@ fn load_inner(ctx: &App, force: bool) {
         return;
     }
     let request = PageRequest {
-        source: ctx.providers.source(),
         page,
         page_no,
         keyword,

@@ -107,7 +107,6 @@ pub(crate) enum Action {
     SetTtl(u32),
     SetMpvBackground(bool),
     SetBorderStyle(crate::settings::BorderKind),
-    SetSource(crate::model::provider::Source),
 }
 
 /// A shared action the detail page exposes to the key handler.

@@ -5,6 +5,7 @@ use crate::api::{BiliProvider, Provider, Providers};
 use crate::app::load;
 use crate::app::login;
 use crate::event;
+use crate::model::provider::Source;
 use crate::paths;
 use crate::settings;
 use crate::theme;
@@ -40,7 +41,7 @@ pub fn run() -> opentui::Result<()> {
     // The one place the real provider is built. Pages only see the trait, so
     // a test can hand them a fake instead.
     let provider: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-    let providers = Rc::new(Providers::new(vec![provider], settings.source));
+    let providers = Rc::new(Providers::new(vec![provider], Source::Bilibili));
 
     let app = App::new(&tui, &client, providers, &ui);
     // Drop entries that are past their TTL before the first page is loaded.

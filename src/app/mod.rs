@@ -159,8 +159,6 @@ impl App {
             page: self.page.borrow().view(),
             detail: self.detail.borrow().view(),
             viewer,
-            source: self.providers.source(),
-            sources: self.providers.available(),
             capabilities: self.capabilities(),
             actions: self.ui.actions.clone(),
             images,

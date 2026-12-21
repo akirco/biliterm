@@ -9,7 +9,6 @@
 //! unreadable file is not an error: the defaults are the app's first-run look,
 //! and a file written by an older version fills the new fields in.
 
-use crate::model::provider::Source;
 use crate::paths;
 use serde::{Deserialize, Serialize};
 
@@ -85,9 +84,6 @@ pub fn next_ttl(minutes: u32) -> u32 {
 
 #[derive(Clone, Serialize, Deserialize)]
 pub struct Settings {
-    /// The content source the app opens with.
-    #[serde(default)]
-    pub source: Source,
     #[serde(default)]
     pub style_mode: StyleMode,
     #[serde(default)]
@@ -117,7 +113,6 @@ fn default_mpv_background() -> bool {
 impl Default for Settings {
     fn default() -> Self {
         Self {
-            source: Source::default(),
             style_mode: StyleMode::default(),
             nav_position: NavPosition::default(),
             theme: String::new(),
@@ -162,7 +157,6 @@ mod tests {
     #[test]
     fn an_empty_file_falls_back_to_the_defaults() {
         let settings: Settings = serde_json::from_str("{}").expect("the defaults fill in");
-        assert_eq!(settings.source, Source::Bilibili);
         assert_eq!(settings.style_mode, StyleMode::Border);
         assert_eq!(settings.nav_position, NavPosition::Left);
         assert_eq!(settings.theme, "");
@@ -186,7 +180,6 @@ mod tests {
     #[test]
     fn every_choice_round_trips() {
         let settings = Settings {
-            source: Source::YouTube,
             style_mode: StyleMode::Filled,
             nav_position: NavPosition::Bottom,
             theme: "Dracula".to_string(),
@@ -196,7 +189,6 @@ mod tests {
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         let back: Settings = serde_json::from_str(&json).expect("deserialize");
-        assert_eq!(back.source, Source::YouTube);
         assert_eq!(back.style_mode, StyleMode::Filled);
         assert_eq!(back.nav_position, NavPosition::Bottom);
         assert_eq!(back.theme, "Dracula");

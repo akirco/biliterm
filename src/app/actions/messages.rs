@@ -9,7 +9,6 @@ use crate::ui::state::Action;
 pub(crate) fn send(base: &App, talker: i64, text: &str) {
     let backend = base.provider();
     let cache = base.cache.clone();
-    let source = base.providers.source();
     let actions = base.ui.actions.clone();
     let text = text.to_string();
     let future = async move { backend.send_message(talker, text).await };
@@ -17,7 +16,6 @@ pub(crate) fn send(base: &App, talker: i64, text: &str) {
         if result.is_ok() {
             cache.remove_thread(talker);
             cache.remove_page(&PageRequest {
-                source,
                 page: Page::Messages,
                 page_no: 1,
                 keyword: String::new(),

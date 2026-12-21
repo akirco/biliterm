@@ -31,7 +31,6 @@ impl App {
     pub(crate) fn clear_history_cache(&self) {
         for tab in [0, 1] {
             self.cache.remove_page(&PageRequest {
-                source: self.providers.source(),
                 page: Page::History,
                 page_no: 1,
                 keyword: String::new(),
@@ -69,7 +68,6 @@ impl App {
             .map(|palette| palette.name.to_string())
             .unwrap_or_default();
         settings::save(&settings::Settings {
-            source: self.providers.source(),
             style_mode: self.ui.prefs.style_mode.get(),
             nav_position: self.ui.prefs.nav_saved.get(),
             theme,
@@ -77,31 +75,6 @@ impl App {
             cache_ttl_minutes: self.ui.prefs.ttl_minutes.get(),
             mpv_background: self.ui.prefs.mpv_background.get(),
         });
-    }
-
-    /// Switch the content source, rebuild the sidebar for its capabilities,
-    /// and land on a page it can show. The choice is saved.
-    pub(crate) fn apply_source(&self, source: crate::model::provider::Source) {
-        if !self.providers.set_source(source) {
-            return;
-        }
-        let capabilities = self.capabilities();
-        let entries = crate::ui::nav_entries(capabilities);
-        self.ui.layout.nav.set_entries(&entries);
-        let screen = self.page.borrow().screen;
-        let keep = match screen {
-            crate::model::page::Screen::List(page) => capabilities.supports_page(page),
-            crate::model::page::Screen::Video | crate::model::page::Screen::User => false,
-        };
-        if keep {
-            if let crate::model::page::Screen::List(page) = screen {
-                self.ui.layout.nav.select_page(page);
-            }
-            crate::app::load::load(self);
-        } else if let Some((page, _, _)) = entries.first() {
-            self.go_to(*page);
-        }
-        self.save_settings();
     }
 
     /// Repaint the current look. An active grid repaints in place; otherwise

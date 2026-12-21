@@ -165,8 +165,6 @@ fn the_profile_page_switches_to_the_settings_tab() {
     f.ctx.ui.layout.content.clear();
     render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
-    assert!(screen.contains("数据源"), "{screen}");
-    assert!(screen.contains("哔哩哔哩"), "{screen}");
     assert!(screen.contains("启动模式"), "{screen}");
     assert!(screen.contains("边框模式"), "{screen}");
     assert!(screen.contains("导航位置"), "{screen}");
