@@ -231,3 +231,37 @@ fn the_theme_cards_mark_the_selected_palette() {
     assert!(screen.contains("● Dracula"), "{screen}");
     assert!(!screen.contains("● 默认"), "{screen}");
 }
+
+/// Switching to the settings tab goes through the action queue and re-renders
+/// the remembered profile; the page borrow must be released before present
+/// takes it again.
+#[test]
+fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
+    let f = fixture();
+    let profile = Profile {
+        name: "测试用户".to_string(),
+        uid: AuthorId::bilibili(42),
+        level: 6,
+        coins: 12.5,
+        sign: "签名".to_string(),
+        videos: Vec::new(),
+        following: None,
+    };
+    f.ctx.page.borrow_mut().screen = Screen::List(Page::Mine);
+    crate::app::load::present(&f.ctx, Loaded::Profile(profile));
+    let _ = f
+        .ctx
+        .ui
+        .actions
+        .send(crate::ui::state::Action::SetMineTab(1));
+    f.app.advance(Duration::ZERO);
+    let screen = f.app.render().text();
+    assert!(screen.contains("启动模式"), "{screen}");
+
+    // A settings change repaints without an active grid; repaint must also
+    // release the page borrow before re-presenting the profile.
+    let _ = f.ctx.ui.actions.send(crate::ui::state::Action::SetTheme(1));
+    f.app.advance(Duration::ZERO);
+    let screen = f.app.render().text();
+    assert!(screen.contains("● Dracula"), "{screen}");
+}

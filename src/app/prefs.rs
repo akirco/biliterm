@@ -81,10 +81,11 @@ impl App {
     /// the page is drawn again from the remembered payload.
     fn repaint(&self, palette: crate::theme::Palette, mode: crate::settings::StyleMode) {
         let view = self.view_context();
-        if !crate::ui::layouts::restyle(&view, palette, mode)
-            && let Some(loaded) = self.page.borrow().last_loaded.clone()
-        {
-            crate::app::load::present(self, loaded);
+        if !crate::ui::layouts::restyle(&view, palette, mode) {
+            let loaded = self.page.borrow().last_loaded.clone();
+            if let Some(loaded) = loaded {
+                crate::app::load::present(self, loaded);
+            }
         }
     }
 

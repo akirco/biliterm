@@ -84,10 +84,11 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
         .tui
         .set_timeout(std::time::Duration::from_millis(150), move |_cx| {
             slot.borrow_mut().take();
-            if let Some(base) = weak.upgrade()
-                && base.page.borrow().screen == screen
-            {
-                load(&base);
+            if let Some(base) = weak.upgrade() {
+                let same_screen = base.page.borrow().screen == screen;
+                if same_screen {
+                    load(&base);
+                }
             }
         });
     *timer_slot.borrow_mut() = Some(timer);

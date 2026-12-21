@@ -18,9 +18,12 @@ impl App {
     pub(crate) fn leave_video(&self) {
         // Time spent reading the video should not age its cache entry: the
         // five minutes start when the page is left, not when it was fetched.
-        if self.page.borrow().screen == Screen::Video
-            && let Some(video) = self.detail.borrow().video.clone()
-        {
+        let video = if self.page.borrow().screen == Screen::Video {
+            self.detail.borrow().video.clone()
+        } else {
+            None
+        };
+        if let Some(video) = video {
             self.cache.restart_video(&video);
         }
         self.ui.detail.clear_video(&self.tui, &self.ui.hover);
