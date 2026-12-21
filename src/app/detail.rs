@@ -32,7 +32,7 @@ pub struct DetailState {
     pub playing: bool,
     /// Where the playback was, so a re-render can continue from there.
     pub position: Duration,
-    /// Which of the action buttons were already used, by bvid.
+    /// Which of the action buttons were already used, by content id.
     pub actions: HashMap<ContentId, VideoActions>,
     /// The last watch-history heartbeat and whether playback was active then.
     pub(crate) last_report: Option<Instant>,

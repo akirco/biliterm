@@ -9,7 +9,7 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 use std::time::Duration;
 
-/// What the user did on a video. Kept per bvid, so a button still toggles
+/// What the user did on a video. Kept per content id, so a button still toggles
 /// the right way after the page was left and opened again.
 #[derive(Clone, Copy, Default, Debug)]
 pub struct VideoActions {

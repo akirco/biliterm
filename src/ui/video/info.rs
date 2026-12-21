@@ -40,7 +40,7 @@ pub(crate) fn fill_video_info(
     let (hover_bg, idle) = crate::ui::style::action_hover(theme);
     crate::ui::style::hover(author_row.clone(), hover_bg, idle, hover);
     info_box.add(&author_row);
-    // The bvid line carries the publish time, so the two identifying facts sit
+    // The id line carries the publish time, so the two identifying facts sit
     // together.
     let mut id = detail.id.display().to_string();
     if detail.pubdate > 0 {

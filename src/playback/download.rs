@@ -13,7 +13,7 @@ use std::sync::{Arc, Mutex};
 /// The file and the marker for one part of a video at one quality. The part
 /// and the quality are part of the name: switching either starts a different
 /// file instead of resuming bytes that belong to another part or rendition.
-/// The bvid is filtered to ASCII alphanumerics first, so it can never escape
+/// The content id is filtered to ASCII alphanumerics first, so it can never escape
 /// the download directory.
 fn paths(id: &ContentId, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
     let dir = paths::video_dir();
