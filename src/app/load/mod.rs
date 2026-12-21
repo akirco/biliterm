@@ -38,6 +38,15 @@ where
     });
 }
 
+/// Remember the payload behind the current screen so resize and restyle can
+/// redraw it without fetching again.
+fn remember_loaded(ctx: &App, loaded: &Loaded) {
+    let screen = ctx.page.borrow().screen;
+    let mut page = ctx.page.borrow_mut();
+    page.last_loaded = Some(loaded.clone());
+    page.last_loaded_page = screen.list();
+}
+
 /// Show the loading placeholder in the content pane.
 fn show_loading(ctx: &App) {
     ctx.ui
@@ -161,7 +170,10 @@ fn load_inner(ctx: &App, force: bool) {
             result
         };
         spawn_answer(ctx, generation, future, |done, result| match result {
-            Ok(loaded) => render(done, loaded),
+            Ok(loaded) => {
+                remember_loaded(done, &loaded);
+                render(done, loaded);
+            }
             Err(error) => show_error(done, &error.to_string()),
         });
         return;
@@ -217,7 +229,10 @@ fn load_inner(ctx: &App, force: bool) {
             return;
         }
         match result {
-            Ok(loaded) => render(done, loaded),
+            Ok(loaded) => {
+                remember_loaded(done, &loaded);
+                render(done, loaded);
+            }
             Err(error) => show_error(done, &error.to_string()),
         }
     });

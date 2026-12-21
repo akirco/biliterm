@@ -6,6 +6,7 @@
 
 use crate::App;
 use crate::r#const::SIDEBAR_WIDTH;
+use crate::settings::NavPosition;
 use crate::theme::{Palette, StyleMode};
 use crate::ui::NAV;
 use crate::ui::components::Nav;
@@ -85,6 +86,45 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode) -> Ui {
 
 /// Repaint the whole layout in a new theme and re-render the page in it, so a
 /// palette or border switch does not need a fresh layout tree.
+/// Put the sidebar where the preference asks for and shape it for that place:
+/// a column beside the content, or a bar above or below it. The controller
+/// only flips the preference; the frame changes here.
+pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
+    let bar = position.horizontal();
+    let root = tui.root();
+    if bar {
+        root.column();
+        ui.layout
+            .side_panel
+            .width(Length::percent(100.0))
+            .padding_y(0);
+    } else {
+        root.row();
+        ui.layout.side_panel.width(SIDEBAR_WIDTH).padding_y(1);
+    }
+    // The root lays its children out in order, so putting a panel first is
+    // how the two swap places.
+    let first = match position {
+        NavPosition::Right | NavPosition::Bottom => &ui.layout.main_panel,
+        NavPosition::Left | NavPosition::Top => &ui.layout.side_panel,
+    };
+    root.insert(0, first);
+    ui.layout.nav.set_horizontal(bar);
+    // The toast floats over the content, not the sidebar: with the nav on the
+    // right it moves left by the sidebar's width. A bar leaves the top right
+    // corner to the content.
+    let offset = if position == NavPosition::Right {
+        SIDEBAR_WIDTH + 1.0
+    } else {
+        1.0
+    };
+    ui.toast.view.position(Edge::Right, offset);
+    // A bar leaves room for a fourth column.
+    if let Some(grid) = ui.lists.active_grid.borrow().as_ref() {
+        grid.set_columns(tui, if bar { 4 } else { 3 });
+    }
+}
+
 pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
     let theme = palette.theme(mode);
     ctx.tui.set_theme(theme);
@@ -124,7 +164,6 @@ pub(crate) fn restyle(ctx: &App, palette: Palette, mode: StyleMode) {
 mod tests {
     use super::*;
     use crate::api::{Backend, BiliBackend};
-    use crate::settings::NavPosition;
     use opentui::testing::TestApp;
     use std::sync::Arc;
 

@@ -165,6 +165,40 @@ pub(crate) struct Detail {
     pub comment_input: Rc<RefCell<Option<Input>>>,
 }
 
+impl Detail {
+    /// Drop the widgets, timer, and player of the video page. The controller
+    /// stops the download and resets its own media state.
+    pub(crate) fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {
+        let player = self.video.borrow_mut().take();
+        if let Some(player) = player {
+            player.close();
+        }
+        self.play.borrow_mut().take();
+        let timer = self.timer.borrow_mut().take();
+        if let Some(timer) = timer {
+            tui.cancel_timer(timer);
+        }
+        self.bar.borrow_mut().take();
+        self.scroll.borrow_mut().take();
+        self.play_label.borrow_mut().take();
+        self.status.borrow_mut().take();
+        self.quality_label.borrow_mut().take();
+        self.like_label.borrow_mut().take();
+        self.coin_label.borrow_mut().take();
+        self.favorite_label.borrow_mut().take();
+        self.follow_label.borrow_mut().take();
+        self.info_col.borrow_mut().take();
+        self.comments_box.borrow_mut().take();
+        self.comment_input.borrow_mut().take();
+        hover.borrow_mut().clear();
+    }
+
+    /// Drop the follow label of a user homepage.
+    pub(crate) fn clear_user(&self) {
+        self.user_follow_label.borrow_mut().take();
+    }
+}
+
 /// The modal dialogs, built once and hidden until needed.
 #[derive(Clone)]
 pub(crate) struct Dialogs {

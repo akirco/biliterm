@@ -155,18 +155,6 @@ pub(crate) fn main_grid(ctx: &App, target: &View, cards: &[Card]) {
 
 pub(crate) fn render(ctx: &App, loaded: Loaded) {
     let screen = ctx.page.borrow().screen;
-    // The player's bar timer belongs to the detail page. Leaving the page
-    // cancels it here, so it does not keep ticking for a bar that is gone.
-    if screen != Screen::Video
-        && let Some(timer) = ctx.ui.detail.timer.borrow_mut().take()
-    {
-        ctx.tui.cancel_timer(timer);
-    }
-    {
-        let mut page = ctx.page.borrow_mut();
-        page.last_loaded = Some(loaded.clone());
-        page.last_loaded_page = screen.list();
-    }
     ctx.ui.layout.content.clear();
     // The clickable views of the page that is going away: their hover
     // handlers hold a `Weak` to this slot, so dropping the entries is what

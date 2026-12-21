@@ -22,7 +22,6 @@ use crate::app::detail::{DetailState, Flag};
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
-use crate::r#const::SIDEBAR_WIDTH;
 use crate::event;
 use crate::model::page::{Page, PageRequest, Screen};
 use crate::model::{Card, VideoDetail};
@@ -274,7 +273,7 @@ impl App {
     /// Drop the widgets that belong to a user homepage. The follow label is
     /// the only one kept in a slot.
     fn leave_user(&self) {
-        self.ui.detail.user_follow_label.borrow_mut().take();
+        self.ui.detail.clear_user();
     }
 
     /// Drop the player and the widgets that belong to the video page, without
@@ -288,33 +287,8 @@ impl App {
         {
             self.cache.restart_video(&bvid);
         }
-        // The player goes away with the page: nothing keeps playing in the
-        // background. Take it out first, so the borrow is released before the
-        // close runs.
-        let player = self.ui.detail.video.borrow_mut().take();
-        if let Some(player) = player {
-            player.close();
-        }
-        // The play hook belongs to the page that is going away, so Space on the
-        // next page goes to the external player instead of toggling a closed
-        // one.
-        self.ui.detail.play.borrow_mut().take();
+        self.ui.detail.clear_video(&self.tui, &self.ui.hover);
         crate::playback::stop(&mut self.ui.detail.stream.borrow_mut());
-        // The bar timer reads the player and the bar texts: cancel it before
-        // the widgets it captured are dropped. The borrow ends before the
-        // callback (and what it owns) drops.
-        let timer = self.ui.detail.timer.borrow_mut().take();
-        if let Some(timer) = timer {
-            self.tui.cancel_timer(timer);
-        }
-        // The slots point at widgets of the page that is going away.
-        self.ui.detail.bar.borrow_mut().take();
-        self.ui.detail.scroll.borrow_mut().take();
-        self.ui.detail.play_label.borrow_mut().take();
-        self.ui.detail.status.borrow_mut().take();
-        self.ui.detail.quality_label.borrow_mut().take();
-        self.ui.detail.comment_input.borrow_mut().take();
-        self.ui.hover.borrow_mut().clear();
         {
             let mut detail = self.detail.borrow_mut();
             detail.media = None;
@@ -336,7 +310,7 @@ impl App {
     /// come through here; only the settings row records the choice.
     pub(crate) fn set_nav_position(&self, position: NavPosition) {
         self.ui.prefs.nav_position.set(position);
-        self.place_sidebar();
+        crate::ui::layouts::place_sidebar(&self.tui, &self.ui, position);
     }
 
     /// Move the sidebar and remember the place, so the next launch opens with
@@ -350,46 +324,6 @@ impl App {
     /// left alone, so the next launch opens where the settings row left it.
     pub(crate) fn cycle_nav_position(&self) {
         self.set_nav_position(self.ui.prefs.nav_position.get().next());
-    }
-
-    /// Put the sidebar where the preference asks for and shape it for that
-    /// place: a column beside the content, or a bar above or below it.
-    fn place_sidebar(&self) {
-        let position = self.ui.prefs.nav_position.get();
-        let bar = position.horizontal();
-        let root = self.tui.root();
-        if bar {
-            root.column();
-            self.ui
-                .layout
-                .side_panel
-                .width(Length::percent(100.0))
-                .padding_y(0);
-        } else {
-            root.row();
-            self.ui.layout.side_panel.width(SIDEBAR_WIDTH).padding_y(1);
-        }
-        // The root lays its children out in order, so putting a panel first
-        // is how the two swap places.
-        let first = match position {
-            NavPosition::Right | NavPosition::Bottom => &self.ui.layout.main_panel,
-            NavPosition::Left | NavPosition::Top => &self.ui.layout.side_panel,
-        };
-        root.insert(0, first);
-        self.ui.layout.nav.set_horizontal(bar);
-        // The toast floats over the content, not the sidebar: with the nav on
-        // the right it moves left by the sidebar's width. A bar leaves the
-        // top right corner to the content.
-        let offset = if position == NavPosition::Right {
-            SIDEBAR_WIDTH + 1.0
-        } else {
-            1.0
-        };
-        self.ui.toast.view.position(Edge::Right, offset);
-        // A bar leaves room for a fourth column.
-        if let Some(grid) = self.ui.lists.active_grid.borrow().as_ref() {
-            grid.set_columns(&self.tui, if bar { 4 } else { 3 });
-        }
     }
 
     /// Write the settings tab's choices, so the next launch opens the way
