@@ -15,7 +15,7 @@ impl App {
         }
         // Everything but 推荐 / 热门 needs an account: ask for one instead of
         // loading a page that would only come back empty or rejected.
-        if target.needs_login() && !self.provider().is_logged_in() {
+        if self.provider().needs_login(target) && !self.provider().is_logged_in() {
             login::prompt(self, Some(target));
             return;
         }

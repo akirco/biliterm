@@ -103,6 +103,10 @@ pub struct Settings {
     /// Start mpv once in the background (IPC) instead of one-shot commands.
     #[serde(default = "default_mpv_background")]
     pub mpv_background: bool,
+    /// API key for the YouTube Data API v3; empty falls back to the
+    /// `YOUTUBE_API_KEY` environment variable.
+    #[serde(default)]
+    pub youtube_api_key: String,
 }
 
 /// The field's serde default, kept next to [`DEFAULT_TTL_MINUTES`].
@@ -124,6 +128,7 @@ impl Default for Settings {
             border: BorderKind::default(),
             cache_ttl_minutes: DEFAULT_TTL_MINUTES,
             mpv_background: DEFAULT_MPV_BACKGROUND,
+            youtube_api_key: String::new(),
         }
     }
 }
@@ -169,6 +174,7 @@ mod tests {
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60);
         assert!(settings.mpv_background);
+        assert!(settings.youtube_api_key.is_empty());
     }
 
     #[test]
@@ -193,6 +199,7 @@ mod tests {
             border: BorderKind::Rounded,
             cache_ttl_minutes: 120,
             mpv_background: false,
+            youtube_api_key: "test-key".to_string(),
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         let back: Settings = serde_json::from_str(&json).expect("deserialize");
@@ -203,6 +210,7 @@ mod tests {
         assert_eq!(back.border, BorderKind::Rounded);
         assert_eq!(back.cache_ttl_minutes, 120);
         assert!(!back.mpv_background);
+        assert_eq!(back.youtube_api_key, "test-key");
     }
 
     /// The cache lifetime row walks its choices and wraps; an unknown value

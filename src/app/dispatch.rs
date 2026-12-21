@@ -28,7 +28,8 @@ fn allowed(app: &App, action: &Action) -> bool {
         }
         Action::SelectFolder(_) => capabilities.favorites,
         Action::LoadHot => capabilities.hot_search,
-        Action::SetCommentSort { .. } | Action::AddComment { .. } => capabilities.comments,
+        Action::SetCommentSort { .. } => capabilities.comments,
+        Action::AddComment { .. } => capabilities.add_comment,
         Action::ToggleLike { .. } => capabilities.like,
         Action::Coin { .. } => capabilities.coin,
         Action::ToggleFavorite { .. } => capabilities.favorite,

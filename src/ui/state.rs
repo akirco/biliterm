@@ -353,6 +353,8 @@ pub(crate) struct Prefs {
     pub ttl_minutes: Rc<Cell<u32>>,
     /// Start mpv in the background (IPC) instead of one-shot commands.
     pub mpv_background: Rc<Cell<bool>>,
+    /// The YouTube API key loaded from the settings file.
+    pub youtube_api_key: Rc<RefCell<String>>,
 }
 
 #[derive(Clone)]

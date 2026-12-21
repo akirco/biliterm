@@ -17,10 +17,12 @@ mod pages;
 mod provider;
 mod registry;
 mod video;
+mod youtube;
 
 pub(crate) use auth::LoginPoll;
 pub(crate) use provider::{BiliProvider, Provider};
 pub(crate) use registry::Providers;
+pub(crate) use youtube::YoutubeProvider;
 // The fake provider in the page tests builds these by hand.
 #[cfg(test)]
 pub(crate) use provider::Answer;

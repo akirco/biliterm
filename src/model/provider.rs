@@ -134,6 +134,7 @@ pub(crate) struct Capabilities {
     pub follow: bool,
     pub watch_later: bool,
     pub comments: bool,
+    pub add_comment: bool,
     pub hot_search: bool,
     pub external_play: bool,
     pub history_report: bool,
@@ -158,6 +159,7 @@ impl Capabilities {
             follow: true,
             watch_later: true,
             comments: true,
+            add_comment: true,
             hot_search: true,
             external_play: true,
             history_report: true,
@@ -165,8 +167,7 @@ impl Capabilities {
         }
     }
 
-    /// A provider with no optional features (useful for fallbacks and tests).
-    #[cfg(test)]
+    /// A provider with no optional features.
     pub(crate) const fn none() -> Self {
         Self {
             recommend: false,
@@ -183,6 +184,7 @@ impl Capabilities {
             follow: false,
             watch_later: false,
             comments: false,
+            add_comment: false,
             hot_search: false,
             external_play: false,
             history_report: false,

@@ -8,6 +8,7 @@ bili = { git = "https://github.com/akirco/bili.git", rev = "ffee2fef30105ec1cf6e
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-system", "tz-fat", "tzdb-zoneinfo"] }
 opentui = { version = "0.9.17", features = ["tokio"] }
 qrcode = { version = "0.15.0", default-features = false }
+reqwest = { version = "0.13.5", default-features = false, features = ["json", "rustls"] }
 serde = { version = "1.0.230", features = ["derive"] }
 serde_json = "1.0.157"
 thiserror = "2.0.21"
