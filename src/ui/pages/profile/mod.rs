@@ -1,0 +1,52 @@
+//! The profile pages: 我的, a viewed user's homepage, and the settings tab.
+//!
+//! The panel and the uploads are shared; each screen adds its own top bar and
+//! tab handling around the shared body.
+
+mod mine;
+mod settings;
+mod user;
+
+pub(crate) use mine::render_profile;
+pub(crate) use user::render_user;
+
+use crate::App;
+use crate::model::Profile;
+use crate::theme::ThemeExt;
+use crate::ui::components::add_notice;
+use crate::ui::layouts::results_view;
+use crate::ui::pages::main_grid;
+use crate::ui::style::titled_panel;
+use opentui::prelude::*;
+
+/// The panel and the uploads both profile pages share.
+fn profile_body(ctx: &App, profile: &Profile, theme: Theme, title: &str) {
+    let profile_panel = titled_panel(&ctx.tui, theme, title).gap(1);
+    profile_panel.add(
+        &Text::new(&ctx.tui, format!("昵称  {}", profile.name))
+            .bold()
+            .fg(theme.accent),
+    );
+    profile_panel.add(&Text::new(&ctx.tui, format!("UID   {}", profile.uid)).fg(theme.foreground));
+    profile_panel
+        .add(&Text::new(&ctx.tui, format!("等级  Lv{}", profile.level)).fg(theme.foreground));
+    profile_panel
+        .add(&Text::new(&ctx.tui, format!("硬币  {:.1}", profile.coins)).fg(theme.foreground));
+    profile_panel.add(&Text::new(&ctx.tui, format!("签名  {}", profile.sign)).fg(theme.muted));
+    *ctx.ui.lists.profile_panel.borrow_mut() = Some(profile_panel.clone());
+    ctx.ui.layout.content.add(&profile_panel);
+
+    // Borderless panels and cards have no frame of their own, so the uploads
+    // would sit right against the profile above them; one blank row keeps the
+    // same distance the frames give.
+    if theme.filled() {
+        ctx.ui.layout.content.add(&View::new(&ctx.tui).height(1));
+    }
+
+    let results = results_view(ctx);
+    if profile.videos.is_empty() {
+        add_notice(&ctx.tui, &results, theme, "暂无投稿");
+    } else {
+        main_grid(ctx, &results, &profile.videos);
+    }
+}
