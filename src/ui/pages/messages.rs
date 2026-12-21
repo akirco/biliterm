@@ -1,8 +1,8 @@
 use crate::App;
+use crate::app::load::pane::{self, Pane};
 use crate::model::page::{Page, Screen};
 use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
-use crate::ui::pane::{self, Pane};
 use crate::ui::state::Action;
 use opentui::prelude::*;
 

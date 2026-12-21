@@ -19,7 +19,6 @@ pub(crate) mod components;
 pub(crate) mod dialogs;
 pub(crate) mod layouts;
 pub(crate) mod pages;
-pub(crate) mod pane;
 pub(crate) mod state;
 pub(crate) mod style;
 mod video;

@@ -4,13 +4,54 @@
 //! page when it is fresh, and otherwise asks the backend and draws the answer.
 //! The page generation drops an answer for a screen the user already left.
 
+pub(crate) mod pane;
+
 use crate::App;
 use crate::app::detail::DetailLoad;
+use crate::app::page::Generation;
 use crate::model::page::{Page, PageRequest, Screen};
 use crate::model::{Loaded, VideoDetail};
 use crate::ui::pages::render;
 use crate::ui::render_video_detail;
 use opentui::prelude::*;
+use std::future::Future;
+
+/// Spawn an answer on the UI thread and hand it to \`done\` only when it still
+/// belongs to the screen generation that asked for it.
+pub(super) fn spawn_answer<T, Fut, F>(ctx: &App, generation: Generation, future: Fut, done: F)
+where
+    T: Send + 'static,
+    Fut: Future<Output = Result<T, String>> + Send + 'static,
+    F: FnOnce(&App, Result<T, String>) + 'static,
+{
+    let done_app = ctx.weak();
+    let _ = ctx.tui.spawn(future, move |_cx, result| {
+        let Some(app) = done_app.upgrade() else {
+            return;
+        };
+        if !app.page.borrow().generation.is_current(generation) {
+            return;
+        }
+        done(&app, result);
+    });
+}
+
+/// Show the loading placeholder in the content pane.
+fn show_loading(ctx: &App) {
+    ctx.ui
+        .layout
+        .content
+        .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
+}
+
+/// Show a load failure in the content pane.
+fn show_error(ctx: &App, error: &str) {
+    ctx.ui.layout.content.clear();
+    ctx.ui
+        .layout
+        .content
+        .add(&Text::new(&ctx.tui, format!("加载失败：{error}")).fg(ctx.tui.theme().error));
+}
 
 /// Render a page: serve it from the cache when it is there, otherwise fetch it
 /// and draw it when the answer arrives.
@@ -105,10 +146,7 @@ fn load_inner(ctx: &App, force: bool) {
             return;
         }
 
-        ctx.ui
-            .layout
-            .content
-            .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
+        show_loading(ctx);
 
         let backend = ctx.backend.clone();
         let cache = ctx.cache.clone();
@@ -120,24 +158,9 @@ fn load_inner(ctx: &App, force: bool) {
             }
             result
         };
-        let done = ctx.weak();
-        let _ = ctx.tui.spawn(future, move |_cx, result| {
-            let Some(done) = done.upgrade() else {
-                return;
-            };
-            if !done.page.borrow().generation.is_current(generation) {
-                return;
-            }
-            match result {
-                Ok(loaded) => render(&done, loaded),
-                Err(error) => {
-                    done.ui.layout.content.clear();
-                    done.ui.layout.content.add(
-                        &Text::new(&done.tui, format!("加载失败：{error}"))
-                            .fg(done.tui.theme().error),
-                    );
-                }
-            }
+        spawn_answer(ctx, generation, future, |done, result| match result {
+            Ok(loaded) => render(done, loaded),
+            Err(error) => show_error(done, &error),
         });
         return;
     }
@@ -164,10 +187,7 @@ fn load_inner(ctx: &App, force: bool) {
         return;
     }
 
-    ctx.ui
-        .layout
-        .content
-        .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
+    show_loading(ctx);
 
     let store_request = request;
     let fetch_backend = ctx.backend.clone();
@@ -182,14 +202,7 @@ fn load_inner(ctx: &App, force: bool) {
         }
         result
     };
-    let done = ctx.weak();
-    let _ = ctx.tui.spawn(future, move |_cx, result| {
-        let Some(done) = done.upgrade() else {
-            return;
-        };
-        if !done.page.borrow().generation.is_current(generation) {
-            return;
-        }
+    spawn_answer(ctx, generation, future, move |done, result| {
         // A page-numbered list that comes back empty past the first page means
         // the user walked off the end. Step back one page instead of stranding
         // them on a blank screen. The recursion stops at page 1.
@@ -198,17 +211,12 @@ fn load_inner(ctx: &App, force: bool) {
             && matches!(&result, Ok(Loaded::Cards(cards)) if cards.is_empty())
         {
             done.page.borrow_mut().page_no = page_no - 1;
-            load_inner(&done, false);
+            load_inner(done, false);
             return;
         }
         match result {
-            Ok(loaded) => render(&done, loaded),
-            Err(error) => {
-                done.ui.layout.content.clear();
-                done.ui.layout.content.add(
-                    &Text::new(&done.tui, format!("加载失败：{error}")).fg(done.tui.theme().error),
-                );
-            }
+            Ok(loaded) => render(done, loaded),
+            Err(error) => show_error(done, &error),
         }
     });
 }

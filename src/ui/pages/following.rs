@@ -1,11 +1,11 @@
 use crate::App;
+use crate::app::load::pane::{self, Cards, Pane};
 use crate::model::page::{Page, Screen};
 use crate::model::{Card, FollowUser};
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::components::text_button;
 use crate::ui::components::toast::notify_toast;
-use crate::ui::pane::{self, Cards, Pane};
 use crate::ui::state::Action;
 use opentui::prelude::*;
 

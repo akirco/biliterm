@@ -1,8 +1,8 @@
 use crate::App;
+use crate::app::load::pane::{self, Cards, Pane};
 use crate::model::page::{Page, Screen};
 use crate::model::{Card, Folder};
 use crate::ui::components::add_notice;
-use crate::ui::pane::{self, Cards, Pane};
 use opentui::prelude::*;
 
 pub(crate) fn render_favorites(ctx: &App, folders: &[Folder]) {

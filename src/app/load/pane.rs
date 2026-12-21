@@ -118,18 +118,10 @@ fn fill_pane<T, R, W, P, F, Fut>(
         }
         result
     };
-    let base_done = pane.base.weak();
-    let page_done = pane.page.clone();
     let target_done = pane.target.clone();
-    let _ = app.spawn(future, move |_cx, result| {
-        if !page_done.borrow().generation.is_current(generation) {
-            return;
-        }
-        let Some(base) = base_done.upgrade() else {
-            return;
-        };
+    super::spawn_answer(&pane.base, generation, future, move |base, result| {
         let pane = Pane {
-            base,
+            base: base.clone(),
             target: target_done,
         };
         fill(&pane, result);
