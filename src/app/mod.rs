@@ -46,6 +46,8 @@ use std::sync::Arc;
 pub(crate) struct AppInner {
     /// The OpenTUI application: the window and the view tree.
     pub tui: Tui,
+    /// Only the test-only `with_provider` rebuild needs the client handle.
+    #[cfg(test)]
     pub client: BiliClient,
     pub providers: Rc<Providers>,
     pub cache: Arc<Cache>,
@@ -53,6 +55,10 @@ pub(crate) struct AppInner {
     pub detail: Rc<RefCell<DetailState>>,
     pub login: Rc<RefCell<LoginState>>,
     pub ui: Ui,
+    /// The view-facing services are built once and shared by every render pass
+    /// and widget handler.
+    images: Images,
+    playback: PlaybackService,
 }
 
 /// The app state, the outside world, and the view handles, in one value.
@@ -73,10 +79,36 @@ impl Deref for App {
     }
 }
 
+fn images_service(tui: &Tui, provider: Arc<dyn Provider>) -> Images {
+    let tui = tui.clone();
+    Images::new(move |url, done| {
+        let backend = provider.clone();
+        let future = async move { backend.cover(url).await.map_err(|error| error.to_string()) };
+        let _ = tui.spawn(future, move |_cx, result| done(result));
+    })
+}
+
+fn playback_service(
+    tui: &Tui,
+    client: &BiliClient,
+    provider: Arc<dyn Provider>,
+) -> PlaybackService {
+    let tui = tui.clone();
+    let client = client.clone();
+    PlaybackService::new(
+        move |id, cid, quality| {
+            crate::playback::start(&tui, &client, provider.clone(), id, cid, quality)
+        },
+        crate::playback::stop,
+    )
+}
+
 impl App {
     pub(crate) fn new(tui: &Tui, client: &BiliClient, providers: Rc<Providers>, ui: &Ui) -> Self {
+        let provider = providers.provider();
         let app = Self(Rc::new(AppInner {
             tui: tui.clone(),
+            #[cfg(test)]
             client: client.clone(),
             providers,
             cache: Arc::new(Cache::open()),
@@ -84,6 +116,8 @@ impl App {
             detail: Rc::new(RefCell::new(DetailState::default())),
             login: Rc::new(RefCell::new(LoginState::default())),
             ui: ui.clone(),
+            images: images_service(tui, provider.clone()),
+            playback: playback_service(tui, client, provider),
         }));
         app.ui
             .layout
@@ -110,12 +144,14 @@ impl App {
         Self(Rc::new(AppInner {
             tui: self.tui.clone(),
             client: self.client.clone(),
-            providers: Rc::new(Providers::single(provider)),
+            providers: Rc::new(Providers::single(provider.clone())),
             cache: self.cache.clone(),
             page: self.page.clone(),
             detail: self.detail.clone(),
             login: self.login.clone(),
             ui: self.ui.clone(),
+            images: images_service(&self.tui, provider.clone()),
+            playback: playback_service(&self.tui, &self.client, provider),
         }))
     }
 
@@ -129,27 +165,6 @@ impl App {
     /// snapshots, widget handles, a message channel, and the two view-facing
     /// services (cover images and stream start/stop).
     pub(crate) fn view_context(&self) -> ViewContext {
-        let images = {
-            let backend = self.provider();
-            let tui = self.tui.clone();
-            Images::new(move |url, done| {
-                let backend = backend.clone();
-                let future =
-                    async move { backend.cover(url).await.map_err(|error| error.to_string()) };
-                let _ = tui.spawn(future, move |_cx, result| done(result));
-            })
-        };
-        let playback = {
-            let tui = self.tui.clone();
-            let client = self.client.clone();
-            let provider = self.provider();
-            PlaybackService::new(
-                move |id, cid, quality| {
-                    crate::playback::start(&tui, &client, provider.clone(), id, cid, quality)
-                },
-                crate::playback::stop,
-            )
-        };
         let viewer = Viewer {
             current_uid: self.provider().current_uid(),
         };
@@ -161,8 +176,8 @@ impl App {
             viewer,
             capabilities: self.capabilities(),
             actions: self.ui.actions.clone(),
-            images,
-            playback,
+            images: self.images.clone(),
+            playback: self.playback.clone(),
         }
     }
 
