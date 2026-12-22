@@ -186,7 +186,7 @@ fn handle(app: &App, action: &Action) {
             cid,
             quality,
             title,
-        } => actions::media::play_external(app, video.clone(), *cid, *quality, title),
+        } => actions::media::play_external(app, video.as_ref().clone(), *cid, *quality, title),
 
         Action::SetStyleMode(mode) => app.apply_style_mode(*mode),
         Action::SetTheme(index) => app.apply_theme(*index),

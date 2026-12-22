@@ -55,7 +55,7 @@ pub(crate) enum Action {
     // Video detail.
     SetDetailTab(crate::model::view::DetailTab),
     SetCommentSort {
-        video: ContentId,
+        video: Arc<ContentId>,
         order: crate::model::view::CommentSort,
     },
     SelectPart(i64),
@@ -69,31 +69,31 @@ pub(crate) enum Action {
     SetPlaying(bool),
     ClearPlayback,
     ToggleLike {
-        video: ContentId,
+        video: Arc<ContentId>,
     },
     Coin {
-        video: ContentId,
+        video: Arc<ContentId>,
     },
     ToggleFavorite {
-        video: ContentId,
+        video: Arc<ContentId>,
     },
     ToggleFollow {
-        video: ContentId,
-        author: AuthorId,
+        video: Arc<ContentId>,
+        author: Arc<AuthorId>,
     },
     SetUserFollowing {
         author: AuthorId,
         following: bool,
     },
     AddToview {
-        video: ContentId,
+        video: Arc<ContentId>,
     },
     AddComment {
-        video: ContentId,
+        video: Arc<ContentId>,
         text: String,
     },
     PlayExternal {
-        video: ContentId,
+        video: Arc<ContentId>,
         cid: i64,
         quality: crate::quality::Quality,
         title: String,

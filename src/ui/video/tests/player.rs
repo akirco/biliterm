@@ -384,7 +384,7 @@ fn unsupported_controls_are_left_out_of_the_video_page() {
 fn controller_rejects_commands_the_provider_does_not_support() {
     let (app, ctx, coin_calls) = restricted_fixture();
     let _ = ctx.ui.actions.send(crate::ui::state::Action::Coin {
-        video: ContentId::bilibili("BV1xx411c7mD", 1),
+        video: std::sync::Arc::new(ContentId::bilibili("BV1xx411c7mD", 1)),
     });
     let _ = ctx
         .ui

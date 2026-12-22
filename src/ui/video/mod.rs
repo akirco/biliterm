@@ -10,6 +10,7 @@ pub(crate) use comments::fill_video_comments;
 pub(crate) use info::fill_video_info;
 
 use crate::model::VideoDetail;
+use crate::model::provider::{AuthorId, ContentId};
 use crate::model::view::{DetailLoad, VideoActions};
 use crate::quality::QualityCell;
 use crate::ui::context::ViewContext;
@@ -20,6 +21,7 @@ use opentui::prelude::*;
 use std::cell::Cell;
 use std::ops::Deref;
 use std::rc::Rc;
+use std::sync::Arc;
 use std::time::Duration;
 
 /// Everything the video page's regions share: the view context, plus the
@@ -27,6 +29,10 @@ use std::time::Duration;
 pub(crate) struct DetailCtx<'a> {
     pub base: ViewContext,
     pub info: &'a VideoDetail,
+    /// The video and author ids shared by every action closure, so building
+    /// the controls does not clone the id for each button.
+    pub video_id: Arc<ContentId>,
+    pub author_id: Arc<AuthorId>,
     pub known: VideoActions,
     pub video: VideoView,
     pub quality: Rc<QualityCell>,
@@ -119,6 +125,8 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     let page_ctx = DetailCtx {
         base: ctx.clone(),
         info: detail,
+        video_id: Arc::new(detail.id.clone()),
+        author_id: Arc::new(detail.author_id.clone()),
         known: known_actions,
         video: video_view.clone(),
         quality,
