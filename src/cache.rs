@@ -67,6 +67,20 @@ struct ThreadEntry {
     lines: Vec<MessageLine>,
 }
 
+/// The borrowed form of [`ThreadEntry`] for [`Cache::store_thread`].
+#[derive(Serialize)]
+struct ThreadEntryRef<'a> {
+    at: u64,
+    lines: &'a [MessageLine],
+}
+
+/// The borrowed form of [`HotEntry`] for [`Cache::store_hot`].
+#[derive(Serialize)]
+struct HotEntryRef<'a> {
+    at: u64,
+    keywords: &'a [String],
+}
+
 /// Seconds since the Unix epoch, used instead of `Instant` because the
 /// timestamp has to survive a restart.
 pub(crate) fn now() -> u64 {
@@ -291,10 +305,7 @@ impl Cache {
             write_in(
                 dir,
                 &Self::thread_key(talker),
-                &ThreadEntry {
-                    at: now(),
-                    lines: lines.to_vec(),
-                },
+                &ThreadEntryRef { at: now(), lines },
             );
         }
     }
@@ -323,9 +334,9 @@ impl Cache {
             write_in(
                 dir,
                 HOT_KEY,
-                &HotEntry {
+                &HotEntryRef {
                     at: now(),
-                    keywords: keywords.to_vec(),
+                    keywords,
                 },
             );
         }
