@@ -3,6 +3,7 @@ use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::fmt::Write as _;
 
 /// The 消息 page's four tabs, like the 历史 page's tab bar.
 fn message_tabs(ctx: &ViewContext) {
@@ -122,17 +123,14 @@ pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
                 item.action
             );
             if item.time > 0 {
-                name.push_str(&format!(
-                    "  {}",
-                    crate::ui::format::format_datetime(item.time)
-                ));
+                let _ = write!(name, "  {}", crate::ui::format::format_datetime(item.time));
             }
             let mut description = item.detail.clone();
             if !item.title.is_empty() {
                 if !description.is_empty() {
                     description.push_str("  ");
                 }
-                description.push_str(&format!("（{}）", item.title));
+                let _ = write!(description, "（{}）", item.title);
             }
             (name, description)
         })

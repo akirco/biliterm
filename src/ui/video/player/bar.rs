@@ -1,6 +1,5 @@
 //! Drawing the progress bar and its buffering sweep.
 
-use crate::ui::format::clock;
 use opentui::prelude::*;
 use std::time::Duration;
 
@@ -35,7 +34,15 @@ pub(super) fn update_player(
         Bar::Position => set_bar(filled, rest, ratio, width),
         Bar::Sweep(tick) => sweep_bar(filled, rest, width, tick),
     }
-    label.set_text(format!("{} / {}", clock(position), clock(duration)));
+    let position = position.as_secs();
+    let duration = duration.as_secs();
+    label.set_text(format!(
+        "{:02}:{:02} / {:02}:{:02}",
+        position / 60,
+        position % 60,
+        duration / 60,
+        duration % 60
+    ));
 }
 
 /// The bar while the video is still downloading: the fill grows from the left

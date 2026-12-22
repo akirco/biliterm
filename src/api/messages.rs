@@ -6,6 +6,7 @@ use crate::model::{MessageLine, MessageThread, NoticeItem};
 use bili::message::{Message, Session};
 use bili::{BiliClient, Params};
 use std::collections::HashMap;
+use std::fmt::Write as _;
 
 /// The session list comes back as `null` rather than `[]` when the account
 /// has no sessions; `#[serde(default)]` alone only covers a missing field.
@@ -190,7 +191,7 @@ pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, 
                 .collect::<Vec<_>>()
                 .join("、");
             if item.users.len() > 3 {
-                who.push_str(&format!(" 等 {} 人", item.users.len()));
+                let _ = write!(who, " 等 {} 人", item.users.len());
             }
             let detail = if item.item.title.is_empty() {
                 clean(&item.item.desc)

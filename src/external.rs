@@ -6,6 +6,8 @@
 //! replaces its stream instead of a new mpv starting for every video.
 
 use crate::paths;
+use std::borrow::Cow;
+use std::fmt::Write as _;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
@@ -183,8 +185,12 @@ fn commands(url: &str, title: &str) -> String {
 fn playlist_text(entries: &[(String, String)]) -> String {
     let mut list = String::from("#EXTM3U\n");
     for (title, url) in entries {
-        let title = title.replace(['\n', '\r'], " ");
-        list.push_str(&format!("#EXTINF:-1,{title}\n{url}\n"));
+        let title = if title.contains(['\n', '\r']) {
+            Cow::Owned(title.replace(['\n', '\r'], " "))
+        } else {
+            Cow::Borrowed(title.as_str())
+        };
+        let _ = write!(list, "#EXTINF:-1,{title}\n{url}\n");
     }
     list
 }

@@ -2,6 +2,7 @@
 
 use crate::model::page::Page;
 use serde::{Deserialize, Serialize};
+use std::borrow::Cow;
 
 /// Which content source a provider talks to.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Hash, Serialize, Deserialize)]
@@ -99,17 +100,20 @@ impl AuthorId {
         }
     }
 
-    pub(crate) fn display(&self) -> String {
+    pub(crate) fn display(&self) -> Cow<'_, str> {
         match self {
-            Self::Bilibili(mid) => mid.to_string(),
-            Self::YouTube(id) => id.clone(),
+            Self::Bilibili(mid) => Cow::Owned(mid.to_string()),
+            Self::YouTube(id) => Cow::Borrowed(id),
         }
     }
 }
 
 impl std::fmt::Display for AuthorId {
     fn fmt(&self, formatter: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        formatter.write_str(&self.display())
+        match self {
+            Self::Bilibili(mid) => write!(formatter, "{mid}"),
+            Self::YouTube(id) => formatter.write_str(id),
+        }
     }
 }
 

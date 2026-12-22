@@ -9,7 +9,7 @@
 /// removed too: titles, names and comments come from other users, and an
 /// escape sequence must never reach the terminal.
 pub(crate) fn clean(text: &str) -> String {
-    let mut out = String::new();
+    let mut out = String::with_capacity(text.len());
     let mut in_tag = false;
     for ch in text.chars() {
         match ch {
@@ -20,16 +20,26 @@ pub(crate) fn clean(text: &str) -> String {
             _ => out.push(ch),
         }
     }
-    out.trim().to_string()
+    let start = out.len() - out.trim_start().len();
+    let end = out.trim_end().len();
+    out.truncate(end);
+    if start > 0 && !out.is_empty() {
+        out.drain(..start);
+    }
+    out
 }
 
 /// Remove control characters that could drive the terminal, keeping the
 /// newline and tab that text fields use. For text that does not go through
 /// [`clean`] (message bodies).
 pub(crate) fn strip_control(text: &str) -> String {
-    text.chars()
-        .filter(|ch| !ch.is_control() || *ch == '\n' || *ch == '\t')
-        .collect()
+    let mut out = String::with_capacity(text.len());
+    for ch in text.chars() {
+        if !ch.is_control() || ch == '\n' || ch == '\t' {
+            out.push(ch);
+        }
+    }
+    out
 }
 
 /// Read a `MM:SS` or `HH:MM:SS` card label into seconds at ingestion, so the
@@ -48,19 +58,23 @@ pub(crate) fn parse_clock(text: &str) -> u64 {
 /// Bilibili's image CDN accepts a resize/format suffix. Ask for a smaller
 /// WebP than the original cover to reduce download and decoded-image memory.
 pub(crate) fn normalize_pic(url: &str) -> String {
-    let url = if let Some(rest) = url.strip_prefix("//") {
-        format!("https://{rest}")
+    const SUFFIX: &str = "@480w_270h_1c.webp";
+    let (prefix, rest) = if let Some(rest) = url.strip_prefix("//") {
+        ("https://", rest)
     } else if let Some(rest) = url.strip_prefix("http://") {
-        format!("https://{rest}")
+        ("https://", rest)
     } else {
-        url.to_string()
+        ("", url)
     };
-
-    if url.contains('@') || url.contains('?') || !url.contains("hdslb.com") {
-        url
-    } else {
-        format!("{url}@480w_270h_1c.webp")
+    let resize = !rest.contains('@') && !rest.contains('?') && rest.contains("hdslb.com");
+    let mut out =
+        String::with_capacity(prefix.len() + rest.len() + if resize { SUFFIX.len() } else { 0 });
+    out.push_str(prefix);
+    out.push_str(rest);
+    if resize {
+        out.push_str(SUFFIX);
     }
+    out
 }
 
 #[cfg(test)]

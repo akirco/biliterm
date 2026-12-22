@@ -4,6 +4,7 @@ use crate::model::VideoDetail;
 use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::cell::RefCell;
+use std::fmt::Write as _;
 use std::rc::Rc;
 
 pub(crate) fn fill_video_info(
@@ -44,10 +45,11 @@ pub(crate) fn fill_video_info(
     // together.
     let mut id = detail.id.display().to_string();
     if detail.pubdate > 0 {
-        id.push_str(&format!(
+        let _ = write!(
+            id,
             " · {}",
             crate::ui::format::format_datetime(detail.pubdate)
-        ));
+        );
     }
     info_box.add(&Text::new(app, id).fg(theme.muted));
     // Two counters to a line: the pane is narrow, and one long line would

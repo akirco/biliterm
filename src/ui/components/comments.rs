@@ -3,6 +3,7 @@
 use crate::model::VideoComment;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
+use std::fmt::Write as _;
 use std::rc::Rc;
 
 /// Reddit-style comment tree: replies nest under their parent and every node
@@ -36,21 +37,19 @@ fn comment_node(
     header.add(&closed_mark);
     let mut meta = String::new();
     if let Some(name) = &comment.reply_to {
-        meta.push_str(&format!("回复 @{} · ", crate::ui::format::clip(name, 16)));
+        let _ = write!(meta, "回复 @{} · ", crate::ui::format::clip(name, 16));
     }
-    meta.push_str(&format!(
+    let _ = write!(
+        meta,
         "{} · 赞 {}",
         crate::ui::format::clip(&comment.author, 16),
         crate::ui::format::count(comment.likes)
-    ));
+    );
     if comment.reply_count > 0 {
-        meta.push_str(&format!(" · {} 回复", comment.reply_count));
+        let _ = write!(meta, " · {} 回复", comment.reply_count);
     }
     if comment.time > 0 {
-        meta.push_str(&format!(
-            " · {}",
-            crate::ui::format::format_date(comment.time)
-        ));
+        let _ = write!(meta, " · {}", crate::ui::format::format_date(comment.time));
     }
     let meta_text = Text::new(app, meta).fg(theme.muted);
     header.add(&meta_text);
