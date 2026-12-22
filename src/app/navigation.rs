@@ -6,6 +6,7 @@ use crate::app::login;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
+use std::rc::Rc;
 
 impl App {
     pub(crate) fn go_to(&self, target: Page) {
@@ -41,7 +42,7 @@ impl App {
     pub(crate) fn open_message(&self, uid: i64, name: String) {
         {
             let mut page = self.page.borrow_mut();
-            page.message = Some(crate::model::Thread { talker: uid, name });
+            page.message = Some(Rc::new(crate::model::Thread { talker: uid, name }));
             page.message_tab = 0;
         }
         self.go_to(Page::Messages);

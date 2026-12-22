@@ -97,7 +97,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
     list.perform(opentui::prelude::SelectAction::MoveDown);
     f.app.advance(Duration::ZERO);
     assert_eq!(
-        ctx.page.borrow().following_mid,
+        ctx.page.borrow().following_mid.as_deref().cloned(),
         Some(AuthorId::bilibili(9_000_000_012)),
         "the selection moves at once"
     );
@@ -217,7 +217,7 @@ fn clicking_a_followed_user_selects_them() {
     f.app.advance(Duration::ZERO);
     f.ctx.cache.remove_cards(&key);
     assert_eq!(
-        ctx.page.borrow().following_mid,
+        ctx.page.borrow().following_mid.as_deref().cloned(),
         Some(AuthorId::bilibili(mid)),
         "the click should pick the user it landed on"
     );

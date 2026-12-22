@@ -121,7 +121,8 @@ fn fetch_into(
             if let Some(following) = extras.following {
                 let unknown = {
                     let mut state = detail_state.borrow_mut();
-                    let entry = state.actions.entry(expected.clone()).or_default();
+                    let actions = Rc::make_mut(&mut state.actions);
+                    let entry = actions.entry(expected.clone()).or_default();
                     let unknown = entry.following.is_none();
                     if unknown {
                         entry.following = Some(following);

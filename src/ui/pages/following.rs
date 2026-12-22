@@ -38,7 +38,7 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     let wanted_mid = ctx.page.following_mid.clone();
     let selected_index = wanted_mid
         .as_ref()
-        .and_then(|mid| users.iter().position(|user| &user.mid == mid))
+        .and_then(|mid| users.iter().position(|user| &user.mid == mid.as_ref()))
         .unwrap_or(0);
     let options: Vec<String> = users
         .iter()

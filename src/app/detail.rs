@@ -7,6 +7,7 @@ use crate::model::view::{CommentSort, DetailTab, DetailView, VideoActions};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 /// It carries no generation of its own: a detail is a screen of the page it was
@@ -33,7 +34,7 @@ pub struct DetailState {
     /// Where the playback was, so a re-render can continue from there.
     pub position: Duration,
     /// Which of the action buttons were already used, by content id.
-    pub actions: HashMap<ContentId, VideoActions>,
+    pub actions: Rc<HashMap<ContentId, VideoActions>>,
     /// The last watch-history heartbeat and whether playback was active then.
     pub(crate) last_report: Option<Instant>,
     pub(crate) reported_playing: bool,
@@ -52,7 +53,7 @@ impl Default for DetailState {
             media: None,
             playing: false,
             position: Duration::ZERO,
-            actions: HashMap::new(),
+            actions: Rc::new(HashMap::new()),
             last_report: None,
             reported_playing: false,
         }

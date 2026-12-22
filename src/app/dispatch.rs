@@ -6,6 +6,7 @@ use crate::app::load;
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
 use crate::ui::state::Action;
+use std::rc::Rc;
 
 pub(crate) fn install(app: &App) {
     let tui = app.tui.clone();
@@ -63,7 +64,7 @@ fn handle(app: &App, action: &Action) {
         Action::SubmitSearch(text) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.keyword = text.clone();
+                page.keyword = Rc::from(text.as_str());
                 page.page_no = 1;
             }
             load::load(app);
@@ -71,7 +72,7 @@ fn handle(app: &App, action: &Action) {
         Action::ClearSearch => {
             {
                 let mut page = app.page.borrow_mut();
-                page.keyword.clear();
+                page.keyword = Rc::from("");
                 page.page_no = 1;
             }
             load::load(app);
@@ -98,7 +99,7 @@ fn handle(app: &App, action: &Action) {
         Action::SelectFollowing(author) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.following_mid = Some(author.clone());
+                page.following_mid = Some(Rc::new(author.clone()));
                 page.following_page = 1;
             }
             load::debounce_reload(app, Screen::List(Page::Following));
@@ -112,7 +113,7 @@ fn handle(app: &App, action: &Action) {
             load::debounce_reload(app, Screen::List(Page::Favorites));
         }
         Action::SelectThread(thread) => {
-            app.page.borrow_mut().message = Some(thread.clone());
+            app.page.borrow_mut().message = Some(Rc::new(thread.clone()));
             load::debounce_reload(app, Screen::List(Page::Messages));
         }
         Action::LoadHot => {

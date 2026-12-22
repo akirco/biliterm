@@ -108,15 +108,20 @@ fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.ctx.change_following_videos(1);
 }
 
+fn hot_search_open(keys: &Keys) -> bool {
+    let page = keys.ctx.page.borrow();
+    page.screen == Screen::List(Page::Search) && page.keyword.is_empty()
+}
+
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), -1) {
+    if hot_search_open(keys) && crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), -1) {
         return;
     }
     keys.ctx.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), 1) {
+    if hot_search_open(keys) && crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), 1) {
         return;
     }
     keys.ctx.change_page(1);

@@ -48,9 +48,9 @@ fn normalize_selection(ctx: &App, loaded: &Loaded) {
             let missing = page
                 .following_mid
                 .as_ref()
-                .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid));
+                .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid.as_ref()));
             if missing {
-                page.following_mid = Some(users[0].mid.clone());
+                page.following_mid = Some(Rc::new(users[0].mid.clone()));
             }
         }
         Loaded::Favorites(folders) if !folders.is_empty() => {
@@ -65,7 +65,7 @@ fn normalize_selection(ctx: &App, loaded: &Loaded) {
         Loaded::Messages(threads) if !threads.is_empty() => {
             let mut page = ctx.page.borrow_mut();
             if page.message.is_none() {
-                page.message = Some(crate::model::Thread::of(&threads[0]));
+                page.message = Some(Rc::new(crate::model::Thread::of(&threads[0])));
             }
         }
         _ => {}
@@ -137,7 +137,7 @@ fn load_side_pane(app: &App) {
                 let Some(mid) = page_state.following_mid.clone() else {
                     return;
                 };
-                let Some(user) = users.iter().find(|user| user.mid == mid) else {
+                let Some(user) = users.iter().find(|user| user.mid == *mid) else {
                     return;
                 };
                 (
@@ -258,7 +258,7 @@ fn load_inner(ctx: &App, force: bool) {
         (
             page_state.screen,
             page_state.page_no,
-            page_state.keyword.clone(),
+            page_state.keyword.to_string(),
             tab,
         )
     };

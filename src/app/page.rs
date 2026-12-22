@@ -33,7 +33,7 @@ impl Generation {
 pub struct PageState {
     pub screen: Screen,
     pub page_no: u32,
-    pub keyword: String,
+    pub keyword: Rc<str>,
     pub history_tab: usize,
     /// The 消息 page's tab: 0 私信, 1 回复与@, 2 收到喜欢, 3 新增粉丝.
     pub message_tab: usize,
@@ -44,7 +44,7 @@ pub struct PageState {
     pub generation: Generation,
     pub last_loaded: Option<Rc<Loaded>>,
     pub last_loaded_page: Option<Page>,
-    pub following_mid: Option<AuthorId>,
+    pub following_mid: Option<Rc<AuthorId>>,
     pub following_page: u32,
     pub favorite_media_id: Option<i64>,
     pub favorite_page: u32,
@@ -53,10 +53,10 @@ pub struct PageState {
     pub user_back: Screen,
     /// The follow state a homepage toggled this session, with the mid it
     /// belongs to. The cached profile may still carry the older relation.
-    pub user_following: Option<(AuthorId, bool)>,
+    pub user_following: Option<(Rc<AuthorId>, bool)>,
     /// The conversation the 消息 page has open. The id and the name are always
     /// set together, so they are one value rather than two options.
-    pub message: Option<Thread>,
+    pub message: Option<Rc<Thread>>,
 }
 
 impl Default for PageState {
@@ -64,7 +64,7 @@ impl Default for PageState {
         Self {
             screen: Screen::List(Page::Recommend),
             page_no: 1,
-            keyword: String::new(),
+            keyword: Rc::from(""),
             history_tab: 0,
             message_tab: 0,
             mine_tab: 0,

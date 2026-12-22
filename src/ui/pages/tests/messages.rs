@@ -15,10 +15,10 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     let f = fixture();
     let mid = 9_000_000_008;
     f.ctx.cache.remove_thread(mid);
-    f.ctx.page.borrow_mut().message = Some(crate::model::Thread {
+    f.ctx.page.borrow_mut().message = Some(std::rc::Rc::new(crate::model::Thread {
         talker: mid,
         name: "丙".to_string(),
-    });
+    }));
     let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_provider(backend);
     render_messages(&ctx.view_context(), &[]);

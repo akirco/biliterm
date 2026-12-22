@@ -84,7 +84,7 @@ fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Opt
         return None;
     }
     let following = match ctx.page.user_following.as_ref() {
-        Some((mid, value)) if mid == &profile.uid => *value,
+        Some((mid, value)) if mid.as_ref() == &profile.uid => *value,
         _ => profile.following.unwrap_or(false),
     };
     let (button, label) = text_button(

@@ -7,6 +7,7 @@ use crate::model::provider::{AuthorId, ContentId};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::Duration;
 
 /// What the user did on a video. Kept per content id, so a button still toggles
@@ -90,14 +91,14 @@ pub enum DetailLoad {
 pub(crate) struct PageView {
     pub screen: Screen,
     pub page_no: u32,
-    pub keyword: String,
+    pub keyword: Rc<str>,
     pub history_tab: usize,
     pub message_tab: usize,
     pub mine_tab: usize,
-    pub following_mid: Option<AuthorId>,
+    pub following_mid: Option<Rc<AuthorId>>,
     pub favorite_media_id: Option<i64>,
-    pub user_following: Option<(AuthorId, bool)>,
-    pub message: Option<Thread>,
+    pub user_following: Option<(Rc<AuthorId>, bool)>,
+    pub message: Option<Rc<Thread>>,
 }
 
 impl Default for PageView {
@@ -105,7 +106,7 @@ impl Default for PageView {
         Self {
             screen: Screen::List(Page::Recommend),
             page_no: 1,
-            keyword: String::new(),
+            keyword: Rc::from(""),
             history_tab: 0,
             message_tab: 0,
             mine_tab: 0,
@@ -127,7 +128,7 @@ pub(crate) struct DetailView {
     pub media: Option<PathBuf>,
     pub playing: bool,
     pub position: Duration,
-    pub actions: HashMap<ContentId, VideoActions>,
+    pub actions: Rc<HashMap<ContentId, VideoActions>>,
 }
 
 impl Default for DetailView {
@@ -140,7 +141,7 @@ impl Default for DetailView {
             media: None,
             playing: false,
             position: Duration::ZERO,
-            actions: HashMap::new(),
+            actions: Rc::new(HashMap::new()),
         }
     }
 }

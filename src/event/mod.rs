@@ -5,7 +5,7 @@ mod keys;
 
 use crate::App;
 use crate::app::login;
-use crate::model::page::Screen;
+use crate::model::page::{Page, Screen};
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login as login_dialog};
 use crate::ui::state::Action;
@@ -37,6 +37,10 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 cx.prevent_default();
                 return;
             }
+            let hot_search = {
+                let page = ctx.page.borrow();
+                page.screen == Screen::List(Page::Search) && page.keyword.is_empty()
+            };
             if key.matches("shift+tab") {
                 let pages = ctx.ui.layout.nav.pages();
                 if !pages.is_empty() {
@@ -58,8 +62,12 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 }
                 cx.prevent_default();
                 cx.stop_propagation();
-            } else if (key.matches("down") && crate::ui::pages::move_hot(&ctx.view_context(), 1))
-                || (key.matches("up") && crate::ui::pages::move_hot(&ctx.view_context(), -1))
+            } else if (key.matches("down")
+                && hot_search
+                && crate::ui::pages::move_hot(&ctx.view_context(), 1))
+                || (key.matches("up")
+                    && hot_search
+                    && crate::ui::pages::move_hot(&ctx.view_context(), -1))
             {
                 cx.prevent_default();
                 cx.stop_propagation();

@@ -84,7 +84,7 @@ fn the_follow_button_reads_the_relation_from_the_detail() {
 #[test]
 fn the_action_buttons_start_from_the_known_state() {
     let (app, ctx) = fixture();
-    ctx.detail.borrow_mut().actions.insert(
+    std::rc::Rc::make_mut(&mut ctx.detail.borrow_mut().actions).insert(
         ContentId::bilibili("BV1xx411c7mD", 1),
         VideoActions {
             liked: true,
@@ -182,7 +182,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
         .expect("coin icon");
     assert_eq!(icon.fg, theme.foreground, "no coin recorded yet");
 
-    ctx.detail.borrow_mut().actions.insert(
+    std::rc::Rc::make_mut(&mut ctx.detail.borrow_mut().actions).insert(
         ContentId::bilibili("BV1xx411c7mD", 1),
         VideoActions {
             liked: true,

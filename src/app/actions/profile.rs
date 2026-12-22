@@ -3,6 +3,7 @@
 use crate::App;
 use crate::model::provider::AuthorId;
 use crate::ui::components::toast::notify_toast;
+use std::rc::Rc;
 
 /// Toggle following a user and run `done` so the view can repaint its label
 /// in place.
@@ -27,7 +28,7 @@ pub(crate) fn set_following(
         let Some(base) = weak.upgrade() else {
             return;
         };
-        base.page.borrow_mut().user_following = Some((author.clone(), following));
+        base.page.borrow_mut().user_following = Some((Rc::new(author.clone()), following));
         notify_toast(
             cx.app(),
             &toast,
