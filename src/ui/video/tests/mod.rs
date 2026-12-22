@@ -37,7 +37,7 @@ fn detail() -> VideoDetail {
         pubdate: 1_700_000_000,
         parts: Vec::new(),
         following: false,
-        comments: vec![VideoComment {
+        comments: std::sync::Arc::new(vec![VideoComment {
             author: "某人".to_string(),
             text: "顶".to_string(),
             time: 0,
@@ -53,7 +53,7 @@ fn detail() -> VideoDetail {
                 reply_count: 0,
                 replies: Vec::new(),
             }],
-        }],
+        }]),
     }
 }
 

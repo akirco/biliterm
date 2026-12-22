@@ -5,6 +5,7 @@
 
 use crate::model::provider::{AuthorId, ContentId};
 use serde::{Deserialize, Serialize};
+use std::sync::Arc;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct Card {
@@ -136,7 +137,7 @@ pub struct VideoDetail {
     /// detail, so coming back to a video does not show 关注 again.
     #[serde(default)]
     pub following: bool,
-    pub comments: Vec<VideoComment>,
+    pub comments: Arc<Vec<VideoComment>>,
 }
 
 impl VideoDetail {
@@ -161,7 +162,7 @@ impl VideoDetail {
             pubdate: 0,
             parts: Vec::new(),
             following: false,
-            comments: Vec::new(),
+            comments: Arc::new(Vec::new()),
         }
     }
 }

@@ -16,6 +16,7 @@ use crate::ui::video::{fill_video_comments, fill_video_info, paint_flag};
 use opentui::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// The player's clock and the cid cell, which only a seeded page needs.
 type Seed = (Rc<Cell<u64>>, Rc<Cell<i64>>);
@@ -141,9 +142,13 @@ fn fetch_into(
                 length.set(updated.duration);
             }
         }
-        if let Ok(list) = &comments {
-            updated.comments = list.clone();
-        }
+        let comments = match comments {
+            Ok(list) => {
+                updated.comments = Arc::new(list);
+                Ok(())
+            }
+            Err(error) => Err(error.to_string()),
+        };
         if let Some((_, cid)) = &seed
             && updated.cid > 0
         {
@@ -153,7 +158,10 @@ fn fetch_into(
         fill_video_comments(
             &comments_box,
             app,
-            comments.as_deref().map_err(|error| error.to_string()),
+            match comments {
+                Ok(()) => Ok(updated.comments.as_slice()),
+                Err(error) => Err(error),
+            },
             &hover,
         );
         let loaded = Rc::new(Loaded::Video(Box::new(updated)));
