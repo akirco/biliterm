@@ -248,7 +248,7 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
         following: None,
     };
     f.ctx.page.borrow_mut().screen = Screen::List(Page::Mine);
-    crate::app::load::present(&f.ctx, std::rc::Rc::new(Loaded::Profile(profile)));
+    crate::app::load::present(&f.ctx, &std::rc::Rc::new(Loaded::Profile(profile)));
     let _ = f
         .ctx
         .ui

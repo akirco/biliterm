@@ -141,7 +141,7 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,
-        std::rc::Rc::new(Loaded::Following(
+        &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
                 mid: AuthorId::bilibili(mid),
                 name: "测试UP".to_string(),
@@ -169,7 +169,7 @@ fn the_following_pane_has_an_unfollow_button() {
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,
-        std::rc::Rc::new(Loaded::Following(
+        &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
                 mid: AuthorId::bilibili(mid),
                 name: "甲".to_string(),
@@ -244,7 +244,7 @@ fn a_style_switch_reframes_a_split_page() {
     ctx.page.borrow_mut().screen = Screen::List(Page::Following);
     crate::app::load::present(
         &ctx,
-        std::rc::Rc::new(Loaded::Following(
+        &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
                 mid: AuthorId::bilibili(mid),
                 name: "甲".to_string(),

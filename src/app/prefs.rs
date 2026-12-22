@@ -84,7 +84,7 @@ impl App {
         if !crate::ui::layouts::restyle(&view, palette, mode) {
             let loaded = self.page.borrow().last_loaded.clone();
             if let Some(loaded) = loaded {
-                crate::app::load::present(self, loaded);
+                crate::app::load::present(self, &loaded);
             }
         }
     }
@@ -231,7 +231,7 @@ impl App {
                 loaded
             }
         };
-        crate::app::load::present(self, loaded);
+        crate::app::load::present(self, &loaded);
     }
 
     /// Change the mpv background choice and start the idle player when it is

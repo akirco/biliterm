@@ -90,7 +90,7 @@ fn handle(app: &App, action: &Action) {
             if let Some(loaded) = loaded
                 && matches!(loaded.as_ref(), Loaded::Profile(_))
             {
-                load::present(app, loaded);
+                load::present(app, &loaded);
             } else {
                 load::load(app);
             }

@@ -97,8 +97,8 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
 
 /// Record the selection a freshly loaded list page implies, normalize the selection,
 /// and draw it with a fresh read-only view context.
-pub(crate) fn present(ctx: &App, loaded: Rc<Loaded>) {
-    normalize_selection(ctx, &loaded);
+pub(crate) fn present(ctx: &App, loaded: &Rc<Loaded>) {
+    normalize_selection(ctx, loaded);
     let screen = ctx.page.borrow().screen;
     {
         let mut page = ctx.page.borrow_mut();
@@ -107,7 +107,7 @@ pub(crate) fn present(ctx: &App, loaded: Rc<Loaded>) {
     }
     let seed_video = matches!(loaded.as_ref(), Loaded::Video(detail) if detail.cid == 0);
     let view = ctx.view_context();
-    render(&view, &loaded);
+    render(&view, loaded);
     load_side_pane(ctx);
     if seed_video {
         video_extras::spawn_current(ctx);
@@ -335,7 +335,7 @@ fn load_inner(ctx: &App, force: bool) {
         };
         // A cached homepage for this user renders without a request.
         if !force && let Some(loaded) = ctx.cache.load_homepage(&mid) {
-            present(ctx, Rc::new(loaded));
+            present(ctx, &Rc::new(loaded));
             return;
         }
 
@@ -354,7 +354,7 @@ fn load_inner(ctx: &App, force: bool) {
             result
         };
         spawn_answer(ctx, generation, future, |done, result| match result {
-            Ok(loaded) => present(done, Rc::new(loaded)),
+            Ok(loaded) => present(done, &Rc::new(loaded)),
             Err(error) => show_error(done, &error.to_string()),
         });
         return;
@@ -381,7 +381,7 @@ fn load_inner(ctx: &App, force: bool) {
     // A cached page is read back from disk, so switching the sidebar does not
     // fetch again and does not keep every visited page in memory.
     if !force && let Some(loaded) = ctx.cache.load_page(&request) {
-        present(ctx, Rc::new(loaded));
+        present(ctx, &Rc::new(loaded));
         return;
     }
 
@@ -413,7 +413,7 @@ fn load_inner(ctx: &App, force: bool) {
             return;
         }
         match result {
-            Ok(loaded) => present(done, Rc::new(loaded)),
+            Ok(loaded) => present(done, &Rc::new(loaded)),
             Err(error) => show_error(done, &error.to_string()),
         }
     });
