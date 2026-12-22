@@ -25,10 +25,9 @@ use std::time::Duration;
 
 /// Everything the video page's regions share: the view context, plus the
 /// widgets and the state of the video on screen.
-#[derive(Clone)]
-pub(crate) struct DetailCtx {
+pub(crate) struct DetailCtx<'a> {
     pub base: ViewContext,
-    pub info: VideoDetail,
+    pub info: &'a VideoDetail,
     pub known: VideoActions,
     pub video: VideoView,
     pub quality: Arc<QualityCell>,
@@ -37,7 +36,7 @@ pub(crate) struct DetailCtx {
     pub position: Rc<Cell<Duration>>,
 }
 
-impl Deref for DetailCtx {
+impl Deref for DetailCtx<'_> {
     type Target = ViewContext;
 
     fn deref(&self) -> &ViewContext {
@@ -77,7 +76,12 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     let comments_box = View::new(app).column().gap(1);
     // The page was rendered from a complete detail, so its comments are
     // already in hand.
-    fill_video_comments(&comments_box, app, Ok(detail.comments.clone()), &ui.hover);
+    fill_video_comments(
+        &comments_box,
+        app,
+        Ok(detail.comments.as_slice()),
+        &ui.hover,
+    );
 
     // One player for the whole page: a re-render re-uses it, so the playback
     // is not restarted and no second player starts playing the same file.
@@ -115,7 +119,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     // handles it used to clone one by one.
     let page_ctx = DetailCtx {
         base: ctx.clone(),
-        info: detail.clone(),
+        info: detail,
         known: known_actions,
         video: video_view.clone(),
         quality,

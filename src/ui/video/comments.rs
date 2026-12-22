@@ -12,7 +12,7 @@ use std::rc::Rc;
 pub(crate) fn fill_video_comments(
     comments_box: &View,
     app: &App,
-    comments: Result<Vec<VideoComment>, String>,
+    comments: Result<&[VideoComment], String>,
     hover: &Rc<RefCell<Vec<View>>>,
 ) {
     let theme = app.theme();
@@ -28,7 +28,7 @@ pub(crate) fn fill_video_comments(
         comments_box.add(&Text::new(app, "暂无评论").fg(theme.muted));
         return;
     }
-    comments_box.add(&comment_tree(app, theme, &comments, hover));
+    comments_box.add(&comment_tree(app, theme, comments, hover));
 }
 
 /// The labels and underlines of both sort tabs. A click handler holds this

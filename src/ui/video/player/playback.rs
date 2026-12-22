@@ -86,7 +86,7 @@ pub(super) fn open_stream(
 
 /// The play/pause toggle. It also reopens the player at the current position
 /// when a quality change swapped the file under it.
-pub(super) fn toggle(ctx: &DetailCtx) -> DetailAction {
+pub(super) fn toggle(ctx: &DetailCtx<'_>) -> DetailAction {
     let id = ctx.info.id.clone();
     let video = ctx.video.clone();
     let quality = ctx.quality.clone();

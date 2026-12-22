@@ -7,7 +7,7 @@ use opentui::prelude::*;
 /// The parts of a multi-part video (分P), one clickable line each. The part
 /// being played carries a highlight background; the text stays the normal
 /// colour. Nothing for a single-part video.
-pub(super) fn parts_list(ctx: &DetailCtx) -> Option<View> {
+pub(super) fn parts_list(ctx: &DetailCtx<'_>) -> Option<View> {
     let detail = &ctx.info;
     if detail.parts.len() < 2 {
         return None;
@@ -38,7 +38,7 @@ pub(super) fn parts_list(ctx: &DetailCtx) -> Option<View> {
 
 /// Hover with a background that goes back to the highlight when the row is the
 /// one playing, not to nothing.
-fn hover_part(ctx: &DetailCtx, row: &View, cid: i64, highlight: Color) {
+fn hover_part(ctx: &DetailCtx<'_>, row: &View, cid: i64, highlight: Color) {
     let cid_cell = ctx.cid.clone();
     let hover = crate::ui::style::hover_colors(ctx.tui.theme()).0;
     crate::ui::style::on_hover(row.clone(), &ctx.ui.hover, move |view, entered| {
@@ -55,7 +55,7 @@ fn hover_part(ctx: &DetailCtx, row: &View, cid: i64, highlight: Color) {
 
 /// Switch the player to another part: the old stream and player belong to the
 /// previous part's file, so they are dropped and the new part starts at zero.
-fn switch_parts(ctx: &DetailCtx, rows: &[(i64, View)], highlight: Color) {
+fn switch_parts(ctx: &DetailCtx<'_>, rows: &[(i64, View)], highlight: Color) {
     let cid_cell = ctx.cid.clone();
     let video = ctx.video.clone();
     let actions = ctx.actions.clone();

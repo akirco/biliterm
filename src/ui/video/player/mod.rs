@@ -27,7 +27,7 @@ pub(super) struct Player {
 
 /// Builds the progress bar, the play button, the quality picker and the
 /// player events, and returns the pieces the page places.
-pub(super) fn build(ctx: &DetailCtx) -> Player {
+pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
     let app = &ctx.tui;
     let theme = app.theme();
     let ui = ctx.ui.clone();
@@ -218,7 +218,7 @@ pub(super) fn build(ctx: &DetailCtx) -> Player {
 }
 
 /// Keep the play glyph and the status line in step with the player.
-pub(super) fn watch(ctx: &DetailCtx) {
+pub(super) fn watch(ctx: &DetailCtx<'_>) {
     let handles = ctx.ui.playback();
     let video_slot = Rc::downgrade(&ctx.ui.detail.player.video);
     let play_label = Rc::downgrade(&ctx.ui.detail.player.play_label);

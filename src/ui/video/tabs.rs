@@ -47,11 +47,11 @@ impl PagePanes {
     }
 }
 
-pub(super) fn build(ctx: &DetailCtx, comments_box: &View, side: &DetailSide) {
+pub(super) fn build(ctx: &DetailCtx<'_>, comments_box: &View, side: &DetailSide) {
     let app = &ctx.tui;
     let theme = app.theme();
 
-    fill_video_info(&side.info_col, app, &ctx.info, &ctx.ui.hover);
+    fill_video_info(&side.info_col, app, ctx.info, &ctx.ui.hover);
     // The parts go under the info text: a video can have a hundred of them,
     // and the info pane is already a scroll box.
     if let Some(parts) = parts_list(ctx) {

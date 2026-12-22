@@ -68,7 +68,7 @@ pub(crate) fn refresh_comments_current(base: &App, video: &ContentId, latest: bo
         fill_video_comments(
             &comments_box,
             cx.app(),
-            result.map_err(String::from),
+            result.as_deref().map_err(|error| error.to_string()),
             &hover,
         );
     });
@@ -107,7 +107,7 @@ fn fetch_into(
         let Ok(VideoPayload { extras, comments }) = result else {
             return;
         };
-        let mut updated = base.clone();
+        let mut updated = base;
         if let Some(extras) = extras {
             updated.cid = extras.cid;
             updated.desc = extras.desc;
@@ -149,7 +149,12 @@ fn fetch_into(
             cid.set(updated.cid);
         }
         fill_video_info(&info_col, app, &updated, &hover);
-        fill_video_comments(&comments_box, app, comments.map_err(String::from), &hover);
+        fill_video_comments(
+            &comments_box,
+            app,
+            comments.as_deref().map_err(|error| error.to_string()),
+            &hover,
+        );
         let loaded = Rc::new(Loaded::Video(Box::new(updated)));
         page.borrow_mut().last_loaded = Some(loaded.clone());
         let detail = match loaded.as_ref() {
