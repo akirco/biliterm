@@ -36,7 +36,7 @@ fn a_user_homepage_reuses_the_profile_layout() {
             level: 3,
             coins: 0.0,
             sign: "签名".to_string(),
-            videos: vec![card("BV1", "他的投稿")],
+            videos: vec![card("BV1", "他的投稿").into()],
             following: Some(false),
         },
     );
@@ -67,7 +67,7 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
             level: 6,
             coins: 12.5,
             sign: "签名".to_string(),
-            videos: vec![card("BV1", "投稿视频")],
+            videos: vec![card("BV1", "投稿视频").into()],
             following: Some(false),
         };
         if homepage {

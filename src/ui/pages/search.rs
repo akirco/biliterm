@@ -9,8 +9,9 @@ use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
-pub(crate) fn render_search(ctx: &ViewContext, cards: &[Card], notice: Option<&str>) {
+pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Option<&str>) {
     let theme = ctx.tui.theme();
     // The same field the comment box uses: a framed row in border mode, a
     // filled strip on the page in borderless mode.

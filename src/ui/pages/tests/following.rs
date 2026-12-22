@@ -91,7 +91,14 @@ fn scrolling_the_following_list_debounces_the_reload() {
             .cache
             .remove_cards(&crate::cache::Cache::user_key(&user.mid, 1));
     }
-    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    {
+        let mut page = ctx.page.borrow_mut();
+        page.screen = Screen::List(Page::Following);
+        page.last_loaded = Some(std::rc::Rc::new(Loaded::Following(
+            users.to_vec(),
+            users.len() as i64,
+        )));
+    }
     render_following(&ctx.view_context(), &users, users.len() as i64);
     let list = ctx.ui.lists.secondary.borrow().clone().expect("list");
     list.perform(opentui::prelude::SelectAction::MoveDown);
@@ -195,22 +202,21 @@ fn clicking_a_followed_user_selects_them() {
     f.ctx.cache.remove_cards(&key);
     let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_provider(backend);
-    render_following(
-        &ctx.view_context(),
-        &[
-            FollowUser {
-                mid: AuthorId::bilibili(1),
-                name: "甲".to_string(),
-                sign: String::new(),
-            },
-            FollowUser {
-                mid: AuthorId::bilibili(mid),
-                name: "乙".to_string(),
-                sign: String::new(),
-            },
-        ],
-        2,
-    );
+    let users = [
+        FollowUser {
+            mid: AuthorId::bilibili(1),
+            name: "甲".to_string(),
+            sign: String::new(),
+        },
+        FollowUser {
+            mid: AuthorId::bilibili(mid),
+            name: "乙".to_string(),
+            sign: String::new(),
+        },
+    ];
+    ctx.page.borrow_mut().last_loaded =
+        Some(std::rc::Rc::new(Loaded::Following(users.to_vec(), 2)));
+    render_following(&ctx.view_context(), &users, 2);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "乙").expect("the second user");
     f.app.click(x as u16, y as u16);
@@ -231,7 +237,9 @@ fn a_style_switch_reframes_a_split_page() {
     let f = fixture();
     let mid = 9_000_000_004;
     let key = crate::cache::Cache::user_key(&AuthorId::bilibili(mid), 1);
-    f.ctx.cache.store_cards(&key, 1, &[card("BV7", "标题一")]);
+    f.ctx
+        .cache
+        .store_cards(&key, 1, &[card("BV7", "标题一").into()]);
     let backend: Arc<dyn Provider> = Arc::new(Fake {
         videos: vec![card("BV7", "标题一")],
     });

@@ -10,13 +10,14 @@ use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::Arc;
 
 /// A card in the grid. The grid keeps these to restyle and re-measure them
 /// without rebuilding the views.
 #[derive(Clone)]
 pub(crate) struct VideoCard {
     pub(crate) view: View,
-    pub(crate) card: Card,
+    pub(crate) card: Arc<Card>,
     title: Text,
     author: Text,
     play: Text,
@@ -30,7 +31,7 @@ impl VideoCard {
         images: &Images,
         theme: Theme,
         border: BorderStyle,
-        card: Card,
+        card: Arc<Card>,
         percent: f32,
         title_cells: usize,
         hover: &Rc<RefCell<Vec<View>>>,
@@ -207,7 +208,7 @@ mod tests {
             &images,
             theme,
             BorderStyle::Single,
-            card,
+            Arc::new(card),
             100.0,
             20,
             &slot,

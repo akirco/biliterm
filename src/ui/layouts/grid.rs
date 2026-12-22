@@ -12,6 +12,7 @@ use crate::ui::dims::CARD_HEIGHT;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
+use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 /// Sidebar, content border, and padding around the card area.
@@ -162,7 +163,7 @@ impl Grid {
 
     /// Every card in the grid, in order: the external player queues them.
     pub fn cards(&self) -> impl Iterator<Item = &Card> + '_ {
-        self.inner.cards.iter().map(|card| &card.card)
+        self.inner.cards.iter().map(|card| card.card.as_ref())
     }
 
     pub fn selected_card(&self) -> Option<&Card> {
@@ -210,7 +211,9 @@ impl GridInner {
     }
 
     fn selected_card(&self) -> Option<&Card> {
-        self.cards.get(self.selected.get()).map(|card| &card.card)
+        self.cards
+            .get(self.selected.get())
+            .map(|card| card.card.as_ref())
     }
 
     fn select(&self, index: usize) {
@@ -253,7 +256,7 @@ impl Grid {
         parent: &View,
         theme: Theme,
         border: BorderStyle,
-        cards: &[Card],
+        cards: &[Arc<Card>],
         wanted_columns: usize,
         viewport_width: Option<u32>,
         hover: &Rc<RefCell<Vec<View>>>,
@@ -261,12 +264,7 @@ impl Grid {
         // A card with no id has no page to open. Drop it before laying the
         // grid out, so it can neither be selected nor occupy the first slot
         // where Enter, Space, and double click would silently ignore it.
-        let cards: Vec<Card> = cards
-            .iter()
-            .filter(|card| !card.id.display().is_empty())
-            .cloned()
-            .collect();
-        if cards.is_empty() {
+        if !cards.iter().any(|card| !card.id.display().is_empty()) {
             add_notice(app, parent, theme, "暂无内容");
             return None;
         }
@@ -282,7 +280,11 @@ impl Grid {
         grid.gap(if !theme.filled() { 0 } else { 1 });
         let mut built = Vec::with_capacity(cards.len());
         let mut rows = Vec::new();
-        for (index, card) in cards.into_iter().enumerate() {
+        for (index, card) in cards
+            .iter()
+            .filter(|card| !card.id.display().is_empty())
+            .enumerate()
+        {
             if index % fitted == 0 {
                 rows.push(row(app));
             }
@@ -292,7 +294,7 @@ impl Grid {
                 images,
                 theme,
                 border,
-                card,
+                card.clone(),
                 percent,
                 title_budget,
                 hover,

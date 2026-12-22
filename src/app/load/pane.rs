@@ -13,6 +13,7 @@ use crate::model::{Card, MessageLine};
 use crate::ui::context::ViewContext;
 use opentui::prelude::View;
 use std::future::Future;
+use std::sync::Arc;
 
 /// Where a card list comes from. This module derives the cache key, so a page
 /// never has to know how entries are named.
@@ -83,16 +84,21 @@ fn fill_async<T, R, W, F, Fut>(
 pub(crate) fn cards<Fut, F>(app: &App, target: &View, source: &Cards, fetch: Fut, fill: F)
 where
     Fut: Future<Output = Result<Vec<Card>, ApiError>> + Send + 'static,
-    F: Fn(&ViewContext, &View, Result<Vec<Card>, String>) + 'static,
+    F: Fn(&ViewContext, &View, Result<Vec<Arc<Card>>, String>) + 'static,
 {
     let page_no = source.page_no();
     let key = source.key();
     let read_key = key.clone();
     let write_key = key;
     let read = move |cache: &Cache| cache.load_cards(&read_key);
-    let write = move |cache: &Cache, cards: Vec<Card>| {
+    let write = move |cache: &Cache, cards: Vec<Arc<Card>>| {
         cache.store_cards(&write_key, page_no, &cards);
         cards
+    };
+    let fetch = async move {
+        fetch
+            .await
+            .map(|cards| cards.into_iter().map(Arc::new).collect::<Vec<Arc<Card>>>())
     };
     fill_async(app, target, false, read, write, fetch, fill);
 }

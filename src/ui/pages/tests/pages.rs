@@ -3,7 +3,11 @@ use super::*;
 #[test]
 fn history_draws_both_tabs_and_the_cards() {
     let f = fixture();
-    render_history(&f.ctx.view_context(), &[card("BV1", "看过的视频")], None);
+    render_history(
+        &f.ctx.view_context(),
+        &[card("BV1", "看过的视频").into()],
+        None,
+    );
     let screen = f.app.render().text();
     assert!(screen.contains("历史"), "{screen}");
     assert!(screen.contains("稍后再看"), "{screen}");
@@ -20,7 +24,7 @@ fn a_payload_draws_the_page_it_belongs_to() {
     }
     render(
         &f.ctx.view_context(),
-        &Loaded::Cards(vec![card("BV1", "热门里的视频")]),
+        &Loaded::Cards(vec![card("BV1", "热门里的视频").into()]),
     );
     let screen = f.app.render().text();
     assert!(screen.contains("热门里的视频"), "{screen}");
@@ -35,7 +39,10 @@ fn a_card_without_an_id_does_not_take_the_selection() {
     f.ctx.page.borrow_mut().screen = Screen::List(Page::Recommend);
     render(
         &f.ctx.view_context(),
-        &Loaded::Cards(vec![card("", "直播"), card("BV1", "真正的视频")]),
+        &Loaded::Cards(vec![
+            card("", "直播").into(),
+            card("BV1", "真正的视频").into(),
+        ]),
     );
     let screen = f.app.render().text();
     assert!(!screen.contains("直播"), "{screen}");

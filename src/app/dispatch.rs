@@ -96,13 +96,24 @@ fn handle(app: &App, action: &Action) {
                 load::load(app);
             }
         }
-        Action::SelectFollowing(author) => {
-            {
-                let mut page = app.page.borrow_mut();
-                page.following_mid = Some(Rc::new(author.clone()));
-                page.following_page = 1;
+        Action::SelectFollowing(index) => {
+            let mid = {
+                let page = app.page.borrow();
+                match page.last_loaded.as_deref() {
+                    Some(Loaded::Following(users, _)) => {
+                        users.get(*index).map(|user| user.mid.clone())
+                    }
+                    _ => None,
+                }
+            };
+            if let Some(mid) = mid {
+                {
+                    let mut page = app.page.borrow_mut();
+                    page.following_mid = Some(Rc::new(mid));
+                    page.following_page = 1;
+                }
+                load::debounce_reload(app, Screen::List(Page::Following));
             }
-            load::debounce_reload(app, Screen::List(Page::Following));
         }
         Action::SelectFolder(media_id) => {
             {
@@ -112,9 +123,27 @@ fn handle(app: &App, action: &Action) {
             }
             load::debounce_reload(app, Screen::List(Page::Favorites));
         }
-        Action::SelectThread(thread) => {
-            app.page.borrow_mut().message = Some(Rc::new(thread.clone()));
-            load::debounce_reload(app, Screen::List(Page::Messages));
+        Action::SelectThread(talker) => {
+            let thread = {
+                let page = app.page.borrow();
+                match page.last_loaded.as_deref() {
+                    Some(Loaded::Messages(threads)) => threads
+                        .iter()
+                        .find(|thread| thread.talker_id == *talker)
+                        .map(crate::model::Thread::of),
+                    _ => None,
+                }
+                .or_else(|| {
+                    page.message
+                        .as_ref()
+                        .filter(|thread| thread.talker == *talker)
+                        .map(|thread| (**thread).clone())
+                })
+            };
+            if let Some(thread) = thread {
+                app.page.borrow_mut().message = Some(Rc::new(thread));
+                load::debounce_reload(app, Screen::List(Page::Messages));
+            }
         }
         Action::LoadHot => {
             if let Some(words) = app.load_hot_searches() {

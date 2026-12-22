@@ -5,8 +5,9 @@ use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::sync::Arc;
 
-pub(crate) fn render_history(ctx: &ViewContext, cards: &[Card], notice: Option<&str>) {
+pub(crate) fn render_history(ctx: &ViewContext, cards: &[Arc<Card>], notice: Option<&str>) {
     let theme = ctx.tui.theme();
     let current = ctx.page.history_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);

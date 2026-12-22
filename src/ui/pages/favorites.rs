@@ -3,6 +3,7 @@ use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::sync::Arc;
 
 pub(crate) fn render_favorites(ctx: &ViewContext, folders: &[Folder]) {
     let theme = ctx.tui.theme();
@@ -56,7 +57,7 @@ pub(crate) fn render_favorites(ctx: &ViewContext, folders: &[Folder]) {
 pub(crate) fn fill_folder_items(
     ctx: &ViewContext,
     target: &View,
-    result: Result<Vec<Card>, String>,
+    result: Result<Vec<Arc<Card>>, String>,
 ) {
     super::fill_side_cards(ctx, target, String::new(), None, "收藏夹为空", result);
 }

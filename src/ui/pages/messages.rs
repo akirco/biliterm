@@ -84,15 +84,26 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     left.add(&list);
     list.focus();
 
-    let entries: Vec<Thread> = extra.iter().chain(threads).map(Thread::of).collect();
-    let name = crate::ui::format::clip(&entries[selected_index].name, 14);
+    let entries: Vec<i64> = extra
+        .iter()
+        .chain(threads)
+        .map(|thread| thread.talker_id)
+        .collect();
+    let name = crate::ui::format::clip(
+        extra
+            .iter()
+            .chain(threads)
+            .nth(selected_index)
+            .map_or("", |thread| thread.name.as_str()),
+        14,
+    );
 
     // The change handler asks the controller to select the thread; the
     // controller records the new selection and debounces the reload.
     let actions = ctx.actions.clone();
     list.on_change(move |_cx, index, _| {
-        if let Some(thread) = entries.get(index) {
-            let _ = actions.send(Action::SelectThread(thread.clone()));
+        if let Some(&talker) = entries.get(index) {
+            let _ = actions.send(Action::SelectThread(talker));
         }
     });
 

@@ -24,6 +24,7 @@ use crate::ui::layouts::Grid;
 use crate::ui::render_video_detail;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::sync::Arc;
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
 /// then the cards. An empty list is a muted message, an error a red one. The
@@ -34,7 +35,7 @@ pub(crate) fn fill_side_cards(
     header: String,
     subtitle: Option<&str>,
     empty: &str,
-    result: Result<Vec<Card>, String>,
+    result: Result<Vec<Arc<Card>>, String>,
 ) {
     let theme = ctx.tui.theme();
     target.clear();
@@ -53,7 +54,7 @@ pub(crate) fn fill_side_results(
     ctx: &ViewContext,
     target: &View,
     empty: &str,
-    result: Result<Vec<Card>, String>,
+    result: Result<Vec<Arc<Card>>, String>,
 ) {
     let theme = ctx.tui.theme();
     match result {
@@ -78,7 +79,7 @@ pub(crate) fn fill_side_results(
 pub(crate) fn grid_in_pane(
     ctx: &ViewContext,
     target: &View,
-    cards: &[Card],
+    cards: &[Arc<Card>],
     columns: usize,
     viewport_width: Option<u32>,
 ) -> Option<Grid> {
@@ -112,7 +113,7 @@ pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
 
 /// Draw \`cards\` as the page's main grid: the column count and viewport come
 /// from the layout, and the result becomes the grid Enter opens from.
-pub(crate) fn main_grid(ctx: &ViewContext, target: &View, cards: &[Card]) {
+pub(crate) fn main_grid(ctx: &ViewContext, target: &View, cards: &[Arc<Card>]) {
     *ctx.ui.lists.active_grid.borrow_mut() = grid_in_pane(
         ctx,
         target,

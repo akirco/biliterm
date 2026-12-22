@@ -7,6 +7,7 @@ use crate::ui::components::text_button;
 use crate::ui::context::ViewContext;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::sync::Arc;
 
 pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i64) {
     let theme = ctx.tui.theme();
@@ -60,11 +61,8 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     // The change handler asks the controller to select the user; the
     // controller records the choice and debounces the reload.
     let actions = ctx.actions.clone();
-    let mids: Vec<AuthorId> = users.iter().map(|user| user.mid.clone()).collect();
     list.on_change(move |_cx, index, _option| {
-        if let Some(mid) = mids.get(index) {
-            let _ = actions.send(Action::SelectFollowing(mid.clone()));
-        }
+        let _ = actions.send(Action::SelectFollowing(index));
     });
 
     right.add(&Text::new(&ctx.tui, "加载中…").fg(theme.muted));
@@ -128,7 +126,7 @@ pub(crate) fn fill_user_videos(
     mid: &AuthorId,
     name: &str,
     sign: &str,
-    result: Result<Vec<Card>, String>,
+    result: Result<Vec<Arc<Card>>, String>,
 ) {
     target.clear();
     let button = unfollow_button(ctx, mid);

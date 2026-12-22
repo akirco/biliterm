@@ -6,7 +6,10 @@ fn search_draws_the_cards_it_was_handed() {
     f.ctx.page.borrow_mut().keyword = std::rc::Rc::from("测试");
     render_search(
         &f.ctx.view_context(),
-        &[card("BV1", "第一个结果"), card("BV2", "第二个结果")],
+        &[
+            card("BV1", "第一个结果").into(),
+            card("BV2", "第二个结果").into(),
+        ],
         None,
     );
     let screen = f.app.render().text();
@@ -97,9 +100,9 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
     render(
         &f.ctx.view_context(),
         &Loaded::Cards(vec![
-            card("BV1", "一"),
-            card("BV2", "二"),
-            card("BV3", "三"),
+            card("BV1", "一").into(),
+            card("BV2", "二").into(),
+            card("BV3", "三").into(),
         ]),
     );
     f.app.render();
@@ -134,7 +137,7 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     }
     render(
         &f.ctx.view_context(),
-        &Loaded::Cards(vec![card("BV1", "一")]),
+        &Loaded::Cards(vec![card("BV1", "一").into()]),
     );
     f.app.render();
     let input = f

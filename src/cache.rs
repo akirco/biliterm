@@ -15,6 +15,7 @@ use crate::paths;
 use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
+use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
@@ -57,7 +58,7 @@ enum VideoLoadedRef<'a> {
 /// The borrowed form of [`Loaded::Cards`] for [`Cache::store_cards`].
 #[derive(Serialize)]
 enum CardsLoadedRef<'a> {
-    Cards(&'a [Card]),
+    Cards(&'a [Arc<Card>]),
 }
 
 /// The message log of one conversation.
@@ -267,14 +268,14 @@ impl Cache {
         self.remove_key(&Self::video_key(id));
     }
 
-    pub(crate) fn load_cards(&self, key: &str) -> Option<Vec<Card>> {
+    pub(crate) fn load_cards(&self, key: &str) -> Option<Vec<Arc<Card>>> {
         match self.load_entry(key)?.loaded {
             Loaded::Cards(cards) => Some(cards),
             _ => None,
         }
     }
 
-    pub(crate) fn store_cards(&self, key: &str, page_no: u32, cards: &[Card]) {
+    pub(crate) fn store_cards(&self, key: &str, page_no: u32, cards: &[Arc<Card>]) {
         let page = CachedPageRef {
             loaded: CardsLoadedRef::Cards(cards),
             at: now(),
@@ -549,7 +550,7 @@ mod tests {
             play: Some(10_000),
             duration: 10,
         };
-        cache.store_page(&req, &Loaded::Cards(vec![card]));
+        cache.store_page(&req, &Loaded::Cards(vec![card.into()]));
 
         let back = cache
             .load_page(&req)

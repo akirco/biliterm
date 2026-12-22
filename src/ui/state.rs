@@ -5,7 +5,6 @@
 //! domain types means `api` and the controller never know about views.
 
 use crate::model::Card;
-use crate::model::Thread;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::playback::Stream;
 use crate::settings::NavPosition;
@@ -40,9 +39,9 @@ pub(crate) enum Action {
     SetHistoryTab(usize),
     SetMessageTab(usize),
     SetMineTab(usize),
-    SelectFollowing(AuthorId),
+    SelectFollowing(usize),
     SelectFolder(i64),
-    SelectThread(Thread),
+    SelectThread(i64),
     LoadHot,
     Unfollow(AuthorId),
     SendMessage {

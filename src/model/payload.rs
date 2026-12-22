@@ -174,7 +174,7 @@ pub struct Profile {
     pub level: i64,
     pub coins: f64,
     pub sign: String,
-    pub videos: Vec<Card>,
+    pub videos: Vec<Arc<Card>>,
     /// Whether the signed-in user follows this one. `None` for the 我的 page,
     /// where following yourself is meaningless, and when not signed in.
     #[serde(default)]
@@ -185,7 +185,7 @@ pub struct Profile {
 /// the page dispatch to draw.
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub enum Loaded {
-    Cards(Vec<Card>),
+    Cards(Vec<Arc<Card>>),
     Following(Vec<FollowUser>, i64),
     Favorites(Vec<Folder>),
     Profile(Box<Profile>),
