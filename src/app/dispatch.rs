@@ -87,7 +87,9 @@ fn handle(app: &App, action: &Action) {
         Action::SetMineTab(index) => {
             app.page.borrow_mut().mine_tab = *index;
             let loaded = app.page.borrow().last_loaded.clone();
-            if let Some(loaded @ Loaded::Profile(_)) = loaded {
+            if let Some(loaded) = loaded
+                && matches!(loaded.as_ref(), Loaded::Profile(_))
+            {
                 load::present(app, loaded);
             } else {
                 load::load(app);

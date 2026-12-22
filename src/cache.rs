@@ -37,16 +37,27 @@ pub(crate) struct CachedPage {
     pub tab: usize,
 }
 
-impl CachedPage {
-    fn new(loaded: Loaded, page_no: u32, keyword: &str, tab: usize) -> Self {
-        Self {
-            loaded,
-            at: now(),
-            page_no,
-            keyword: keyword.to_string(),
-            tab,
-        }
-    }
+/// A page as it is written to disk: the same shape as [`CachedPage`], but
+/// borrowing the payload so a cache write does not deep-clone it.
+#[derive(Serialize)]
+struct CachedPageRef<'a, L: Serialize> {
+    loaded: L,
+    at: u64,
+    page_no: u32,
+    keyword: &'a str,
+    tab: usize,
+}
+
+/// The borrowed form of [`Loaded::Video`] for [`Cache::store_video`].
+#[derive(Serialize)]
+enum VideoLoadedRef<'a> {
+    Video(&'a VideoDetail),
+}
+
+/// The borrowed form of [`Loaded::Cards`] for [`Cache::store_cards`].
+#[derive(Serialize)]
+enum CardsLoadedRef<'a> {
+    Cards(&'a [Card]),
 }
 
 /// The message log of one conversation.
@@ -171,9 +182,15 @@ impl Cache {
         Some(page.loaded)
     }
 
-    pub(crate) fn store_page(&self, request: &PageRequest, loaded: Loaded) {
+    pub(crate) fn store_page(&self, request: &PageRequest, loaded: &Loaded) {
         let key = self.page_key(request);
-        let page = CachedPage::new(loaded, request.page_no, &request.keyword, request.tab);
+        let page = CachedPageRef {
+            loaded,
+            at: now(),
+            page_no: request.page_no,
+            keyword: &request.keyword,
+            tab: request.tab,
+        };
         self.write_entry(&key, &page);
     }
 
@@ -191,12 +208,24 @@ impl Cache {
     }
 
     pub(crate) fn store_homepage(&self, author: &AuthorId, loaded: &Loaded) {
-        let page = CachedPage::new(loaded.clone(), 1, "", 0);
+        let page = CachedPageRef {
+            loaded,
+            at: now(),
+            page_no: 1,
+            keyword: "",
+            tab: 0,
+        };
         self.write_entry(&Self::homepage_key(author), &page);
     }
 
     pub(crate) fn store_video(&self, detail: &VideoDetail) {
-        let page = CachedPage::new(Loaded::Video(Box::new(detail.clone())), 0, "", 0);
+        let page = CachedPageRef {
+            loaded: VideoLoadedRef::Video(detail),
+            at: now(),
+            page_no: 0,
+            keyword: "",
+            tab: 0,
+        };
         self.write_entry(&Self::video_key(&detail.id), &page);
     }
 
@@ -232,7 +261,13 @@ impl Cache {
     }
 
     pub(crate) fn store_cards(&self, key: &str, page_no: u32, cards: &[Card]) {
-        let page = CachedPage::new(Loaded::Cards(cards.to_vec()), page_no, "", 0);
+        let page = CachedPageRef {
+            loaded: CardsLoadedRef::Cards(cards),
+            at: now(),
+            page_no,
+            keyword: "",
+            tab: 0,
+        };
         self.write_entry(key, &page);
     }
 
@@ -350,7 +385,7 @@ impl Cache {
         Some(page)
     }
 
-    fn write_entry(&self, key: &str, page: &CachedPage) {
+    fn write_entry<T: Serialize>(&self, key: &str, page: &T) {
         if let Some(dir) = self.dir() {
             write_in(dir, key, page);
         }
@@ -503,7 +538,7 @@ mod tests {
             play: Some(10_000),
             duration: 10,
         };
-        cache.store_page(&req, Loaded::Cards(vec![card]));
+        cache.store_page(&req, &Loaded::Cards(vec![card]));
 
         let back = cache
             .load_page(&req)

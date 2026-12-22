@@ -23,7 +23,8 @@ type Seed = (Rc<Cell<u64>>, Rc<Cell<i64>>);
 /// Start the background fetch for the video page that was just rendered from a
 /// card seed.
 pub(crate) fn spawn_current(app: &App) {
-    let Some(Loaded::Video(detail)) = app.page.borrow().last_loaded.clone() else {
+    let loaded = app.page.borrow().last_loaded.clone();
+    let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
     let info_col = app.ui.detail.content.info_col.borrow().clone();
@@ -35,7 +36,7 @@ pub(crate) fn spawn_current(app: &App) {
         app.ui.detail.player.known_length.clone(),
         app.ui.detail.player.cid.clone(),
     ));
-    fetch_into(app, &detail, info_col, comments_box, seed, true);
+    fetch_into(app, detail, info_col, comments_box, seed, true);
 }
 
 /// Fetch the extras of the video on screen again and patch the info pane and
@@ -47,10 +48,11 @@ pub(crate) fn refresh(ctx: &App) {
     let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
         return;
     };
-    let Some(Loaded::Video(detail)) = ctx.page.borrow().last_loaded.clone() else {
+    let loaded = ctx.page.borrow().last_loaded.clone();
+    let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
-    fetch_into(ctx, &detail, info_col, comments_box, None, false);
+    fetch_into(ctx, detail, info_col, comments_box, None, false);
 }
 
 /// Fetch the comments of the current detail again in the chosen order.
@@ -148,10 +150,15 @@ fn fetch_into(
         }
         fill_video_info(&info_col, app, &updated, &hover);
         fill_video_comments(&comments_box, app, comments.map_err(String::from), &hover);
-        page.borrow_mut().last_loaded = Some(Loaded::Video(Box::new(updated.clone())));
-        app_ctx.store_video_detail(&updated);
-        if rebuild_parts && updated.parts.len() > 1 {
-            crate::ui::pages::render(&app_ctx.view_context(), Loaded::Video(Box::new(updated)));
+        let loaded = Rc::new(Loaded::Video(Box::new(updated)));
+        page.borrow_mut().last_loaded = Some(loaded.clone());
+        let detail = match loaded.as_ref() {
+            Loaded::Video(detail) => detail.as_ref(),
+            _ => unreachable!(),
+        };
+        app_ctx.store_video_detail(detail);
+        if rebuild_parts && detail.parts.len() > 1 {
+            crate::ui::pages::render(&app_ctx.view_context(), &loaded);
         }
     });
 }

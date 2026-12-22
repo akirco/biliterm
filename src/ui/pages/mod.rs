@@ -122,7 +122,7 @@ pub(crate) fn main_grid(ctx: &ViewContext, target: &View, cards: &[Card]) {
     );
 }
 
-pub(crate) fn render(ctx: &ViewContext, loaded: Loaded) {
+pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
     let screen = ctx.page.screen;
     ctx.ui.layout.content.clear();
     // The clickable views of the page that is going away: their hover
@@ -144,40 +144,40 @@ pub(crate) fn render(ctx: &ViewContext, loaded: Loaded) {
                 } else {
                     DetailLoad::Full
                 };
-                render_video_detail(ctx, &detail, load);
+                render_video_detail(ctx, detail, load);
             }
-            other => mismatch(Screen::Video, &other),
+            other => mismatch(Screen::Video, other),
         },
         Screen::List(page) => render_list(ctx, page, loaded),
         Screen::User => match loaded {
-            Loaded::Profile(profile) => render_user(ctx, &profile),
+            Loaded::Profile(profile) => render_user(ctx, profile),
             Loaded::Notice(note) => {
-                add_notice(&ctx.tui, &ctx.ui.layout.content, ctx.tui.theme(), &note)
+                add_notice(&ctx.tui, &ctx.ui.layout.content, ctx.tui.theme(), note)
             }
-            other => mismatch(Screen::User, &other),
+            other => mismatch(Screen::User, other),
         },
     }
 }
 
 /// Draw a sidebar page with the payload the load path brought back for it.
-fn render_list(ctx: &ViewContext, page: Page, loaded: Loaded) {
+fn render_list(ctx: &ViewContext, page: Page, loaded: &Loaded) {
     let theme = ctx.tui.theme();
     let notice = |text: &str| add_notice(&ctx.tui, &ctx.ui.layout.content, theme, text);
     match (page, loaded) {
-        (Page::Messages, Loaded::Messages(threads)) => render_messages(ctx, &threads),
-        (Page::Messages, Loaded::Notices(items)) => render_notices(ctx, &items),
-        (Page::Favorites, Loaded::Favorites(folders)) => render_favorites(ctx, &folders),
-        (Page::Following, Loaded::Following(users, total)) => render_following(ctx, &users, total),
-        (Page::Mine, Loaded::Profile(profile)) => render_profile(ctx, &profile),
-        (Page::Search, Loaded::Cards(cards)) => render_search(ctx, &cards, None),
-        (Page::History, Loaded::Cards(cards)) => render_history(ctx, &cards, None),
+        (Page::Messages, Loaded::Messages(threads)) => render_messages(ctx, threads),
+        (Page::Messages, Loaded::Notices(items)) => render_notices(ctx, items),
+        (Page::Favorites, Loaded::Favorites(folders)) => render_favorites(ctx, folders),
+        (Page::Following, Loaded::Following(users, total)) => render_following(ctx, users, *total),
+        (Page::Mine, Loaded::Profile(profile)) => render_profile(ctx, profile),
+        (Page::Search, Loaded::Cards(cards)) => render_search(ctx, cards, None),
+        (Page::History, Loaded::Cards(cards)) => render_history(ctx, cards, None),
         // A notice stands in for whatever the page would have drawn, so an
         // empty list is enough for the two pages that take one.
-        (Page::Search, Loaded::Notice(note)) => render_search(ctx, &[], Some(&note)),
-        (Page::History, Loaded::Notice(note)) => render_history(ctx, &[], Some(&note)),
-        (_, Loaded::Notice(note)) => notice(&note),
-        (_, Loaded::Cards(cards)) => main_grid(ctx, &ctx.ui.layout.content, &cards),
-        (page, other) => mismatch(Screen::List(page), &other),
+        (Page::Search, Loaded::Notice(note)) => render_search(ctx, &[], Some(note)),
+        (Page::History, Loaded::Notice(note)) => render_history(ctx, &[], Some(note)),
+        (_, Loaded::Notice(note)) => notice(note),
+        (_, Loaded::Cards(cards)) => main_grid(ctx, &ctx.ui.layout.content, cards),
+        (page, other) => mismatch(Screen::List(page), other),
     }
 }
 

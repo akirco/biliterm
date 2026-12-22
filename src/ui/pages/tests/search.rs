@@ -40,7 +40,7 @@ fn a_notice_on_the_search_page_keeps_the_search_bar() {
     }
     render(
         &f.ctx.view_context(),
-        Loaded::Notice("需要登录".to_string()),
+        &Loaded::Notice("需要登录".to_string()),
     );
     let screen = f.app.render().text();
     assert!(screen.contains("需要登录"), "{screen}");
@@ -96,7 +96,7 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
     }
     render(
         &f.ctx.view_context(),
-        Loaded::Cards(vec![
+        &Loaded::Cards(vec![
             card("BV1", "一"),
             card("BV2", "二"),
             card("BV3", "三"),
@@ -134,7 +134,7 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     }
     render(
         &f.ctx.view_context(),
-        Loaded::Cards(vec![card("BV1", "一")]),
+        &Loaded::Cards(vec![card("BV1", "一")]),
     );
     f.app.render();
     let input = f
@@ -174,7 +174,7 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
         page.screen = Screen::List(Page::Search);
         page.keyword = String::new();
     }
-    render(&f.ctx.view_context(), Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
     assert!(screen.contains("1. 甲热搜"), "{screen}");
     assert!(screen.contains("2. 乙热搜"), "{screen}");
@@ -228,7 +228,7 @@ fn the_hot_list_pages_with_n_and_p() {
         page.screen = Screen::List(Page::Search);
         page.keyword = String::new();
     }
-    render(&f.ctx.view_context(), Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
     assert!(screen.contains("热搜 1/2"), "{screen}");
     assert!(screen.contains("1. 词1"), "{screen}");

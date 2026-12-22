@@ -5,6 +5,7 @@ use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
 use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
+use std::rc::Rc;
 
 /// A counter that marks the latest request for a screen. An answer carrying an
 /// older generation belongs to a page the user already left, so it is dropped.
@@ -41,7 +42,7 @@ pub struct PageState {
     /// Bumped for every list load, so an old answer cannot overwrite a page
     /// the user already left.
     pub generation: Generation,
-    pub last_loaded: Option<Loaded>,
+    pub last_loaded: Option<Rc<Loaded>>,
     pub last_loaded_page: Option<Page>,
     pub following_mid: Option<AuthorId>,
     pub following_page: u32,

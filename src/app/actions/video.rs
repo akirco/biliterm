@@ -18,7 +18,7 @@ fn known_actions(base: &App, video: &ContentId) -> VideoActions {
         .get(video)
         .copied()
         .unwrap_or_else(|| {
-            let following = match base.page.borrow().last_loaded.as_ref() {
+            let following = match base.page.borrow().last_loaded.as_deref() {
                 Some(Loaded::Video(detail)) if detail.id == *video => detail.following,
                 _ => false,
             };
