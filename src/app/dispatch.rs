@@ -10,7 +10,7 @@ use crate::ui::state::Action;
 pub(crate) fn install(app: &App) {
     let tui = app.tui.clone();
     let app = app.clone();
-    tui.on_message(move |_cx, action: &Action| handle(&app, action.clone()));
+    tui.on_message(move |_cx, action: &Action| handle(&app, action));
 }
 
 /// Whether the active provider advertises the capability a command needs.
@@ -45,25 +45,25 @@ fn unsupported(app: &App) {
     crate::ui::components::toast::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
 }
 
-fn handle(app: &App, action: Action) {
-    if !allowed(app, &action) {
+fn handle(app: &App, action: &Action) {
+    if !allowed(app, action) {
         unsupported(app);
         return;
     }
     match action {
-        Action::OpenVideo(card) => app.open_video(card),
+        Action::OpenVideo(card) => app.open_video((**card).clone()),
         Action::CloseVideo => app.close_video(),
-        Action::OpenUser(author) => app.open_user(author),
+        Action::OpenUser(author) => app.open_user(author.clone()),
         Action::CloseUser => app.close_user(),
         Action::LoadPage => load::load(app),
         Action::RefreshPage => load::refetch(app),
-        Action::GoTo(page) => app.go_to(page),
-        Action::OpenMessage { uid, name } => app.open_message(uid, name),
+        Action::GoTo(page) => app.go_to(*page),
+        Action::OpenMessage { uid, name } => app.open_message(*uid, name.clone()),
 
         Action::SubmitSearch(text) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.keyword = text;
+                page.keyword = text.clone();
                 page.page_no = 1;
             }
             load::load(app);
@@ -77,15 +77,15 @@ fn handle(app: &App, action: Action) {
             load::load(app);
         }
         Action::SetHistoryTab(index) => {
-            app.page.borrow_mut().history_tab = index;
+            app.page.borrow_mut().history_tab = *index;
             load::load(app);
         }
         Action::SetMessageTab(index) => {
-            app.page.borrow_mut().message_tab = index;
+            app.page.borrow_mut().message_tab = *index;
             load::load(app);
         }
         Action::SetMineTab(index) => {
-            app.page.borrow_mut().mine_tab = index;
+            app.page.borrow_mut().mine_tab = *index;
             let loaded = app.page.borrow().last_loaded.clone();
             if let Some(loaded @ Loaded::Profile(_)) = loaded {
                 load::present(app, loaded);
@@ -96,7 +96,7 @@ fn handle(app: &App, action: Action) {
         Action::SelectFollowing(author) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.following_mid = Some(author);
+                page.following_mid = Some(author.clone());
                 page.following_page = 1;
             }
             load::debounce_reload(app, Screen::List(Page::Following));
@@ -104,13 +104,13 @@ fn handle(app: &App, action: Action) {
         Action::SelectFolder(media_id) => {
             {
                 let mut page = app.page.borrow_mut();
-                page.favorite_media_id = Some(media_id);
+                page.favorite_media_id = Some(*media_id);
                 page.favorite_page = 1;
             }
             load::debounce_reload(app, Screen::List(Page::Favorites));
         }
         Action::SelectThread(thread) => {
-            app.page.borrow_mut().message = Some(thread);
+            app.page.borrow_mut().message = Some(thread.clone());
             load::debounce_reload(app, Screen::List(Page::Messages));
         }
         Action::LoadHot => {
@@ -132,69 +132,65 @@ fn handle(app: &App, action: Action) {
                 }
             });
         }
-        Action::Unfollow(author) => actions::following::unfollow(app, author),
-        Action::SendMessage { talker, text } => actions::messages::send(app, talker, &text),
+        Action::Unfollow(author) => actions::following::unfollow(app, author.clone()),
+        Action::SendMessage { talker, text } => actions::messages::send(app, *talker, text),
         Action::PlaySelected => actions::media::play_selected(app),
         Action::QueuePlaylist => actions::media::queue_selected(app),
 
-        Action::SetDetailTab(tab) => app.detail.borrow_mut().tab = tab,
+        Action::SetDetailTab(tab) => app.detail.borrow_mut().tab = *tab,
         Action::SetCommentSort { video, order } => {
-            app.detail.borrow_mut().comment_sort = order;
-            crate::app::load::video_extras::refresh_comments_current(
-                app,
-                &video,
-                order.is_latest(),
-            );
+            app.detail.borrow_mut().comment_sort = *order;
+            crate::app::load::video_extras::refresh_comments_current(app, video, order.is_latest());
         }
         Action::SelectPart(cid) => {
             let mut detail = app.detail.borrow_mut();
-            detail.part_cid = Some(cid);
+            detail.part_cid = Some(*cid);
             detail.position = std::time::Duration::ZERO;
             detail.media = None;
         }
-        Action::SetQuality(quality) => app.detail.borrow_mut().quality = quality,
+        Action::SetQuality(quality) => app.detail.borrow_mut().quality = *quality,
         Action::PlaybackTick {
             video,
             cid,
             playing,
             position,
-        } => actions::video::playback_tick(app, &video, cid, playing, position),
+        } => actions::video::playback_tick(app, video, *cid, *playing, *position),
         Action::PlaybackOpened(path) => {
             let mut detail = app.detail.borrow_mut();
-            detail.media = Some(path);
+            detail.media = Some(path.clone());
             detail.playing = true;
         }
-        Action::SetPlaying(playing) => app.detail.borrow_mut().playing = playing,
+        Action::SetPlaying(playing) => app.detail.borrow_mut().playing = *playing,
         Action::ClearPlayback => {
             let mut detail = app.detail.borrow_mut();
             detail.media = None;
             detail.playing = false;
         }
-        Action::ToggleLike { video } => actions::video::toggle_like(app, &video),
-        Action::Coin { video } => actions::video::coin(app, &video),
-        Action::ToggleFavorite { video } => actions::video::toggle_favorite(app, &video),
+        Action::ToggleLike { video } => actions::video::toggle_like(app, video),
+        Action::Coin { video } => actions::video::coin(app, video),
+        Action::ToggleFavorite { video } => actions::video::toggle_favorite(app, video),
         Action::ToggleFollow { video, author } => {
-            actions::video::toggle_follow(app, &video, &author);
+            actions::video::toggle_follow(app, video, author);
         }
         Action::SetUserFollowing { author, following } => {
-            actions::profile::set_following(app, author, following, |base, value| {
+            actions::profile::set_following(app, author.clone(), *following, |base, value| {
                 crate::ui::pages::profile::paint_follow_label(&base.ui, base.tui.theme(), value);
             });
         }
-        Action::AddToview { video } => actions::video::add_toview(app, &video),
-        Action::AddComment { video, text } => actions::video::add_comment(app, &video, text),
+        Action::AddToview { video } => actions::video::add_toview(app, video),
+        Action::AddComment { video, text } => actions::video::add_comment(app, video, text.clone()),
         Action::PlayExternal {
             video,
             cid,
             quality,
             title,
-        } => actions::media::play_external(app, video, cid, quality, &title),
+        } => actions::media::play_external(app, video.clone(), *cid, *quality, title),
 
-        Action::SetStyleMode(mode) => app.apply_style_mode(mode),
-        Action::SetTheme(index) => app.apply_theme(index),
-        Action::SetNavPosition(position) => app.apply_nav_position(position),
-        Action::SetTtl(minutes) => app.apply_ttl(minutes),
-        Action::SetMpvBackground(enabled) => app.apply_mpv_background(enabled),
-        Action::SetBorderStyle(kind) => app.apply_border(kind),
+        Action::SetStyleMode(mode) => app.apply_style_mode(*mode),
+        Action::SetTheme(index) => app.apply_theme(*index),
+        Action::SetNavPosition(position) => app.apply_nav_position(*position),
+        Action::SetTtl(minutes) => app.apply_ttl(*minutes),
+        Action::SetMpvBackground(enabled) => app.apply_mpv_background(*enabled),
+        Action::SetBorderStyle(kind) => app.apply_border(*kind),
     }
 }

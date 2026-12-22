@@ -22,7 +22,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub(crate) enum Action {
     // Navigation.
-    OpenVideo(Card),
+    OpenVideo(Box<Card>),
     CloseVideo,
     OpenUser(AuthorId),
     CloseUser,
@@ -108,6 +108,9 @@ pub(crate) enum Action {
     SetMpvBackground(bool),
     SetBorderStyle(crate::settings::BorderKind),
 }
+
+// Keep the message small: every proxy send and queued action copies it.
+const _: () = assert!(std::mem::size_of::<Action>() <= 96);
 
 /// A shared action the detail page exposes to the key handler.
 pub(crate) type DetailAction = Rc<dyn Fn()>;

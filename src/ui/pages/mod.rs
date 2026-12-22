@@ -96,7 +96,7 @@ pub(crate) fn grid_in_pane(
     if let Some(grid) = &grid {
         let actions = ctx.actions.clone();
         grid.on_open(move |_app, card| {
-            let _ = actions.send(Action::OpenVideo(card));
+            let _ = actions.send(Action::OpenVideo(Box::new(card)));
         });
     }
     grid
