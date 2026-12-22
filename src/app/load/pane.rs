@@ -50,7 +50,7 @@ fn fill_async<T, R, W, F, Fut>(
 ) where
     T: Send + 'static,
     R: Fn(&Cache) -> Option<T> + 'static,
-    W: Fn(&Cache, &T) + Send + 'static,
+    W: Fn(&Cache, T) -> T + Send + 'static,
     Fut: Future<Output = Result<T, ApiError>> + Send + 'static,
     F: Fn(&ViewContext, &View, Result<T, String>) + 'static,
 {
@@ -64,11 +64,10 @@ fn fill_async<T, R, W, F, Fut>(
 
     let cache = app.cache.clone();
     let future = async move {
-        let result = fetch.await;
-        if let Ok(value) = &result {
-            write(&cache, value);
+        match fetch.await {
+            Ok(value) => Ok(write(&cache, value)),
+            Err(error) => Err(error),
         }
-        result
     };
     let target_done = target.clone();
     super::spawn_answer(app, generation, future, move |base, result| {
@@ -91,8 +90,9 @@ where
     let read_key = key.clone();
     let write_key = key;
     let read = move |cache: &Cache| cache.load_cards(&read_key);
-    let write = move |cache: &Cache, cards: &Vec<Card>| {
-        cache.store_cards(&write_key, page_no, cards);
+    let write = move |cache: &Cache, cards: Vec<Card>| {
+        cache.store_cards(&write_key, page_no, &cards);
+        cards
     };
     fill_async(app, target, false, read, write, fetch, fill);
 }
@@ -110,6 +110,9 @@ pub(crate) fn thread<Fut, F>(
     F: Fn(&ViewContext, &View, Result<Vec<MessageLine>, String>) + 'static,
 {
     let read = move |cache: &Cache| cache.load_thread(talker);
-    let write = move |cache: &Cache, lines: &Vec<MessageLine>| cache.store_thread(talker, lines);
+    let write = move |cache: &Cache, lines: Vec<MessageLine>| {
+        cache.store_thread(talker, &lines);
+        lines
+    };
     fill_async(app, target, skip_cache, read, write, fetch, fill);
 }
