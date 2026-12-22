@@ -177,11 +177,7 @@ pub(crate) fn fill_thread(
     let scroll = ScrollBox::new(app).grow(1.0).scrollbars(true);
     let log = View::new(app).column();
     for line in lines {
-        let prefix = if line.outgoing {
-            "我".to_string()
-        } else {
-            name.to_string()
-        };
+        let prefix = if line.outgoing { "我" } else { name.as_str() };
         log.add(
             &Text::new(app, format!("{prefix}: {}", line.text)).fg(if line.outgoing {
                 theme.accent
