@@ -49,11 +49,11 @@ pub(crate) async fn fetch_comments(
         .replies
         .unwrap_or_default();
     let authors = authors_of(&replies);
-    Ok(replies
-        .iter()
-        .take(20)
-        .map(|reply| map_comment(reply, 0, &authors))
-        .collect())
+    let mut comments = Vec::with_capacity(replies.len().min(20));
+    for reply in replies.iter().take(20) {
+        comments.push(map_comment(reply, 0, &authors));
+    }
+    Ok(comments)
 }
 
 /// Every comment's rpid mapped to its author. A reply names its parent by
@@ -79,12 +79,11 @@ fn map_comment(reply: &CommentReply, depth: usize, authors: &Authors) -> VideoCo
     let replies = if depth >= 2 {
         Vec::new()
     } else {
-        reply
-            .replies
-            .iter()
-            .take(5)
-            .map(|child| map_comment(child, depth + 1, authors))
-            .collect()
+        let mut replies = Vec::with_capacity(reply.replies.len().min(5));
+        for child in reply.replies.iter().take(5) {
+            replies.push(map_comment(child, depth + 1, authors));
+        }
+        replies
     };
     VideoComment {
         author: clean(&reply.member.uname),

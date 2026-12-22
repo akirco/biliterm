@@ -20,12 +20,15 @@ pub(crate) async fn fetch_search(
         .query(keyword, Some(i64::from(page)), Some(50), "video")
         .await?;
     let data = expect_data(response, "搜索")?;
-    let mut cards = Vec::new();
-    if let Some(items) = data.result.as_array() {
-        for item in items {
-            if let Ok(video) = serde_json::from_value::<SearchVideo>(item.clone()) {
-                cards.push(card_search(&video));
-            }
+    let items = data
+        .result
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut cards = Vec::with_capacity(items.len());
+    for item in items {
+        if let Ok(video) = serde_json::from_value::<SearchVideo>(item.clone()) {
+            cards.push(card_search(&video));
         }
     }
     Ok(cards)

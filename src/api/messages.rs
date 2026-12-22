@@ -148,7 +148,7 @@ pub(crate) async fn fetch_messages(
 pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
     let replies = expect_data(client.message().replies(Some(20)).await?, "回复与@")?;
     let ats = expect_data(client.message().ats(Some(20)).await?, "回复与@")?;
-    let mut items = Vec::new();
+    let mut items = Vec::with_capacity(replies.items.len() + ats.items.len());
     for item in replies.items {
         items.push(NoticeItem {
             who: clean(&item.user.nickname),
@@ -183,13 +183,13 @@ pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, 
     Ok(items
         .into_iter()
         .map(|item| {
-            let mut who = item
-                .users
-                .iter()
-                .take(3)
-                .map(|user| clean(&user.nickname))
-                .collect::<Vec<_>>()
-                .join("、");
+            let mut who = String::new();
+            for user in item.users.iter().take(3) {
+                if !who.is_empty() {
+                    who.push('、');
+                }
+                who.push_str(&clean(&user.nickname));
+            }
             if item.users.len() > 3 {
                 let _ = write!(who, " 等 {} 人", item.users.len());
             }

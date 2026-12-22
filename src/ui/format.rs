@@ -10,7 +10,10 @@ use std::time::Duration;
 pub(crate) fn clip(text: &str, limit: usize) -> String {
     let cleaned = crate::format::clean(text);
     if cleaned.chars().count() > limit {
-        let mut out: String = cleaned.chars().take(limit.saturating_sub(1)).collect();
+        let mut out = String::with_capacity(limit.saturating_add(2));
+        for ch in cleaned.chars().take(limit.saturating_sub(1)) {
+            out.push(ch);
+        }
         out.push('…');
         out
     } else {
@@ -22,7 +25,7 @@ pub(crate) fn clip(text: &str, limit: usize) -> String {
 /// be cut. A CJK glyph takes two cells, so counting characters would overflow.
 pub(crate) fn clip_cells(text: &str, max_cells: usize) -> String {
     let budget = max_cells.saturating_sub(3);
-    let mut out = String::new();
+    let mut out = String::with_capacity(max_cells.saturating_mul(2).saturating_add(3));
     let mut used = 0usize;
     for ch in text.chars() {
         let width = if ch.is_ascii() { 1 } else { 2 };
