@@ -9,6 +9,7 @@ use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;
 use bili::user::UserVideoItem;
 use bili::video::{VideoHotItem, VideoRcmdItem};
+use serde::Deserialize;
 
 pub(crate) async fn fetch_search(
     client: &BiliClient,
@@ -27,7 +28,7 @@ pub(crate) async fn fetch_search(
         .unwrap_or_default();
     let mut cards = Vec::with_capacity(items.len());
     for item in items {
-        if let Ok(video) = serde_json::from_value::<SearchVideo>(item.clone()) {
+        if let Ok(video) = SearchVideo::deserialize(item) {
             cards.push(card_search(&video));
         }
     }
