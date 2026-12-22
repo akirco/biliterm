@@ -6,9 +6,8 @@ mod playback;
 
 use super::DetailCtx;
 use crate::theme::ThemeExt;
-use crate::ui::format::clock;
 use crate::ui::state::{Action, DetailHook};
-use bar::{Bar, bar_width, update_player};
+use bar::{Bar, BarCache, bar_width, clock_label, update_player};
 use opentui::prelude::*;
 use playback::{open_stream, toggle};
 use std::cell::{Cell, RefCell};
@@ -59,8 +58,7 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
         .map(|info| info.duration)
         .filter(|duration| *duration > Duration::ZERO)
         .unwrap_or(Duration::from_secs(detail.duration));
-    let time_text =
-        Text::new(app, format!("{} / {}", clock(start), clock(start_length))).fg(theme.muted);
+    let time_text = Text::new(app, clock_label(start, start_length)).fg(theme.muted);
     let play_button = View::new(app)
         .width(3)
         .height(1)
@@ -101,8 +99,8 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
         let cid_cell = ctx.cid.clone();
         let position_watch = ctx.position.clone();
         let actions = ctx.actions.clone();
-        let video = detail.id.clone();
         let mut tick = 0u64;
+        let mut bar_cache = BarCache::default();
         let timer = app.set_interval(Duration::from_millis(200), move |_cx| {
             let width = bar_width(&row_watch, &play_watch, &time_text);
             let known = Duration::from_secs(length_watch.get());
@@ -132,13 +130,21 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
             } else {
                 Bar::Position
             };
-            update_player(&bar_filled, &bar_empty, &time_text, at, length, width, bar);
+            update_player(
+                &bar_filled,
+                &bar_empty,
+                &time_text,
+                at,
+                length,
+                width,
+                bar,
+                &mut bar_cache,
+            );
             tick = if buffering { tick.wrapping_add(1) } else { 0 };
 
             position_watch.set(at);
             let playing = info.is_some() && video_watch.is_playing();
             let _ = actions.send(Action::PlaybackTick {
-                video: video.clone(),
                 cid: cid_cell.get(),
                 playing,
                 position: at,

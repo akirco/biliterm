@@ -11,10 +11,19 @@ pub(super) enum Bar {
     Sweep(u64),
 }
 
+/// What the player last painted, so a tick that changes nothing skips
+/// rebuilding the strings and the widget content.
+#[derive(Default)]
+pub(super) struct BarCache {
+    bar: Option<(usize, usize)>,
+    label: Option<(u64, u64)>,
+}
+
 /// Draw the bar and the clock for one moment of playback.
 ///
 /// Everything here takes the widgets and the numbers and leaves them changed,
 /// so the layout can be exercised without a `VideoView` or a download.
+#[allow(clippy::too_many_arguments)]
 pub(super) fn update_player(
     filled: &Text,
     rest: &Text,
@@ -23,42 +32,54 @@ pub(super) fn update_player(
     duration: Duration,
     width: usize,
     bar: Bar,
+    cache: &mut BarCache,
 ) {
-    let total = duration.as_secs_f64();
-    let ratio = if total > 0.0 {
-        (position.as_secs_f64() / total).clamp(0.0, 1.0)
-    } else {
-        0.0
+    let parts = match bar {
+        Bar::Position => {
+            let total = duration.as_secs_f64();
+            let ratio = if total > 0.0 {
+                (position.as_secs_f64() / total).clamp(0.0, 1.0)
+            } else {
+                0.0
+            };
+            Some(position_parts(ratio, width))
+        }
+        Bar::Sweep(tick) => sweep_parts(width, tick),
     };
-    match bar {
-        Bar::Position => set_bar(filled, rest, ratio, width),
-        Bar::Sweep(tick) => sweep_bar(filled, rest, width, tick),
+    if let Some(parts) = parts
+        && cache.bar != Some(parts)
+    {
+        paint_bar(filled, rest, parts.0, parts.1);
+        cache.bar = Some(parts);
     }
+    let seconds = (position.as_secs(), duration.as_secs());
+    if cache.label != Some(seconds) {
+        label.set_text(clock_label(position, duration));
+        cache.label = Some(seconds);
+    }
+}
+
+/// The clock label beside the bar.
+pub(super) fn clock_label(position: Duration, duration: Duration) -> String {
     let position = position.as_secs();
     let duration = duration.as_secs();
-    label.set_text(format!(
+    format!(
         "{:02}:{:02} / {:02}:{:02}",
         position / 60,
         position % 60,
         duration / 60,
         duration % 60
-    ));
+    )
 }
 
 /// The bar while the video is still downloading: the fill grows from the left
 /// edge to the full width, then starts over. It shows that the video is on its
 /// way without pretending to know how far along the download is.
+#[cfg(test)]
 pub(super) fn sweep_bar(filled: &Text, rest: &Text, width: usize, tick: u64) {
-    let width = width.min(400);
-    if width == 0 {
-        return;
+    if let Some((width, done)) = sweep_parts(width, tick) {
+        paint_bar(filled, rest, width, done);
     }
-    // About six steps per pass, so one sweep takes a little over a second
-    // whatever the bar's width is.
-    let step = (width / 6).max(1) as u64;
-    let steps = width as u64 / step + 1;
-    let done = (tick % steps) * step;
-    set_bar(filled, rest, done as f64 / width as f64, width);
 }
 
 /// The space the bar gets in the player row: the row minus the play button,
@@ -76,10 +97,27 @@ pub(super) fn bar_width(row: &View, play: &View, time: &Text) -> usize {
 }
 
 /// Split the bar between the filled and the remaining part.
-pub(super) fn set_bar(filled: &Text, rest: &Text, ratio: f64, width: usize) {
+fn position_parts(ratio: f64, width: usize) -> (usize, usize) {
     let ratio = ratio.clamp(0.0, 1.0);
     let width = width.min(400);
     let done = (ratio * width as f64).round() as usize;
+    (width, done)
+}
+
+fn sweep_parts(width: usize, tick: u64) -> Option<(usize, usize)> {
+    let width = width.min(400);
+    if width == 0 {
+        return None;
+    }
+    // About six steps per pass, so one sweep takes a little over a second
+    // whatever the bar's width is.
+    let step = (width / 6).max(1) as u64;
+    let steps = width as u64 / step + 1;
+    let done = (tick % steps) * step;
+    Some((width, usize::try_from(done).unwrap_or(width)))
+}
+
+fn paint_bar(filled: &Text, rest: &Text, width: usize, done: usize) {
     filled.set_text("━".repeat(done));
     rest.set_text("─".repeat(width.saturating_sub(done)));
 }

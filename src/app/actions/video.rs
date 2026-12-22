@@ -175,13 +175,7 @@ pub(crate) fn add_comment(base: &App, video: &ContentId, text: String) {
 
 /// Handle one UI playback tick: record the position and rate-limit the
 /// watch-history heartbeat.
-pub(crate) fn playback_tick(
-    base: &App,
-    video: &ContentId,
-    cid: i64,
-    playing: bool,
-    position: Duration,
-) {
+pub(crate) fn playback_tick(base: &App, cid: i64, playing: bool, position: Duration) {
     let seconds = i64::try_from(position.as_secs()).unwrap_or(i64::MAX);
     let (due, stopped) = {
         let mut detail = base.detail.borrow_mut();
@@ -199,14 +193,12 @@ pub(crate) fn playback_tick(
         (due, stopped)
     };
     if (due || stopped) && base.capabilities().history_report && base.provider().is_logged_in() {
+        let Some(video) = base.detail.borrow().video.clone() else {
+            return;
+        };
         let provider = base.provider();
         let weak = base.weak();
-        let video_for_request = video.clone();
-        let future = async move {
-            provider
-                .report_history(video_for_request, cid, seconds)
-                .await
-        };
+        let future = async move { provider.report_history(video, cid, seconds).await };
         let _ = base.tui.spawn(future, move |_cx, result| {
             if result.is_ok()
                 && let Some(base) = weak.upgrade()

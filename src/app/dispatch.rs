@@ -152,11 +152,10 @@ fn handle(app: &App, action: &Action) {
         }
         Action::SetQuality(quality) => app.detail.borrow_mut().quality = *quality,
         Action::PlaybackTick {
-            video,
             cid,
             playing,
             position,
-        } => actions::video::playback_tick(app, video, *cid, *playing, *position),
+        } => actions::video::playback_tick(app, *cid, *playing, *position),
         Action::PlaybackOpened(path) => {
             let mut detail = app.detail.borrow_mut();
             detail.media = Some(path.clone());

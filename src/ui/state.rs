@@ -61,7 +61,6 @@ pub(crate) enum Action {
     SelectPart(i64),
     SetQuality(crate::quality::Quality),
     PlaybackTick {
-        video: ContentId,
         cid: i64,
         playing: bool,
         position: std::time::Duration,
