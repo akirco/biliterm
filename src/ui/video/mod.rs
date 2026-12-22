@@ -20,7 +20,6 @@ use opentui::prelude::*;
 use std::cell::Cell;
 use std::ops::Deref;
 use std::rc::Rc;
-use std::sync::Arc;
 use std::time::Duration;
 
 /// Everything the video page's regions share: the view context, plus the
@@ -30,7 +29,7 @@ pub(crate) struct DetailCtx<'a> {
     pub info: &'a VideoDetail,
     pub known: VideoActions,
     pub video: VideoView,
-    pub quality: Arc<QualityCell>,
+    pub quality: Rc<QualityCell>,
     pub cid: Rc<Cell<i64>>,
     /// The playback position shared with the toggle closure.
     pub position: Rc<Cell<Duration>>,
@@ -113,7 +112,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     // The quality the stream is fetched with. Reused from the state, so a
     // re-render (theme change, action button, first play) keeps the user's
     // choice instead of dropping back to the default.
-    let quality = Arc::new(QualityCell::new(ctx.detail.quality));
+    let quality = Rc::new(QualityCell::new(ctx.detail.quality));
 
     // The page's shared context: every region takes this instead of the five
     // handles it used to clone one by one.

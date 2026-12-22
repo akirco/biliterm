@@ -13,22 +13,21 @@ pub(crate) enum Quality {
 }
 
 /// The quality the detail page is fetching, shared between the picker and the
-/// player. The atomic lives here so neither of them orders memory by hand.
+/// player. It only ever lives on the UI thread.
 #[derive(Debug)]
-pub(crate) struct QualityCell(std::sync::atomic::AtomicU8);
+pub(crate) struct QualityCell(std::cell::Cell<Quality>);
 
 impl QualityCell {
     pub(crate) fn new(quality: Quality) -> Self {
-        Self(std::sync::atomic::AtomicU8::new(quality.qn()))
+        Self(std::cell::Cell::new(quality))
     }
 
     pub(crate) fn get(&self) -> Quality {
-        Quality::from_qn(self.0.load(std::sync::atomic::Ordering::Relaxed))
+        self.0.get()
     }
 
     pub(crate) fn set(&self, quality: Quality) {
-        self.0
-            .store(quality.qn(), std::sync::atomic::Ordering::Relaxed);
+        self.0.set(quality);
     }
 }
 
@@ -64,16 +63,6 @@ impl Quality {
             Self::P1080 => Self::P360,
         }
     }
-
-    /// Read a `qn` back; anything unknown falls back to 480P.
-    pub(crate) fn from_qn(qn: u8) -> Self {
-        match qn {
-            16 => Self::P360,
-            64 => Self::P720,
-            80 => Self::P1080,
-            _ => Self::P480,
-        }
-    }
 }
 
 #[cfg(test)]
@@ -81,10 +70,11 @@ mod tests {
     use super::*;
 
     #[test]
-    fn qn_and_label_round_trip() {
-        for quality in [Quality::P360, Quality::P480, Quality::P720, Quality::P1080] {
-            assert_eq!(Quality::from_qn(quality.qn()), quality);
-        }
+    fn qn_values_match_the_api() {
+        assert_eq!(Quality::P360.qn(), 16);
+        assert_eq!(Quality::P480.qn(), 32);
+        assert_eq!(Quality::P720.qn(), 64);
+        assert_eq!(Quality::P1080.qn(), 80);
     }
 
     #[test]
@@ -93,11 +83,5 @@ mod tests {
         assert_eq!(Quality::P480.next(), Quality::P720);
         assert_eq!(Quality::P720.next(), Quality::P1080);
         assert_eq!(Quality::P1080.next(), Quality::P360);
-    }
-
-    #[test]
-    fn an_unknown_qn_falls_back_to_480() {
-        assert_eq!(Quality::from_qn(0), Quality::P480);
-        assert_eq!(Quality::from_qn(255), Quality::P480);
     }
 }
