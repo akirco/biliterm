@@ -107,9 +107,12 @@ pub(super) fn card_hot(item: &VideoHotItem) -> Card {
 }
 
 pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
-    // The recommendation feed also injects promoted/ad entries. They have no
-    // real owner or statistics and would render as "未知 UP / -- / 00:00".
-    if item.goto == "ad" || (item.owner.is_none() && item.stat.is_none()) {
+    // The recommendation feed mixes videos with promoted/ad entries and live
+    // rooms. Ads have no real owner or statistics and would render as
+    // "未知 UP / -- / 00:00"; live rooms have no bvid and cannot be opened.
+    // Either one in the first slot would be selected by default and make
+    // Enter, Space, and double click appear dead.
+    if item.goto == "ad" || item.bvid.is_empty() || (item.owner.is_none() && item.stat.is_none()) {
         return None;
     }
     let author = item
@@ -238,6 +241,19 @@ mod tests {
         // No owner and no statistics: the same as an ad, it would render as
         // "未知 UP / -- / 00:00".
         assert!(card_rcmd(&from_json(serde_json::json!({}))).is_none());
+
+        // A live room has no bvid, so there is no video page to open.
+        let live: VideoRcmdItem = from_json(serde_json::json!({
+            "bvid": "",
+            "id": 1851408561,
+            "goto": "live",
+            "title": "进来听三秒你就懂了",
+            "owner": {"mid": 42, "name": "主播"},
+        }));
+        assert!(
+            card_rcmd(&live).is_none(),
+            "a live room has no video to open"
+        );
 
         // Only the statistics are missing: the card still opens, with `--`
         // plays instead of a number.

@@ -165,7 +165,6 @@ impl Grid {
         self.inner
             .cards
             .iter()
-            .filter(|card| !card.card.id.display().is_empty())
             .map(|card| card.card.clone())
             .collect()
     }
@@ -217,7 +216,6 @@ impl GridInner {
     fn selected_card(&self) -> Option<Card> {
         self.cards
             .get(self.selected.get())
-            .filter(|card| !card.card.id.display().is_empty())
             .map(|card| card.card.clone())
     }
 
@@ -266,6 +264,14 @@ impl Grid {
         viewport_width: Option<u32>,
         hover: &Rc<RefCell<Vec<View>>>,
     ) -> Option<Self> {
+        // A card with no id has no page to open. Drop it before laying the
+        // grid out, so it can neither be selected nor occupy the first slot
+        // where Enter, Space, and double click would silently ignore it.
+        let cards: Vec<Card> = cards
+            .iter()
+            .filter(|card| !card.id.display().is_empty())
+            .cloned()
+            .collect();
         if cards.is_empty() {
             add_notice(app, parent, theme, "暂无内容");
             return None;
