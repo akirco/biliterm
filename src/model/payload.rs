@@ -187,12 +187,19 @@ pub enum Loaded {
     Cards(Vec<Card>),
     Following(Vec<FollowUser>, i64),
     Favorites(Vec<Folder>),
-    Profile(Profile),
+    Profile(Box<Profile>),
     Video(Box<VideoDetail>),
     Messages(Vec<MessageThread>),
     Notices(Vec<NoticeItem>),
     Notice(String),
 }
+
+// The payload is moved into and out of Rc on every load, so keep the enum
+// small and only box the large variants.
+const _: () = {
+    assert!(std::mem::size_of::<Loaded>() <= 40);
+    assert!(std::mem::size_of::<Card>() <= 176);
+};
 
 #[cfg(test)]
 mod tests {

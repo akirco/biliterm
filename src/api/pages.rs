@@ -134,7 +134,7 @@ async fn profile(
     // The profile page still renders without the video list, so a failed
     // second call is not worth failing the page for.
     let videos = fetch_user_videos(client, mid, 1).await.unwrap_or_default();
-    Ok(Loaded::Profile(Profile {
+    Ok(Loaded::Profile(Box::new(Profile {
         name: user.name,
         uid: AuthorId::bilibili(user.mid.0),
         level: user.level,
@@ -142,7 +142,7 @@ async fn profile(
         sign: user.sign,
         videos,
         following,
-    }))
+    })))
 }
 
 pub(super) async fn messages(client: &BiliClient, tab: usize) -> Result<Loaded, ApiError> {
