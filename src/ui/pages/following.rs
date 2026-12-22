@@ -60,10 +60,10 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     // The change handler asks the controller to select the user; the
     // controller records the choice and debounces the reload.
     let actions = ctx.actions.clone();
-    let users_for_list = users.to_vec();
+    let mids: Vec<AuthorId> = users.iter().map(|user| user.mid.clone()).collect();
     list.on_change(move |_cx, index, _option| {
-        if let Some(user) = users_for_list.get(index) {
-            let _ = actions.send(Action::SelectFollowing(user.mid.clone()));
+        if let Some(mid) = mids.get(index) {
+            let _ = actions.send(Action::SelectFollowing(mid.clone()));
         }
     });
 

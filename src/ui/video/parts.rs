@@ -3,6 +3,7 @@
 use super::DetailCtx;
 use crate::ui::state::Action;
 use opentui::prelude::*;
+use std::rc::Rc;
 
 /// The parts of a multi-part video (分P), one clickable line each. The part
 /// being played carries a highlight background; the text stays the normal
@@ -19,7 +20,7 @@ pub(super) fn parts_list(ctx: &DetailCtx<'_>) -> Option<View> {
 
     let current = ctx.cid.get();
     let (highlight, _) = crate::ui::style::hover_colors(theme);
-    let mut rows: Vec<(i64, View)> = Vec::new();
+    let mut rows: Vec<(i64, View)> = Vec::with_capacity(detail.parts.len());
     for part in &detail.parts {
         let name = crate::ui::format::clip(&format!("P{} {}", part.index, part.title), 24);
         let label = Text::new(app, name).fg(theme.foreground);
@@ -32,6 +33,7 @@ pub(super) fn parts_list(ctx: &DetailCtx<'_>) -> Option<View> {
         rows.push((part.cid, row.clone()));
         list.add(&row);
     }
+    let rows = Rc::new(rows);
     switch_parts(ctx, &rows, highlight);
     Some(list)
 }
@@ -55,17 +57,16 @@ fn hover_part(ctx: &DetailCtx<'_>, row: &View, cid: i64, highlight: Color) {
 
 /// Switch the player to another part: the old stream and player belong to the
 /// previous part's file, so they are dropped and the new part starts at zero.
-fn switch_parts(ctx: &DetailCtx<'_>, rows: &[(i64, View)], highlight: Color) {
+fn switch_parts(ctx: &DetailCtx<'_>, rows: &Rc<Vec<(i64, View)>>, highlight: Color) {
     let cid_cell = ctx.cid.clone();
     let video = ctx.video.clone();
     let actions = ctx.actions.clone();
     let playback = ctx.playback.clone();
     let stream_slot = ctx.ui.detail.player.stream.clone();
     let play = ctx.ui.detail.player.play.clone();
-    let rows = rows.to_vec();
     // One handler for the whole list: a click on any row switches to that
     // part, and the highlight moves with it before the player reopens.
-    for (cid, row) in &rows {
+    for (cid, row) in rows.iter() {
         let cid = *cid;
         let cid_cell = cid_cell.clone();
         let video = video.clone();
@@ -79,7 +80,7 @@ fn switch_parts(ctx: &DetailCtx<'_>, rows: &[(i64, View)], highlight: Color) {
                 return;
             }
             cid_cell.set(cid);
-            for (part, row) in &rows {
+            for (part, row) in rows.iter() {
                 row.bg(if *part == cid {
                     highlight
                 } else {

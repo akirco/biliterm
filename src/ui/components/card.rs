@@ -30,7 +30,7 @@ impl VideoCard {
         images: &Images,
         theme: Theme,
         border: BorderStyle,
-        card: &Card,
+        card: Card,
         percent: f32,
         title_cells: usize,
         hover: &Rc<RefCell<Vec<View>>>,
@@ -127,7 +127,7 @@ impl VideoCard {
         view.add(&stats);
         Self {
             view,
-            card: card.clone(),
+            card,
             title,
             author,
             play,
@@ -207,7 +207,7 @@ mod tests {
             &images,
             theme,
             BorderStyle::Single,
-            &card,
+            card,
             100.0,
             20,
             &slot,

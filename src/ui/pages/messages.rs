@@ -35,21 +35,16 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     let wanted = ctx.page.message.clone();
     // A conversation opened from a user's homepage may not have a session yet:
     // put the user in the list so the shared thread pane can open it.
-    let mut threads = threads.to_vec();
-    if let Some(thread) = &wanted
-        && !threads.iter().any(|item| item.talker_id == thread.talker)
-    {
-        threads.insert(
-            0,
-            MessageThread {
-                talker_id: thread.talker,
-                name: crate::ui::format::clip(&thread.name, 14),
-                last: String::new(),
-                unread: 0,
-            },
-        );
-    }
-    if threads.is_empty() {
+    let extra = wanted
+        .as_ref()
+        .filter(|thread| !threads.iter().any(|item| item.talker_id == thread.talker))
+        .map(|thread| MessageThread {
+            talker_id: thread.talker,
+            name: crate::ui::format::clip(&thread.name, 14),
+            last: String::new(),
+            unread: 0,
+        });
+    if extra.is_none() && threads.is_empty() {
         add_notice(&ctx.tui, &ctx.ui.layout.content, theme, "暂无消息会话");
         return;
     }
@@ -57,8 +52,9 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     let selected_index = wanted
         .as_ref()
         .and_then(|thread| {
-            threads
+            extra
                 .iter()
+                .chain(threads)
                 .position(|item| item.talker_id == thread.talker)
         })
         .unwrap_or(0);
@@ -67,7 +63,7 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     // One line a session: the name, with the unread count when there is one.
     // The last message is what the right pane is for.
     let list = Select::new(&ctx.tui)
-        .options(threads.iter().map(|thread| {
+        .options(extra.iter().chain(threads).map(|thread| {
             if thread.unread > 0 {
                 format!(
                     "{} ({})",
@@ -87,20 +83,18 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
     left.add(&list);
     list.focus();
 
-    let selected = threads[selected_index].clone();
-    let first = Thread::of(&selected);
+    let entries: Vec<Thread> = extra.iter().chain(threads).map(Thread::of).collect();
+    let name = crate::ui::format::clip(&entries[selected_index].name, 14);
 
     // The change handler asks the controller to select the thread; the
     // controller records the new selection and debounces the reload.
     let actions = ctx.actions.clone();
-    let threads_for_list = threads;
     list.on_change(move |_cx, index, _| {
-        if let Some(thread) = threads_for_list.get(index) {
-            let _ = actions.send(Action::SelectThread(Thread::of(thread)));
+        if let Some(thread) = entries.get(index) {
+            let _ = actions.send(Action::SelectThread(thread.clone()));
         }
     });
 
-    let name = crate::ui::format::clip(&first.name, 14);
     right.add(
         &Text::new(&ctx.tui, format!("@{name}"))
             .bold()

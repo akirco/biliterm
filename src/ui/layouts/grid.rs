@@ -161,15 +161,11 @@ impl Grid {
     }
 
     /// Every card in the grid, in order: the external player queues them.
-    pub fn cards(&self) -> Vec<Card> {
-        self.inner
-            .cards
-            .iter()
-            .map(|card| card.card.clone())
-            .collect()
+    pub fn cards(&self) -> impl Iterator<Item = &Card> + '_ {
+        self.inner.cards.iter().map(|card| &card.card)
     }
 
-    pub fn selected_card(&self) -> Option<Card> {
+    pub fn selected_card(&self) -> Option<&Card> {
         self.inner.selected_card()
     }
 
@@ -213,10 +209,8 @@ impl GridInner {
         }
     }
 
-    fn selected_card(&self) -> Option<Card> {
-        self.cards
-            .get(self.selected.get())
-            .map(|card| card.card.clone())
+    fn selected_card(&self) -> Option<&Card> {
+        self.cards.get(self.selected.get()).map(|card| &card.card)
     }
 
     fn select(&self, index: usize) {
@@ -287,23 +281,27 @@ impl Grid {
         let grid = View::new(app).column();
         grid.gap(if !theme.filled() { 0 } else { 1 });
         let mut built = Vec::with_capacity(cards.len());
-        for chunk in cards.chunks(fitted) {
-            let row = row(app);
-            for card in chunk {
-                let card = VideoCard::new(
-                    app,
-                    images,
-                    theme,
-                    border,
-                    card,
-                    percent,
-                    title_budget,
-                    hover,
-                );
-                row.add(&card.view);
-                built.push(card);
+        let mut rows = Vec::new();
+        for (index, card) in cards.into_iter().enumerate() {
+            if index % fitted == 0 {
+                rows.push(row(app));
             }
-            grid.add(&row);
+            let row = rows.last().expect("a row was just created");
+            let card = VideoCard::new(
+                app,
+                images,
+                theme,
+                border,
+                card,
+                percent,
+                title_budget,
+                hover,
+            );
+            row.add(&card.view);
+            built.push(card);
+        }
+        for row in &rows {
+            grid.add(row);
         }
         scroll.add(&grid);
         parent.add(&scroll);
@@ -336,7 +334,7 @@ impl Grid {
                     && let Some(card) = inner.selected_card()
                     && let Some(open) = inner.open.borrow().as_ref()
                 {
-                    open(cx.app(), card);
+                    open(cx.app(), card.clone());
                 }
             });
             let weak: Weak<GridInner> = Rc::downgrade(&grid.inner);

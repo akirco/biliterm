@@ -46,7 +46,7 @@ fn a_card_without_an_id_does_not_take_the_selection() {
         .active_grid
         .borrow()
         .as_ref()
-        .and_then(|grid| grid.selected_card())
+        .and_then(|grid| grid.selected_card().cloned())
         .expect("the first playable card is selected");
     assert_eq!(selected.id.display(), "BV1");
 }

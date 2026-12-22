@@ -27,26 +27,20 @@ pub(crate) fn play_external(base: &App, video: ContentId, cid: i64, quality: Qua
 
 /// Queue the selected card's whole grid in the external player.
 pub(crate) fn queue_selected(base: &App) {
-    let cards = base
-        .ui
-        .lists
-        .active_grid
-        .borrow()
-        .as_ref()
-        .map(|grid| grid.cards())
-        .unwrap_or_default();
-    if cards.is_empty() {
-        return;
-    }
     let provider = base.provider();
-    let entries: Vec<(String, String)> = cards
-        .iter()
-        .filter_map(|card| {
-            provider
-                .page_url(&card.id)
-                .map(|url| (card.title.clone(), url))
-        })
-        .collect();
+    let entries: Vec<(String, String)> = {
+        let active = base.ui.lists.active_grid.borrow();
+        let Some(grid) = active.as_ref() else {
+            return;
+        };
+        grid.cards()
+            .filter_map(|card| {
+                provider
+                    .page_url(&card.id)
+                    .map(|url| (card.title.clone(), url))
+            })
+            .collect()
+    };
     if entries.is_empty() {
         return;
     }
@@ -68,20 +62,20 @@ pub(crate) fn queue_selected(base: &App) {
 
 /// Hand the selected card to mpv without opening the detail page.
 pub(crate) fn play_selected(base: &App) {
-    let card = base
-        .ui
-        .lists
-        .active_grid
-        .borrow()
-        .as_ref()
-        .and_then(|grid| grid.selected_card());
-    let Some(card) = card else {
-        return;
+    let provider = base.provider();
+    let (url, title) = {
+        let active = base.ui.lists.active_grid.borrow();
+        let Some(grid) = active.as_ref() else {
+            return;
+        };
+        let Some(card) = grid.selected_card() else {
+            return;
+        };
+        let Some(url) = provider.page_url(&card.id) else {
+            return;
+        };
+        (url, card.title.clone())
     };
-    let Some(url) = base.provider().page_url(&card.id) else {
-        return;
-    };
-    let title = card.title;
     let background = base.ui.prefs.mpv_background.get();
     let toast = base.ui.toast.clone();
     let future = async move { crate::external::play(&url, &title, background).await };

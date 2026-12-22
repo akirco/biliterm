@@ -143,7 +143,7 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
         .active_grid
         .borrow()
         .as_ref()
-        .and_then(|grid| grid.selected_card());
+        .and_then(|grid| grid.selected_card().cloned());
     if let Some(card) = card {
         keys.ctx.open_video(card);
     }

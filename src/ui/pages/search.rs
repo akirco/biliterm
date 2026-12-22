@@ -157,51 +157,49 @@ fn pick_at(hot: &Rc<RefCell<HotList>>, index: usize) -> Option<String> {
 /// Draw the page held in the hot list, highlighting the first row or the one
 /// already picked.
 fn build_hot_page(ctx: &ViewContext) {
-    let (list, head, words, page, picked) = {
+    let (list, head, page, pages, options, selected, picked) = {
         let hot = ctx.ui.hot.borrow();
         let (Some(list), Some(head)) = (hot.list.clone(), hot.head.clone()) else {
             return;
         };
-        (
-            list,
-            head,
-            hot.words.clone(),
-            hot.page.max(1),
-            hot.picked.clone(),
-        )
-    };
-    let pages = if words.is_empty() {
-        1
-    } else {
-        words.len().div_ceil(HOT_PAGE_SIZE)
-    };
-    let page = page.min(pages);
-    let start = (page - 1) * HOT_PAGE_SIZE;
-    let end = (start + HOT_PAGE_SIZE).min(words.len());
-    let slice = &words[start..end];
-
-    head.set_text(format!("热搜 {page}/{pages}"));
-    // The rank continues across pages, so a query keeps its number wherever it
-    // lands.
-    list.options(
-        slice
+        let pages = if hot.words.is_empty() {
+            1
+        } else {
+            hot.words.len().div_ceil(HOT_PAGE_SIZE)
+        };
+        let page = hot.page.max(1).min(pages);
+        let start = (page - 1) * HOT_PAGE_SIZE;
+        let end = (start + HOT_PAGE_SIZE).min(hot.words.len());
+        let slice = &hot.words[start..end];
+        // The rank continues across pages, so a query keeps its number wherever
+        // it lands.
+        let options: Vec<String> = slice
             .iter()
             .enumerate()
-            .map(|(offset, word)| format!("{}. {word}", start + offset + 1)),
-    );
+            .map(|(offset, word)| format!("{}. {word}", start + offset + 1))
+            .collect();
+        let selected = slice
+            .iter()
+            .position(|word| hot.picked.as_deref() == Some(word.as_str()))
+            .unwrap_or(0);
+        let picked = slice.get(selected).cloned();
+        (list, head, page, pages, options, selected, picked)
+    };
+
+    head.set_text(format!("热搜 {page}/{pages}"));
+    let empty = options.is_empty();
+    list.options(options);
     {
         let mut hot = ctx.ui.hot.borrow_mut();
         hot.page = page;
+        if !empty {
+            hot.picked = picked;
+        }
     }
-    if slice.is_empty() {
+    if empty {
         return;
     }
-    let selected = slice
-        .iter()
-        .position(|word| picked.as_deref() == Some(word.as_str()))
-        .unwrap_or(0);
     list.select(selected);
-    ctx.ui.hot.borrow_mut().picked = Some(slice[selected].clone());
 }
 
 /// Move the trending highlight by delta rows. Returns false when the search
