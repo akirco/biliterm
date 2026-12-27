@@ -1,8 +1,8 @@
 //! The Bilibili boundary: requests in, payload types out.
 //!
 //! One submodule per answer shape (cards, messages, video) and one for the
-//! sidebar pages, plus `fetch_page`, which only routes. The payloads they
-//! share live in [`types`] and are re-exported here.
+//! sidebar pages, plus `fetch_page`, which only routes. Shared payloads live
+//! in `model`; the API-only extras are re-exported here.
 
 use crate::model::Loaded;
 use crate::model::page::Page;

@@ -3,7 +3,7 @@
 //! The binary is a thin wrapper; everything lives here so the pages can be
 //! exercised from integration tests without a terminal.
 //!
-//! The crate is shaped like a ratatui app: [`App`] owns the screen state and
+//! The crate is shaped like a ratatui app: `App` owns the screen state and
 //! the handles every layer needs, the update logic lives in `impl App`, and
 //! `ui` only draws what the state holds.
 //!

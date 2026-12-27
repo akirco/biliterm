@@ -1,5 +1,5 @@
-//! Reusable components: the sidebar, the card, the tabs, the toast, and the
-//! comment tree.
+//! Reusable components: the sidebar, the card, the tabs, buttons, notices,
+//! the toast, and the comment tree.
 
 pub(crate) mod toast;
 
