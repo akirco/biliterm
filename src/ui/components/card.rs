@@ -159,12 +159,15 @@ impl VideoCard {
     }
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
-        let hot = selected || hovered;
+        let highlighted = selected || hovered;
         if !theme.filled() {
-            self.view
-                .border_color(if hot { theme.focus } else { theme.border });
+            self.view.border_color(if highlighted {
+                theme.focus
+            } else {
+                theme.border
+            });
         } else {
-            self.view.border_sides(Sides::NONE).bg(if hot {
+            self.view.border_sides(Sides::NONE).bg(if highlighted {
                 theme.highlight_bg
             } else {
                 theme.surface
@@ -235,12 +238,18 @@ mod tests {
         );
 
         app.hover(x, y);
-        let hot = app
+        let accent_bg = app
             .render()
             .cell(u32::from(x), u32::from(y))
             .expect("cell")
             .bg;
-        assert_eq!(hot, theme.accent, "the name should get its own accent band");
-        assert_ne!(hot, idle, "the name must stand out from the hovered card");
+        assert_eq!(
+            accent_bg, theme.accent,
+            "the name should get its own accent band"
+        );
+        assert_ne!(
+            accent_bg, idle,
+            "the name must stand out from the hovered card"
+        );
     }
 }

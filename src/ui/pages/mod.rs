@@ -15,7 +15,7 @@ use favorites::render_favorites;
 use following::render_following;
 use history::render_history;
 use messages::{render_messages, render_notices};
-use profile::{render_profile, render_user};
+use profile::{render_mine, render_user};
 use search::render_search;
 pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
@@ -102,7 +102,7 @@ fn render_list(ctx: &ViewContext, page: Page, loaded: &Loaded) {
         (Page::Messages, Loaded::Notices(items)) => render_notices(ctx, items),
         (Page::Favorites, Loaded::Favorites(folders)) => render_favorites(ctx, folders),
         (Page::Following, Loaded::Following(users, total)) => render_following(ctx, users, *total),
-        (Page::Mine, Loaded::Profile(profile)) => render_profile(ctx, profile),
+        (Page::Mine, Loaded::Profile(profile)) => render_mine(ctx, profile),
         (Page::Search, Loaded::Cards(cards)) => render_search(ctx, cards, None),
         (Page::History, Loaded::Cards(cards)) => render_history(ctx, cards, None),
         // A notice stands in for whatever the page would have drawn, so an

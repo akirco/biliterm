@@ -7,7 +7,7 @@ use crate::ui::components::Tab;
 use crate::ui::context::ViewContext;
 use opentui::prelude::*;
 
-pub(crate) fn render_profile(ctx: &ViewContext, profile: &Profile) {
+pub(crate) fn render_mine(ctx: &ViewContext, profile: &Profile) {
     let theme = ctx.tui.theme();
     let current = ctx.page.mine_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(3);

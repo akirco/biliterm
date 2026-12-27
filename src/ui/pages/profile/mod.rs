@@ -7,7 +7,7 @@ mod mine;
 mod settings;
 mod user;
 
-pub(crate) use mine::render_profile;
+pub(crate) use mine::render_mine;
 pub(crate) use user::{paint_follow_label, render_user};
 
 use crate::model::Profile;

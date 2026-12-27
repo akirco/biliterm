@@ -87,7 +87,7 @@ fn handle(app: &App, action: &Action) {
                     Some(Loaded::Messages(threads)) => threads
                         .iter()
                         .find(|thread| thread.talker_id == *talker)
-                        .map(crate::model::Thread::of),
+                        .map(crate::model::Thread::from),
                     _ => None,
                 };
                 listed.or_else(|| {

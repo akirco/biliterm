@@ -50,9 +50,9 @@ pub struct Thread {
     pub name: String,
 }
 
-impl Thread {
+impl From<&MessageThread> for Thread {
     /// The conversation behind `thread`, once it is the one being read.
-    pub fn of(thread: &MessageThread) -> Self {
+    fn from(thread: &MessageThread) -> Self {
         Self {
             talker: thread.talker_id,
             name: thread.name.clone(),

@@ -176,7 +176,7 @@ fn coin_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let (coin, coin_label) = action_button(app, theme, "\u{ede8}", true, &ctx.ui.hover);
     // The default is the text colour: the icon only lights up once the data
     // says this video was actually coined.
-    coin_label.fg(if ctx.known.coin {
+    coin_label.fg(if ctx.known.coined {
         theme.accent
     } else {
         theme.foreground
@@ -289,8 +289,8 @@ mod tests {
         assert_eq!(idle, theme.border);
 
         app.hover(1, 1);
-        let hot = app.render().cell(0, 0).expect("corner").fg;
-        assert_eq!(hot, theme.focus, "the frame should light up");
+        let focus_fg = app.render().cell(0, 0).expect("corner").fg;
+        assert_eq!(focus_fg, theme.focus, "the frame should light up");
 
         app.hover(20, 8);
         let back = app.render().cell(0, 0).expect("corner").fg;

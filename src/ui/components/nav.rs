@@ -161,7 +161,7 @@ impl Nav {
         let filled = theme.filled();
         for (position, item) in self.items.borrow().iter().enumerate() {
             let active = position == selected;
-            let hot = active || hovered == Some(position);
+            let highlighted = active || hovered == Some(position);
             if filled {
                 item.border.border_sides(Sides::NONE);
             } else {
@@ -169,7 +169,7 @@ impl Nav {
             }
             item.border
                 .bg(if filled {
-                    if hot {
+                    if highlighted {
                         theme.highlight_bg
                     } else {
                         theme.surface
@@ -177,7 +177,11 @@ impl Nav {
                 } else {
                     Color::TRANSPARENT
                 })
-                .border_color(if hot { theme.focus } else { theme.border });
+                .border_color(if highlighted {
+                    theme.focus
+                } else {
+                    theme.border
+                });
             item.label.fg(if active {
                 theme.accent
             } else {

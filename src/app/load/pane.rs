@@ -19,14 +19,14 @@ use std::sync::Arc;
 /// Where a card list comes from. This module derives the cache key, so a page
 /// never has to know how entries are named.
 #[derive(Clone)]
-pub(crate) enum Cards {
+pub(crate) enum CardSource {
     /// One user's uploads, from the 关注 pane.
     User { mid: AuthorId, page: u32 },
     /// One favorites folder's contents.
     Folder { media_id: i64, page: u32 },
 }
 
-impl Cards {
+impl CardSource {
     fn key(&self) -> String {
         match self {
             Self::User { mid, page } => Cache::user_key(mid, *page),
@@ -82,7 +82,7 @@ fn fill_async<T, R, W, F, Fut>(
 }
 
 /// Fill a pane with a card list, from the cache when it is there.
-pub(crate) fn cards<Fut, F>(app: &App, target: &View, source: &Cards, fetch: Fut, fill: F)
+pub(crate) fn cards<Fut, F>(app: &App, target: &View, source: &CardSource, fetch: Fut, fill: F)
 where
     Fut: Future<Output = Result<Vec<Card>, ApiError>> + Send + 'static,
     F: Fn(&ViewContext, &View, Result<Vec<Arc<Card>>, String>) + 'static,
@@ -154,7 +154,7 @@ pub(super) fn load_side_pane(app: &App) {
                 )
             };
             let backend = app.provider();
-            let source = Cards::User {
+            let source = CardSource::User {
                 mid: mid.clone(),
                 page,
             };
@@ -187,7 +187,7 @@ pub(super) fn load_side_pane(app: &App) {
                 (media_id, page_state.favorite_page())
             };
             let backend = app.provider();
-            let source = Cards::Folder { media_id, page };
+            let source = CardSource::Folder { media_id, page };
             cards(
                 app,
                 &right,

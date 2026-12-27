@@ -15,7 +15,7 @@ use std::time::Duration;
 #[derive(Clone, Copy, Default, Debug)]
 pub struct VideoActions {
     pub liked: bool,
-    pub coin: bool,
+    pub coined: bool,
     pub favorited: bool,
     /// The follow state: `None` until the relation query or the user's click
     /// says which way the button should read.
@@ -37,7 +37,7 @@ impl Flag {
     pub(crate) fn get(self, actions: VideoActions, cached_following: bool) -> bool {
         match self {
             Self::Liked => actions.liked,
-            Self::Coined => actions.coin,
+            Self::Coined => actions.coined,
             Self::Favorited => actions.favorited,
             Self::Following => actions.following.unwrap_or(cached_following),
         }
@@ -46,7 +46,7 @@ impl Flag {
     pub(crate) fn set(self, actions: &mut VideoActions, value: bool) {
         match self {
             Self::Liked => actions.liked = value,
-            Self::Coined => actions.coin = value,
+            Self::Coined => actions.coined = value,
             Self::Favorited => actions.favorited = value,
             Self::Following => actions.following = Some(value),
         }

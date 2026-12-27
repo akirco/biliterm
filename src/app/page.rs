@@ -244,7 +244,7 @@ impl PageState {
                 }
             }
             Loaded::Messages(threads) if !threads.is_empty() && self.message.is_none() => {
-                self.message = Some(Rc::new(Thread::of(&threads[0])));
+                self.message = Some(Rc::new(Thread::from(&threads[0])));
             }
             _ => {}
         }
