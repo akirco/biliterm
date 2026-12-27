@@ -57,7 +57,7 @@ pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginUi {
 
 /// Re-apply the palette after a theme switch.
 pub(crate) fn style(ui: &Ui, theme: Theme) {
-    style_dialog_panel(&ui.dialogs.login.panel, theme, ui.prefs.border.get());
+    style_dialog_panel(&ui.dialogs.login.panel, theme, ui.prefs.border());
     ui.dialogs.login.inner.bg(overlay_fill(theme));
     ui.dialogs.login.qr.fg(theme.foreground);
     ui.dialogs.login.status.fg(theme.muted);

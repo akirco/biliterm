@@ -103,7 +103,7 @@ pub(super) fn top_bar(ctx: &DetailCtx<'_>) -> View {
         8.0,
         3.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border.get(),
+        ctx.ui.prefs.border(),
     );
     {
         let actions = ctx.actions.clone();
@@ -123,7 +123,7 @@ pub(super) fn top_bar(ctx: &DetailCtx<'_>) -> View {
             10.0,
             6.0,
             &ctx.ui.hover,
-            ctx.ui.prefs.border.get(),
+            ctx.ui.prefs.border(),
         );
         follow_label.fg(if following {
             theme.accent

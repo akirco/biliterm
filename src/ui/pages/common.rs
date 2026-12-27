@@ -88,7 +88,7 @@ pub(crate) fn grid_in_pane(
         &ctx.images,
         target,
         ctx.tui.theme(),
-        ctx.ui.prefs.border.get(),
+        ctx.ui.prefs.border(),
         cards,
         columns,
         viewport_width,
@@ -104,7 +104,7 @@ pub(crate) fn grid_in_pane(
 }
 
 pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
-    if ctx.ui.prefs.nav_position.get().horizontal() {
+    if ctx.ui.prefs.nav_position().horizontal() {
         4
     } else {
         3

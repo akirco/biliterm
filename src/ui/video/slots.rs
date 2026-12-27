@@ -82,7 +82,7 @@ pub(crate) struct Detail {
 impl Detail {
     /// Drop the widgets, timer, and player of the video page. The controller
     /// stops the download and resets its own media state.
-    pub(crate) fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {
+    fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {
         let player = self.player.video.borrow_mut().take();
         if let Some(player) = player {
             player.close();
@@ -108,7 +108,7 @@ impl Detail {
     }
 
     /// Drop the follow label of a user homepage.
-    pub(crate) fn clear_user(&self) {
+    fn clear_user(&self) {
         self.user_follow_label.borrow_mut().take();
     }
 }
@@ -133,6 +133,25 @@ impl Ui {
             stream: self.detail.player.stream.clone(),
             actions: self.actions.clone(),
             toast: self.toast.clone(),
+        }
+    }
+
+    /// Drop the player, its widgets, and its download when the video page is
+    /// left. A partial download stays on disk for the next visit.
+    pub(crate) fn leave_video(&self, tui: &opentui::prelude::App) {
+        self.detail.clear_video(tui, &self.hover);
+        crate::playback::stop(&mut self.detail.player.stream.borrow_mut());
+    }
+
+    /// Drop the widgets that belong to a user homepage.
+    pub(crate) fn leave_user(&self) {
+        self.detail.clear_user();
+    }
+
+    /// Clear the comment field after a comment was sent.
+    pub(crate) fn clear_comment_input(&self) {
+        if let Some(input) = self.detail.content.comment_input.borrow().clone() {
+            input.set_value("");
         }
     }
 }

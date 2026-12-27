@@ -9,7 +9,7 @@ use crate::ui::notify_toast;
 /// whether mpv stays idle between videos.
 pub(crate) fn play_external(base: &App, video: ContentId, cid: i64, quality: Quality, title: &str) {
     let provider = base.provider();
-    let background = base.ui.prefs.mpv_background.get();
+    let background = base.ui.prefs.mpv_background();
     let toast = base.ui.toast.clone();
     let title = title.to_string();
     let future = async move {
@@ -45,7 +45,7 @@ pub(crate) fn queue_selected(base: &App) {
         return;
     }
     let count = entries.len();
-    let background = base.ui.prefs.mpv_background.get();
+    let background = base.ui.prefs.mpv_background();
     let toast = base.ui.toast.clone();
     let _ = base.tui.spawn(
         crate::external::play_list(entries, background),
@@ -76,7 +76,7 @@ pub(crate) fn play_selected(base: &App) {
         };
         (url, card.title.clone())
     };
-    let background = base.ui.prefs.mpv_background.get();
+    let background = base.ui.prefs.mpv_background();
     let toast = base.ui.toast.clone();
     let future = async move { crate::external::play(&url, &title, background).await };
     let _ = base.tui.spawn(future, move |cx, result| match result {

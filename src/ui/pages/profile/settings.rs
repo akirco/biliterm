@@ -13,7 +13,7 @@ use opentui::prelude::*;
 pub(super) fn render_settings(ctx: &ViewContext) {
     let app = &ctx.tui;
     let theme = app.theme();
-    let panel = titled_panel(app, theme, " 设置 ", ctx.ui.prefs.border.get())
+    let panel = titled_panel(app, theme, " 设置 ", ctx.ui.prefs.border())
         .padding(1)
         .gap(1);
     panel.add(&Text::new(app, "启动模式").bold().fg(theme.accent));
@@ -40,7 +40,7 @@ pub(super) fn render_settings(ctx: &ViewContext) {
 /// The startup layout row: border mode or borderless.
 fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.style_mode.get();
+    let current = ctx.ui.prefs.style_mode();
     let label = match current {
         StyleMode::Border => "边框模式",
         StyleMode::Filled => "无边框模式",
@@ -64,7 +64,7 @@ fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
 /// The sidebar position row: left, top, right, bottom.
 fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.nav_position.get();
+    let current = ctx.ui.prefs.nav_position();
     let label = match current {
         NavPosition::Left => "左侧",
         NavPosition::Top => "顶部",
@@ -88,12 +88,12 @@ fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
 fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
     let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, ttl_label(ctx.ui.prefs.ttl_minutes.get())).fg(theme.foreground));
+    row.add(&Text::new(app, ttl_label(ctx.ui.prefs.ttl_minutes())).fg(theme.foreground));
     let (hover, _) = crate::ui::style::hover_colors(theme);
     crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
 
     let actions = ctx.actions.clone();
-    let next = crate::settings::next_ttl(ctx.ui.prefs.ttl_minutes.get());
+    let next = crate::settings::next_ttl(ctx.ui.prefs.ttl_minutes());
     row.on_click(move |_cx, _event| {
         let _ = actions.send(Action::SetTtl(next));
     });
@@ -103,7 +103,7 @@ fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
 /// The external player row.
 fn mpv_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.mpv_background.get();
+    let current = ctx.ui.prefs.mpv_background();
     let label = if current {
         "开启（后台常驻）"
     } else {
@@ -133,7 +133,7 @@ fn ttl_label(minutes: u32) -> String {
 /// The border style row: the name and a sample of the corners.
 fn border_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let style = ctx.ui.prefs.border.get();
+    let style = ctx.ui.prefs.border();
     let corners: String = style.chars()[..4]
         .iter()
         .map(|corner| format!("{corner} "))
@@ -185,7 +185,7 @@ fn theme_card(
     palette: &crate::theme::Palette,
 ) -> View {
     let app = &ctx.tui;
-    let selected = ctx.ui.prefs.theme_index.get() == index;
+    let selected = ctx.ui.prefs.theme_index() == index;
     let card = View::new(app)
         .width(Length::percent(31.0))
         .height(4)
@@ -198,7 +198,7 @@ fn theme_card(
             palette.surface
         });
     } else {
-        card.border(ctx.ui.prefs.border.get())
+        card.border(ctx.ui.prefs.border())
             .border_color(if selected {
                 theme.focus
             } else {

@@ -74,7 +74,7 @@ fn fill_body(app: &App, body: &View, theme: Theme) {
 
 /// Re-apply the palette after a theme switch.
 pub fn style(app: &App, ui: &Ui, theme: Theme) {
-    style_dialog_panel(&ui.dialogs.help.panel, theme, ui.prefs.border.get());
+    style_dialog_panel(&ui.dialogs.help.panel, theme, ui.prefs.border());
     ui.dialogs.help.inner.bg(overlay_fill(theme));
     ui.dialogs.help.body.clear();
     fill_body(app, &ui.dialogs.help.body, theme);

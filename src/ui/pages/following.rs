@@ -108,7 +108,7 @@ fn unfollow_button(ctx: &ViewContext, mid: &AuthorId) -> View {
         8.0,
         6.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border.get(),
+        ctx.ui.prefs.border(),
     );
     let actions = ctx.actions.clone();
     let mid = mid.clone();

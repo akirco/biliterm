@@ -193,8 +193,7 @@ fn the_settings_row_names_the_nav_place() {
     f.ctx
         .ui
         .prefs
-        .nav_position
-        .set(crate::settings::NavPosition::Bottom);
+        .set_nav_position(crate::settings::NavPosition::Bottom);
     render_profile(
         &f.ctx.view_context(),
         &Profile {
@@ -225,7 +224,7 @@ fn the_theme_cards_mark_the_selected_palette() {
         following: None,
     };
     f.ctx.page.borrow_mut().set_mine_tab(1);
-    f.ctx.ui.prefs.theme_index.set(1);
+    f.ctx.ui.prefs.set_theme_index(1);
     render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
     assert!(screen.contains("● Dracula"), "{screen}");

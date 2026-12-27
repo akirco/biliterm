@@ -80,23 +80,6 @@ pub(crate) fn present(ctx: &App, loaded: &Rc<Loaded>) {
     }
 }
 
-/// Show the loading placeholder in the content pane.
-fn show_loading(ctx: &App) {
-    ctx.ui
-        .layout
-        .content
-        .add(&Text::new(&ctx.tui, "加载中…").fg(ctx.tui.theme().muted));
-}
-
-/// Show a load failure in the content pane.
-fn show_error(ctx: &App, error: &str) {
-    ctx.ui.layout.content.clear();
-    ctx.ui
-        .layout
-        .content
-        .add(&Text::new(&ctx.tui, format!("加载失败：{error}")).fg(ctx.tui.theme().error));
-}
-
 /// Render a page: serve it from the cache when it is there, otherwise fetch it
 /// and draw it when the answer arrives.
 pub(crate) fn load(ctx: &App) {
@@ -124,7 +107,7 @@ fn load_inner(ctx: &App, force: bool) {
     };
     let generation = ctx.page.borrow_mut().next_generation();
 
-    ctx.ui.layout.content.clear();
+    crate::ui::clear_content(&ctx.ui);
     match screen {
         Screen::Video => video::load(ctx, force),
         Screen::User => user::load(ctx, force, generation),

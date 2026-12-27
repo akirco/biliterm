@@ -161,9 +161,7 @@ pub(crate) fn add_comment(base: &App, video: &ContentId, text: String) {
         if result.is_ok()
             && let Some(base) = weak.upgrade()
         {
-            if let Some(input) = base.ui.detail.content.comment_input.borrow().clone() {
-                input.set_value("");
-            }
+            base.ui.clear_comment_input();
             crate::app::load::video_extras::refresh(&base);
         }
     });

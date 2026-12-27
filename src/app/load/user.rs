@@ -1,10 +1,11 @@
 //! Loading a user homepage: cache first, otherwise request it and present the
 //! profile when the answer arrives.
 
-use super::{present, show_error, show_loading, spawn_answer};
+use super::{present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
+use crate::ui::{show_error, show_loading};
 use std::rc::Rc;
 
 pub(super) fn load(ctx: &App, force: bool, generation: Generation) {
@@ -17,7 +18,7 @@ pub(super) fn load(ctx: &App, force: bool, generation: Generation) {
         return;
     }
 
-    show_loading(ctx);
+    show_loading(&ctx.tui, &ctx.ui);
 
     let backend = ctx.provider();
     let cache = ctx.cache.clone();
@@ -33,6 +34,6 @@ pub(super) fn load(ctx: &App, force: bool, generation: Generation) {
     };
     spawn_answer(ctx, generation, future, |done, result| match result {
         Ok(loaded) => present(done, &Rc::new(loaded)),
-        Err(error) => show_error(done, &error.to_string()),
+        Err(error) => show_error(&done.tui, &done.ui, &error.to_string()),
     });
 }

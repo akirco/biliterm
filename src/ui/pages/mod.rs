@@ -27,7 +27,42 @@ use crate::model::view::DetailLoad;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::render_video_detail;
+use crate::ui::state::Ui;
 use opentui::prelude::*;
+
+/// Clear the content pane before drawing a page or a placeholder.
+pub(crate) fn clear_content(ui: &Ui) {
+    ui.layout.content.clear();
+}
+
+/// Drop the card grids and side selects mounted by the page being replaced.
+pub(crate) fn clear_list_slots(ui: &Ui) {
+    ui.lists.active_grid.borrow_mut().take();
+    ui.lists.secondary.borrow_mut().take();
+}
+
+/// Show the loading placeholder in the content pane.
+pub(crate) fn show_loading(tui: &App, ui: &Ui) {
+    ui.layout
+        .content
+        .add(&Text::new(tui, "加载中…").fg(tui.theme().muted));
+}
+
+/// Show a load failure in the content pane.
+pub(crate) fn show_error(tui: &App, ui: &Ui, error: &str) {
+    ui.layout.content.clear();
+    ui.layout
+        .content
+        .add(&Text::new(tui, format!("加载失败：{error}")).fg(tui.theme().error));
+}
+
+/// Show a muted one-line notice in the content pane.
+pub(crate) fn show_content_notice(tui: &App, ui: &Ui, text: &str) {
+    ui.layout.content.clear();
+    ui.layout
+        .content
+        .add(&Text::new(tui, text.to_string()).fg(tui.theme().muted));
+}
 
 pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
     let screen = ctx.page.screen;

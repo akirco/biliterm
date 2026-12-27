@@ -22,7 +22,7 @@ use opentui::prelude::*;
 
 /// The panel and the uploads both profile pages share.
 fn profile_body(ctx: &ViewContext, profile: &Profile, theme: Theme, title: &str) {
-    let profile_panel = titled_panel(&ctx.tui, theme, title, ctx.ui.prefs.border.get()).gap(1);
+    let profile_panel = titled_panel(&ctx.tui, theme, title, ctx.ui.prefs.border()).gap(1);
     profile_panel.add(
         &Text::new(&ctx.tui, format!("昵称  {}", clip(&profile.name, 24)))
             .bold()

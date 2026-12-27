@@ -88,15 +88,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             text: toast_text,
             timer: Rc::new(RefCell::new(None)),
         },
-        prefs: Prefs {
-            theme_index: Rc::new(Cell::new(0)),
-            style_mode: Rc::new(Cell::new(style_mode)),
-            nav_position: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
-            nav_saved: Rc::new(Cell::new(crate::settings::NavPosition::Left)),
-            border: Rc::new(Cell::new(border)),
-            ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
-            mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
-        },
+        prefs: Prefs::new(style_mode, border),
         hover: Rc::new(RefCell::new(Vec::new())),
         hot: Rc::new(RefCell::new(HotList::default())),
         search_input: Rc::new(RefCell::new(None)),
@@ -150,7 +142,7 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
 /// from its remembered payload.
 pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> bool {
     let theme = palette.theme(mode);
-    let border = ctx.ui.prefs.border.get();
+    let border = ctx.ui.prefs.border();
     ctx.tui.set_theme(theme);
 
     style_outer_panel(&ctx.ui.layout.side_panel, theme);
@@ -263,9 +255,9 @@ mod tests {
 
         ctx.cycle_nav_position();
         app.render();
-        assert_eq!(ctx.ui.prefs.nav_position.get(), NavPosition::Bottom);
+        assert_eq!(ctx.ui.prefs.nav_position(), NavPosition::Bottom);
         assert_eq!(
-            ctx.ui.prefs.nav_saved.get(),
+            ctx.ui.prefs.nav_saved(),
             NavPosition::Right,
             "z must not change the saved place"
         );

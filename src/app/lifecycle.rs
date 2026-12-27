@@ -8,7 +8,7 @@ impl App {
     /// Drop the widgets that belong to a user homepage. The follow label is
     /// the only one kept in a slot.
     pub(crate) fn leave_user(&self) {
-        self.ui.detail.clear_user();
+        self.ui.leave_user();
     }
 
     /// Drop the player and the widgets that belong to the video page, without
@@ -25,8 +25,7 @@ impl App {
         if let Some(video) = video {
             self.cache.restart_video(&video);
         }
-        self.ui.detail.clear_video(&self.tui, &self.ui.hover);
-        crate::playback::stop(&mut self.ui.detail.player.stream.borrow_mut());
+        self.ui.leave_video(&self.tui);
         self.detail.borrow_mut().leave_video();
     }
 

@@ -7,12 +7,10 @@ use crate::model::Loaded;
 use crate::model::VideoDetail;
 use crate::model::view::DetailLoad;
 use crate::ui::render_video_detail;
-use opentui::prelude::*;
 use std::rc::Rc;
 
 pub(super) fn load(ctx: &App, force: bool) {
-    ctx.ui.lists.active_grid.borrow_mut().take();
-    ctx.ui.lists.secondary.borrow_mut().take();
+    crate::ui::clear_list_slots(&ctx.ui);
     let seed = ctx.detail.borrow().seed();
     if let Some(seed) = seed {
         // Opening the page stops its cache clock: the entry is touched
@@ -59,8 +57,5 @@ pub(super) fn load(ctx: &App, force: bool) {
         video_extras::spawn_current(ctx);
         return;
     }
-    ctx.ui
-        .layout
-        .content
-        .add(&Text::new(&ctx.tui, "缺少视频数据").fg(ctx.tui.theme().muted));
+    crate::ui::show_content_notice(&ctx.tui, &ctx.ui, "缺少视频数据");
 }
