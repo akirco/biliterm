@@ -27,10 +27,20 @@ jobs:
         include:
           - os: ubuntu-latest
             platform: linux
+            target: x86_64-unknown-linux-gnu
+            opentui_target: linux-x64
           - os: macos-latest
             platform: macos
+            target: aarch64-apple-darwin
+            opentui_target: darwin-arm64
+          - os: macos-latest
+            platform: macos
+            target: x86_64-apple-darwin
+            opentui_target: darwin-x64
           - os: windows-latest
             platform: windows
+            target: x86_64-pc-windows-msvc
+            opentui_target: windows-x64
     runs-on: ${{ matrix.os }}
     permissions:
       contents: read
@@ -45,44 +55,48 @@ jobs:
 
       - name: Install Rust
         uses: dtolnay/rust-toolchain@stable
-
-      - name: Resolve host target
-        id: target
-        run: |
-          target="$(rustc -vV | sed -n 's/^host: //p')"
-          echo "target=$target" >> "$GITHUB_OUTPUT"
+        with:
+          targets: ${{ matrix.target }}
 
       # The native OpenTUI library is a prebuilt archive, not a crate: the
-      # build needs it in vendor/opentui-native before cargo runs.
+      # build needs it in vendor/opentui-native before cargo runs. Fetch the
+      # archive for the target explicitly so macOS can build both arm64 and
+      # x86_64 from the same runner.
       - name: Fetch the OpenTUI native library
+        env:
+          OPENTUI_TARGET: ${{ matrix.opentui_target }}
         run: bash scripts/fetch-opentui.sh
 
       - uses: Swatinem/rust-cache@v2
+        with:
+          key: ${{ matrix.target }}
 
       - name: Build
-        run: cargo build --release --locked
+        env:
+          TARGET: ${{ matrix.target }}
+        run: cargo build --release --locked --target "$TARGET"
 
       - name: Package
         id: package
         env:
           TAG: ${{ inputs.tag || github.ref_name }}
-          TARGET: ${{ steps.target.outputs.target }}
+          TARGET: ${{ matrix.target }}
           PLATFORM: ${{ matrix.platform }}
         run: |
           mkdir -p dist
           if [ "$PLATFORM" = "windows" ]; then
             asset="biliterm-${TAG}-${TARGET}.zip"
             pwsh -NoProfile -NonInteractive -Command \
-              "Compress-Archive -Path 'target/release/biliterm.exe' -DestinationPath 'dist/${asset}' -Force"
+              "Compress-Archive -Path 'target/${TARGET}/release/biliterm.exe' -DestinationPath 'dist/${asset}' -Force"
           else
             asset="biliterm-${TAG}-${TARGET}.tar.gz"
-            tar -czf "dist/${asset}" -C target/release biliterm
+            tar -czf "dist/${asset}" -C "target/${TARGET}/release" biliterm
           fi
           echo "asset=dist/${asset}" >> "$GITHUB_OUTPUT"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: biliterm-${{ steps.target.outputs.target }}
+          name: biliterm-${{ matrix.target }}
           path: ${{ steps.package.outputs.asset }}
           if-no-files-found: error
 

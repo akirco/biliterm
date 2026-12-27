@@ -53,8 +53,9 @@ cargo run
 
 ## Releases
 
-The source lives here, private. Pushing a `v*` tag builds release binaries for Linux, macOS, and
-Windows and publishes them to the public
+The source lives here, private. Pushing a `v*` tag builds release binaries for Linux x86_64,
+macOS (Apple Silicon `aarch64-apple-darwin` and Intel `x86_64-apple-darwin`), and Windows x86_64,
+and publishes them to the public
 [biliterm-beta-releases](https://github.com/akirco/biliterm-beta-releases) repository
 (`.github/workflows/release.yml`); the manual run takes a tag name instead. Each asset is named
 `biliterm-<tag>-<target>.tar.gz` on Unix and `.zip` on Windows. Publishing needs the
