@@ -45,8 +45,9 @@ cargo run
 ## Development
 
 `scripts/check.sh` runs the gate every change should pass: `cargo fmt --check`,
-`cargo clippy --all-targets -- -D warnings`, and `cargo test`. CI runs the same script on every
-push and pull request (`.github/workflows/ci.yml`).
+`cargo clippy --all-targets -- -D warnings`, `cargo test`, and the dependency-boundary check
+(`python3 scripts/check-boundaries.py`). CI runs the same script on every push and pull request
+(`.github/workflows/ci.yml`).
 
 ## Releases
 
