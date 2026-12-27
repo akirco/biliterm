@@ -104,18 +104,18 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
             let width = bar_width(&row_watch, &play_watch, &time_text);
             let known = Duration::from_secs(length_watch.get());
             let info = video_watch.info();
-            let (at, length) = match &info {
+            let (position, length) = match &info {
                 Some(info) => {
                     let length = if info.duration > Duration::ZERO {
                         info.duration
                     } else {
                         known
                     };
-                    let at = video_watch
+                    let position = video_watch
                         .state()
                         .map(|state| state.current_time)
                         .unwrap_or_default();
-                    (at, length)
+                    (position, length)
                 }
                 None => (Duration::ZERO, known),
             };
@@ -133,7 +133,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
                 &bar_filled,
                 &bar_empty,
                 &time_text,
-                at,
+                position,
                 length,
                 width,
                 bar,
@@ -141,12 +141,12 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
             );
             tick = if buffering { tick.wrapping_add(1) } else { 0 };
 
-            position_watch.set(at);
+            position_watch.set(position);
             let playing = info.is_some() && video_watch.is_playing();
             let _ = actions.send(Action::PlaybackTick {
                 cid: cid_cell.get(),
                 playing,
-                position: at,
+                position,
             });
         });
         *ui.detail.player.timer.borrow_mut() = Some(timer);
@@ -247,7 +247,7 @@ pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
             let stream = handles.stream.borrow().clone();
             let partial = stream.as_ref().is_some_and(|it| !it.is_complete());
             if let (true, Some(stream)) = (partial, stream) {
-                let at = view
+                let start_position = view
                     .state()
                     .map(|state| state.current_time)
                     .unwrap_or_default();
@@ -264,7 +264,7 @@ pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
                     if let Some(status) = &status {
                         status.visible(false);
                     }
-                    open_stream(cx.app(), &view, &handles, &next, at);
+                    open_stream(cx.app(), &view, &handles, &next, start_position);
                 });
             } else {
                 if let Some(label) = &play_label {

@@ -71,11 +71,11 @@ fn fill_async<T, R, W, F, Fut>(
             Err(error) => Err(error),
         }
     };
-    let target_done = target.clone();
+    let target_for_fill = target.clone();
     super::spawn_answer(app, generation, future, move |app, result| {
         fill(
             &app.view_context(),
-            &target_done,
+            &target_for_fill,
             result.map_err(String::from),
         );
     });
@@ -210,7 +210,7 @@ pub(super) fn load_side_pane(app: &App) {
                 thread
             };
             let backend = app.provider();
-            let fill_thread = thread.clone();
+            let thread_for_fill = thread.clone();
             let talker = thread.talker;
             self::thread(
                 app,
@@ -219,7 +219,7 @@ pub(super) fn load_side_pane(app: &App) {
                 false,
                 async move { backend.messages(talker).await },
                 move |ctx, target, result| {
-                    crate::ui::fill_thread(ctx, target, &fill_thread, result);
+                    crate::ui::fill_thread(ctx, target, &thread_for_fill, result);
                 },
             );
         }

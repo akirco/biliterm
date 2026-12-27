@@ -21,7 +21,7 @@ pub(super) fn open_stream(
     view: &VideoView,
     handles: &PlaybackHandles,
     stream: &Arc<crate::playback::Stream>,
-    from: Duration,
+    start_position: Duration,
 ) {
     // A stream that was replaced (another video, another quality, a page the
     // user left) must not open anything.
@@ -37,9 +37,9 @@ pub(super) fn open_stream(
         let shown = view.info().is_some();
         match view.open(&stream.path) {
             Ok(info) => {
-                let at = from.min(info.duration);
-                if at > Duration::ZERO {
-                    view.seek(at);
+                let start = start_position.min(info.duration);
+                if start > Duration::ZERO {
+                    view.seek(start);
                 }
                 view.play();
                 let _ = handles
@@ -81,7 +81,7 @@ pub(super) fn open_stream(
             notify_toast(cx.app(), &handles.toast, "下载停滞，稍后再试");
             return;
         }
-        open_stream(cx.app(), &view, &handles, &next, from);
+        open_stream(cx.app(), &view, &handles, &next, start_position);
     });
 }
 
@@ -114,7 +114,7 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
         }
         // Play from where the last player stopped: after a quality change the
         // new file continues at the same point.
-        let from = position.get();
+        let start_position = position.get();
         // The download this page already started is reused, unless the quality
         // changed under it or it already failed: a failed one is started again,
         // and it resumes from the bytes on disk.
@@ -148,6 +148,6 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
         }
         // The player opens as soon as the head start has landed and keeps
         // reading the same file as it grows.
-        open_stream(&tui, &video, &handles, &stream, from);
+        open_stream(&tui, &video, &handles, &stream, start_position);
     })
 }
