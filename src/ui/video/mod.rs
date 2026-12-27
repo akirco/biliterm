@@ -9,7 +9,7 @@ mod tabs;
 pub(crate) use comments::fill_video_comments;
 pub(crate) use controls::paint_flag;
 pub(crate) use info::fill_video_info;
-pub(crate) use slots::Detail;
+pub(crate) use slots::DetailSlots;
 
 use crate::action::Action;
 use crate::model::VideoDetail;
@@ -28,7 +28,7 @@ use std::time::Duration;
 
 /// Everything the video page's regions share: the view context, plus the
 /// widgets and the state of the video on screen.
-pub(crate) struct DetailCtx<'a> {
+pub(crate) struct VideoPageCtx<'a> {
     pub base: ViewContext,
     pub info: &'a VideoDetail,
     /// The video and author ids shared by every action closure, so building
@@ -43,7 +43,7 @@ pub(crate) struct DetailCtx<'a> {
     pub position: Rc<Cell<Duration>>,
 }
 
-impl Deref for DetailCtx<'_> {
+impl Deref for VideoPageCtx<'_> {
     type Target = ViewContext;
 
     fn deref(&self) -> &ViewContext {
@@ -124,7 +124,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
 
     // The page's shared context: every region takes this instead of the five
     // handles it used to clone one by one.
-    let page_ctx = DetailCtx {
+    let page_ctx = VideoPageCtx {
         base: ctx.clone(),
         info: detail,
         video_id: Arc::new(detail.id.clone()),

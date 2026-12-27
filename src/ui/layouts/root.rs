@@ -17,7 +17,7 @@ use crate::ui::pages::{List, TrendingList};
 use crate::ui::prefs::Prefs;
 use crate::ui::state::Ui;
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
-use crate::ui::video::Detail;
+use crate::ui::video::DetailSlots;
 use opentui::prelude::App as Tui;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -78,7 +78,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             viewport_width: Rc::new(Cell::new(0)),
         },
         lists: List::default(),
-        detail: Detail::default(),
+        detail: DetailSlots::default(),
         dialogs: Dialogs {
             login: login::dialog(app, theme, border),
             help: help::dialog(app, theme, border),

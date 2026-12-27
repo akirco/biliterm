@@ -4,10 +4,10 @@
 mod bar;
 mod playback;
 
-use super::DetailCtx;
+use super::VideoPageCtx;
 use crate::action::Action;
 use crate::theme::ThemeExt;
-use crate::ui::video::slots::DetailHook;
+use crate::ui::video::slots::PlaybackHook;
 use bar::{Bar, BarCache, bar_width, clock_label, update_player};
 use opentui::prelude::*;
 use playback::{open_stream, toggle};
@@ -25,7 +25,7 @@ pub(super) struct Player {
 
 /// Builds the progress bar, the play button, the quality picker and the
 /// player events, and returns the pieces the page places.
-pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
+pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
     let app = &ctx.tui;
     let theme = app.theme();
     let ui = ctx.ui.clone();
@@ -154,7 +154,7 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
 
     // The quality picker and the action icons share one row under the progress
     // bar. A plain text button: no border, just the quality.
-    let restart_hook: DetailHook = Rc::new(RefCell::new(None));
+    let restart_hook: PlaybackHook = Rc::new(RefCell::new(None));
     let quality_label = Text::new(app, quality.get().label()).fg(theme.foreground);
     let quality_box = View::new(app).padding_x(1);
     quality_box.add(&quality_label);
@@ -222,7 +222,7 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
 }
 
 /// Keep the play glyph and the status line in step with the player.
-pub(super) fn watch(ctx: &DetailCtx<'_>) {
+pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
     let handles = ctx.ui.playback();
     let video_slot = Rc::downgrade(&ctx.ui.detail.player.video);
     let play_label = Rc::downgrade(&ctx.ui.detail.player.play_label);

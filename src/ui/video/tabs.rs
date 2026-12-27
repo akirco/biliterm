@@ -1,7 +1,7 @@
 //! The right column of the video page: the info/comments tabs and the comment
 //! box. The panes themselves live in info, comments, and parts.
 
-use super::DetailCtx;
+use super::VideoPageCtx;
 use super::comments::SortTabs;
 use super::info::fill_video_info;
 use super::parts::parts_list;
@@ -47,7 +47,7 @@ impl PagePanes {
     }
 }
 
-pub(super) fn build(ctx: &DetailCtx<'_>, comments_box: &View, side: &DetailSide) {
+pub(super) fn build(ctx: &VideoPageCtx<'_>, comments_box: &View, side: &DetailSide) {
     let app = &ctx.tui;
     let theme = app.theme();
 

@@ -12,7 +12,7 @@ use crate::ui::dialogs::Dialogs;
 use crate::ui::layouts::root::Layout;
 use crate::ui::pages::{List, TrendingList};
 use crate::ui::prefs::Prefs;
-use crate::ui::video::Detail;
+use crate::ui::video::DetailSlots;
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -21,7 +21,7 @@ use std::rc::Rc;
 pub(crate) struct Ui {
     pub(super) layout: Layout,
     pub(super) lists: List,
-    pub(super) detail: Detail,
+    pub(super) detail: DetailSlots,
     pub(super) dialogs: Dialogs,
     pub(super) toast: Toast,
     pub(super) prefs: Prefs,

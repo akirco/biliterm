@@ -11,9 +11,9 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 /// A shared action the detail page exposes to the key handler.
-pub(crate) type DetailAction = Rc<dyn Fn()>;
+pub(crate) type PlaybackAction = Rc<dyn Fn()>;
 /// A hook a widget can call later, once the action exists.
-pub(crate) type DetailHook = Rc<RefCell<Option<DetailAction>>>;
+pub(crate) type PlaybackHook = Rc<RefCell<Option<PlaybackAction>>>;
 
 /// The player's live widgets, kept across re-renders so a theme change does
 /// not restart the player or empty the progress bar.
@@ -25,7 +25,7 @@ pub(crate) struct PlayerSlots {
     pub timer: Rc<RefCell<Option<TimerId>>>,
     /// The play action and the album of the current render: the single event
     /// handler on the player reads these slots.
-    pub play: Rc<RefCell<Option<DetailAction>>>,
+    pub play: Rc<RefCell<Option<PlaybackAction>>>,
     /// The download feeding the player, kept across re-renders so a theme
     /// change does not restart it.
     pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
@@ -70,7 +70,7 @@ pub(crate) struct ContentSlots {
 /// re-renders so a theme change keeps the player, the bar, and the scroll
 /// state. The user homepage's follow label lives outside the video groups.
 #[derive(Clone, Default)]
-pub(crate) struct Detail {
+pub(crate) struct DetailSlots {
     pub player: PlayerSlots,
     pub actions: ActionSlots,
     pub content: ContentSlots,
@@ -79,7 +79,7 @@ pub(crate) struct Detail {
     pub user_follow_label: Rc<RefCell<Option<Text>>>,
 }
 
-impl Detail {
+impl DetailSlots {
     /// Drop the widgets, timer, and player of the video page. The controller
     /// stops the download and resets its own media state.
     fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {

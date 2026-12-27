@@ -1,9 +1,9 @@
 //! Opening a download in the player and toggling play/pause.
 
-use super::super::DetailCtx;
+use super::super::VideoPageCtx;
 use crate::action::Action;
 use crate::ui::components::toast::notify_toast;
-use crate::ui::video::slots::{DetailAction, PlaybackHandles};
+use crate::ui::video::slots::{PlaybackAction, PlaybackHandles};
 use opentui::prelude::*;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -87,7 +87,7 @@ pub(super) fn open_stream(
 
 /// The play/pause toggle. It also reopens the player at the current position
 /// when a quality change swapped the file under it.
-pub(super) fn toggle(ctx: &DetailCtx<'_>) -> DetailAction {
+pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
     let id = ctx.info.id.clone();
     let video = ctx.video.clone();
     let quality = ctx.quality.clone();

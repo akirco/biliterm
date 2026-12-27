@@ -1,4 +1,4 @@
-use super::DetailCtx;
+use super::VideoPageCtx;
 use crate::action::Action;
 use crate::model::view::Flag;
 use crate::ui::components::text_button;
@@ -91,7 +91,7 @@ pub(super) fn hover_button(
 
 /// The bar above the player: back to the list, and follow or unfollow the
 /// author.
-pub(super) fn top_bar(ctx: &DetailCtx<'_>) -> View {
+pub(super) fn top_bar(ctx: &VideoPageCtx<'_>) -> View {
     let app = &ctx.tui;
     let theme = app.theme();
     let top = View::new(app).row().justify(Justify::SpaceBetween);
@@ -149,7 +149,7 @@ pub(super) fn top_bar(ctx: &DetailCtx<'_>) -> View {
 
 /// The action icons under the progress bar: coin, like, favorite, watch
 /// later, and the external player. Each one toggles what it can toggle.
-pub(super) fn buttons(ctx: &DetailCtx<'_>) -> View {
+pub(super) fn buttons(ctx: &VideoPageCtx<'_>) -> View {
     let app = &ctx.tui;
     let theme = app.theme();
     let row = View::new(app).row().gap(3);
@@ -171,7 +171,7 @@ pub(super) fn buttons(ctx: &DetailCtx<'_>) -> View {
     row
 }
 
-fn coin_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
+fn coin_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let (coin, coin_label) = action_button(app, theme, "\u{ede8}", true, &ctx.ui.hover);
     // The default is the text colour: the icon only lights up once the data
@@ -192,7 +192,7 @@ fn coin_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
     coin
 }
 
-fn like_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
+fn like_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let liked = ctx.known.liked;
     let (like, like_label) = action_button(app, theme, like_icon(liked), true, &ctx.ui.hover);
@@ -212,7 +212,7 @@ fn like_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
     like
 }
 
-fn favorite_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
+fn favorite_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let favorited = ctx.known.favorited;
     let (favorite, favorite_label) =
@@ -234,7 +234,7 @@ fn favorite_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
 }
 
 /// Add the video to 稍后再看. A clock, and a one-way add.
-fn later_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
+fn later_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let (later, _) = action_button(app, theme, "\u{f017}", true, &ctx.ui.hover);
     let actions = ctx.actions.clone();
@@ -247,7 +247,7 @@ fn later_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
     later
 }
 
-fn external_button(ctx: &DetailCtx<'_>, theme: Theme) -> View {
+fn external_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
