@@ -1,8 +1,8 @@
 //! Message-page actions.
 
 use crate::App;
+use crate::action::Action;
 use crate::model::page::{Page, PageRequest};
-use crate::ui::state::Action;
 
 /// Send a private message and reload the thread and session list afterwards.
 /// The sent message is not in the cached log, so both entries are dropped.

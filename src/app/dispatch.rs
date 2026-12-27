@@ -1,11 +1,11 @@
 //! The single dispatcher for every view-to-controller message.
 
 use crate::App;
+use crate::action::Action;
 use crate::app::actions;
 use crate::app::load;
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
-use crate::ui::state::Action;
 use std::rc::Rc;
 
 pub(crate) fn install(app: &App) {

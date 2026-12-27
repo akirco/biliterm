@@ -1,8 +1,9 @@
 //! Opening a download in the player and toggling play/pause.
 
 use super::super::DetailCtx;
+use crate::action::Action;
 use crate::ui::components::toast::notify_toast;
-use crate::ui::state::{Action, DetailAction, PlaybackHandles};
+use crate::ui::state::{DetailAction, PlaybackHandles};
 use opentui::prelude::*;
 use std::rc::Rc;
 use std::sync::Arc;

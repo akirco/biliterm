@@ -383,13 +383,13 @@ fn unsupported_controls_are_left_out_of_the_video_page() {
 #[test]
 fn controller_rejects_commands_the_provider_does_not_support() {
     let (app, ctx, coin_calls) = restricted_fixture();
-    let _ = ctx.ui.actions.send(crate::ui::state::Action::Coin {
+    let _ = ctx.ui.actions.send(crate::action::Action::Coin {
         video: std::sync::Arc::new(ContentId::bilibili("BV1xx411c7mD", 1)),
     });
     let _ = ctx
         .ui
         .actions
-        .send(crate::ui::state::Action::SubmitSearch("x".into()));
+        .send(crate::action::Action::SubmitSearch("x".into()));
     app.render();
     assert_eq!(
         coin_calls.load(std::sync::atomic::Ordering::Relaxed),

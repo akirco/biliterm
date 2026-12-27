@@ -1,11 +1,12 @@
 //! A viewed user's homepage.
 
 use super::profile_body;
+use crate::action::Action;
 use crate::model::Profile;
 use crate::theme::ThemeExt;
 use crate::ui::components::text_button;
 use crate::ui::context::ViewContext;
-use crate::ui::state::{Action, Ui};
+use crate::ui::state::Ui;
 use opentui::prelude::*;
 
 /// A user's homepage: the 我的 page's panel and uploads, without the tabs (the

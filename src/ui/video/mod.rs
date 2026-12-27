@@ -9,13 +9,13 @@ pub(crate) use actions::paint_flag;
 pub(crate) use comments::fill_video_comments;
 pub(crate) use info::fill_video_info;
 
+use crate::action::Action;
 use crate::model::VideoDetail;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::model::view::{DetailLoad, VideoActions};
 use crate::quality::QualityCell;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::detail;
-use crate::ui::state::Action;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::Cell;

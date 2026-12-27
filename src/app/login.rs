@@ -7,12 +7,12 @@
 //! and the page the user asked for opens by itself.
 
 use crate::App;
+use crate::action::Action;
 use crate::api::{LoginPoll, Provider};
 use crate::cache::Cache;
 use crate::model::page::Page;
 use crate::ui::components::toast::notify;
 use crate::ui::dialogs::login as dialog;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};

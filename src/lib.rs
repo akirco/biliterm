@@ -17,6 +17,7 @@
 //!
 //! `App` is the one value that carries the handles across those layers.
 
+mod action;
 mod app;
 pub(crate) use app::App;
 pub use app::run;

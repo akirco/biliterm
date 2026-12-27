@@ -1,9 +1,9 @@
+use crate::action::Action;
 use crate::model::Card;
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::sync::Arc;
 

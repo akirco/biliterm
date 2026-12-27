@@ -15,6 +15,7 @@ use profile::{render_profile, render_user};
 use search::render_search;
 pub(crate) use search::{move_hot, turn_hot_page};
 
+use crate::action::Action;
 use crate::model::page::{Page, Screen};
 use crate::model::view::DetailLoad;
 use crate::model::{Card, Loaded};
@@ -22,7 +23,6 @@ use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;
 use crate::ui::render_video_detail;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::sync::Arc;
 

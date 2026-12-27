@@ -1,11 +1,11 @@
 //! One video card: the cover, the title, the author, and the stats line.
 
+use crate::action::Action;
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::context::Images;
 use crate::ui::dims::CARD_HEIGHT;
 use crate::ui::format::{clip_cells, count, duration};
-use crate::ui::state::Action;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::RefCell;

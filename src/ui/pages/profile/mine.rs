@@ -1,10 +1,10 @@
 //! The 我的 page: the signed-in profile with its 设置 tab.
 
 use super::profile_body;
+use crate::action::Action;
 use crate::model::Profile;
 use crate::ui::components::Tab;
 use crate::ui::context::ViewContext;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 
 pub(crate) fn render_profile(ctx: &ViewContext, profile: &Profile) {

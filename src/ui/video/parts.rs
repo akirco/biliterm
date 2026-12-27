@@ -1,7 +1,7 @@
 //! The 分P picker of a multi-part video.
 
 use super::DetailCtx;
-use crate::ui::state::Action;
+use crate::action::Action;
 use opentui::prelude::*;
 use std::rc::Rc;
 

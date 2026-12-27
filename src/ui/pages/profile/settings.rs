@@ -1,11 +1,11 @@
 //! The settings tab: the startup choices, the border style, and the theme
 //! cards.
 
+use crate::action::Action;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::ThemeExt;
 use crate::ui::context::ViewContext;
-use crate::ui::state::Action;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
 

@@ -252,18 +252,14 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
         &f.ctx,
         &std::rc::Rc::new(Loaded::Profile(Box::new(profile))),
     );
-    let _ = f
-        .ctx
-        .ui
-        .actions
-        .send(crate::ui::state::Action::SetMineTab(1));
+    let _ = f.ctx.ui.actions.send(crate::action::Action::SetMineTab(1));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
     assert!(screen.contains("启动模式"), "{screen}");
 
     // A settings change repaints without an active grid; repaint must also
     // release the page borrow before re-presenting the profile.
-    let _ = f.ctx.ui.actions.send(crate::ui::state::Action::SetTheme(1));
+    let _ = f.ctx.ui.actions.send(crate::action::Action::SetTheme(1));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
     assert!(screen.contains("● Dracula"), "{screen}");

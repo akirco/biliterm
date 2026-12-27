@@ -1,7 +1,8 @@
 use super::DetailCtx;
+use crate::action::Action;
 use crate::model::view::Flag;
 use crate::ui::components::text_button;
-use crate::ui::state::{Action, Ui};
+use crate::ui::state::Ui;
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;

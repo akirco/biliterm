@@ -1,7 +1,7 @@
+use crate::action::Action;
 use crate::model::{Card, Folder};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::sync::Arc;
 

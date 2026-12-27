@@ -1,7 +1,7 @@
 //! The info column of the video page.
 
+use crate::action::Action;
 use crate::model::VideoDetail;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::fmt::Write as _;

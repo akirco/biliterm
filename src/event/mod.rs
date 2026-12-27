@@ -4,11 +4,11 @@
 mod keys;
 
 use crate::App;
+use crate::action::Action;
 use crate::app::login;
 use crate::model::page::{Page, Screen};
 use crate::ui::components::Nav;
 use crate::ui::dialogs::{help, login as login_dialog};
-use crate::ui::state::Action;
 use keys::{BINDINGS, Keys};
 use opentui::prelude::SelectAction;
 use std::cell::Cell;

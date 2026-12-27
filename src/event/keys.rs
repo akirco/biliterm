@@ -5,10 +5,10 @@
 //! on its own.
 
 use crate::App;
+use crate::action::Action;
 use crate::app::load::refetch;
 use crate::model::page::{Page, Screen};
 use crate::ui::dialogs::help;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 
 /// What a page key does.

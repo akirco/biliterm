@@ -1,10 +1,11 @@
+use crate::action::Action;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
-use crate::ui::state::{Action, HotList};
+use crate::ui::state::HotList;
 use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;

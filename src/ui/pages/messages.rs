@@ -1,7 +1,7 @@
+use crate::action::Action;
 use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
-use crate::ui::state::Action;
 use opentui::prelude::*;
 use std::fmt::Write as _;
 

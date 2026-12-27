@@ -1,7 +1,7 @@
 //! The view layer: the layouts, the pages, the components, and their styling.
 //!
 //! `ui` never calls the controller: anything a view wants done goes out as an
-//! [`state::Action`] on the layout's proxy.
+//! [`action::Action`] on the layout's proxy.
 
 use crate::model::page::Page;
 use crate::model::provider::Capabilities;

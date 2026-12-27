@@ -4,8 +4,7 @@
 //! These live above the components and below the pages. Keeping them out of the
 //! domain types means `api` and the controller never know about views.
 
-use crate::model::Card;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::provider::ContentId;
 use crate::playback::Stream;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
@@ -15,100 +14,6 @@ use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::sync::Arc;
-
-/// A view asking the controller to do something. Views only have a proxy, so
-/// `ui` never depends on `app`; the handler in `app` owns the work.
-#[derive(Clone)]
-pub(crate) enum Action {
-    // Navigation.
-    OpenVideo(Box<Card>),
-    CloseVideo,
-    OpenUser(AuthorId),
-    CloseUser,
-    OpenMessage {
-        uid: i64,
-        name: String,
-    },
-    LoadPage,
-    RefreshPage,
-    GoTo(crate::model::page::Page),
-
-    // List pages.
-    SubmitSearch(String),
-    ClearSearch,
-    SetHistoryTab(usize),
-    SetMessageTab(usize),
-    SetMineTab(usize),
-    SelectFollowing(usize),
-    SelectFolder(i64),
-    SelectThread(i64),
-    LoadHot,
-    Unfollow(AuthorId),
-    SendMessage {
-        talker: i64,
-        text: String,
-    },
-    PlaySelected,
-    QueuePlaylist,
-
-    // Video detail.
-    SetDetailTab(crate::model::view::DetailTab),
-    SetCommentSort {
-        video: Arc<ContentId>,
-        order: crate::model::view::CommentSort,
-    },
-    SelectPart(i64),
-    SetQuality(crate::quality::Quality),
-    PlaybackTick {
-        cid: i64,
-        playing: bool,
-        position: std::time::Duration,
-    },
-    PlaybackOpened(std::path::PathBuf),
-    SetPlaying(bool),
-    ClearPlayback,
-    ToggleLike {
-        video: Arc<ContentId>,
-    },
-    Coin {
-        video: Arc<ContentId>,
-    },
-    ToggleFavorite {
-        video: Arc<ContentId>,
-    },
-    ToggleFollow {
-        video: Arc<ContentId>,
-        author: Arc<AuthorId>,
-    },
-    SetUserFollowing {
-        author: AuthorId,
-        following: bool,
-    },
-    AddToview {
-        video: Arc<ContentId>,
-    },
-    AddComment {
-        video: Arc<ContentId>,
-        text: String,
-    },
-    PlayExternal {
-        video: Arc<ContentId>,
-        cid: i64,
-        quality: crate::quality::Quality,
-        title: String,
-    },
-
-    // Preferences.
-    SetStyleMode(crate::settings::StyleMode),
-    SetTheme(usize),
-    SetNavPosition(crate::settings::NavPosition),
-    SetTtl(u32),
-    SetMpvBackground(bool),
-    SetBorderStyle(crate::settings::BorderKind),
-}
-
-// Keep the message small: every proxy send and queued action copies it.
-const _: () = assert!(std::mem::size_of::<Action>() <= 96);
 
 /// A shared action the detail page exposes to the key handler.
 pub(crate) type DetailAction = Rc<dyn Fn()>;
