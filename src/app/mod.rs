@@ -13,6 +13,7 @@
 
 pub(crate) mod actions;
 mod bootstrap;
+mod cache;
 pub(crate) mod detail;
 pub(crate) mod dispatch;
 mod lifecycle;
