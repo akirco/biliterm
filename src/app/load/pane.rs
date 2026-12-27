@@ -72,9 +72,9 @@ fn fill_async<T, R, W, F, Fut>(
         }
     };
     let target_done = target.clone();
-    super::spawn_answer(app, generation, future, move |base, result| {
+    super::spawn_answer(app, generation, future, move |app, result| {
         fill(
-            &base.view_context(),
+            &app.view_context(),
             &target_done,
             result.map_err(String::from),
         );

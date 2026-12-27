@@ -8,9 +8,9 @@ use crate::model::VideoDetail;
 use crate::ui::render_video_detail;
 use std::rc::Rc;
 
-pub(super) fn load(ctx: &App, force: bool) {
-    crate::ui::clear_list_slots(&ctx.ui);
-    let seed = ctx.detail.borrow().seed();
+pub(super) fn load(app: &App, force: bool) {
+    crate::ui::clear_list_slots(&app.ui);
+    let seed = app.detail.borrow().seed();
     if let Some(seed) = seed {
         // Opening the page stops its cache clock: the entry is touched
         // before it is read, so the time spent watching does not age it and
@@ -18,38 +18,38 @@ pub(super) fn load(ctx: &App, force: bool) {
         // switch) still finds it. An entry that has already expired is
         // left alone, so a page opened much later fetches again.
         if !force {
-            ctx.cache.touch_video(&seed.id);
+            app.cache.touch_video(&seed.id);
         }
         // A cached detail for this video renders without a request.
-        if !force && let Some(detail) = ctx.cache.load_video(&seed.id) {
+        if !force && let Some(detail) = app.cache.load_video(&seed.id) {
             let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-            ctx.page.borrow_mut().remember_loaded(loaded.clone());
+            app.page.borrow_mut().remember_loaded(loaded.clone());
             let detail = match loaded.as_ref() {
                 Loaded::Video(detail) => detail.as_ref(),
                 _ => unreachable!(),
             };
             // A cached entry without a cid is one whose info call failed
             // the last time: treat it as a seed and try again.
-            render_video_detail(&ctx.view_context(), detail);
+            render_video_detail(&app.view_context(), detail);
             if detail.cid == 0 {
-                video_extras::spawn_current(ctx);
+                video_extras::spawn_current(app);
             }
             return;
         }
         let detail = VideoDetail::from_card(&seed);
         // A forced refresh drops the cached detail.
         if force {
-            ctx.cache.remove_video(&seed.id);
+            app.cache.remove_video(&seed.id);
         }
         let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-        ctx.page.borrow_mut().remember_loaded(loaded.clone());
+        app.page.borrow_mut().remember_loaded(loaded.clone());
         let detail = match loaded.as_ref() {
             Loaded::Video(detail) => detail.as_ref(),
             _ => unreachable!(),
         };
-        render_video_detail(&ctx.view_context(), detail);
-        video_extras::spawn_current(ctx);
+        render_video_detail(&app.view_context(), detail);
+        video_extras::spawn_current(app);
         return;
     }
-    crate::ui::show_content_notice(&ctx.tui, &ctx.ui, "缺少视频数据");
+    crate::ui::show_content_notice(&app.tui, &app.ui, "缺少视频数据");
 }

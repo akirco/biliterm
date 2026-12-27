@@ -40,12 +40,12 @@ pub(super) const BINDINGS: &[(&str, Handler)] = &[
 /// The app a key acts on, cloned once per press so the actions do not each
 /// borrow the event context.
 pub(super) struct Keys {
-    ctx: App,
+    app: App,
 }
 
 impl Keys {
-    pub(super) fn new(ctx: &App) -> Self {
-        Self { ctx: ctx.clone() }
+    pub(super) fn new(app: &App) -> Self {
+        Self { app: app.clone() }
     }
 }
 
@@ -56,112 +56,112 @@ fn quit(cx: &mut Cx<'_>, _keys: &Keys) {
 fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
     // A focused text field gives the focus up first: Escape should not close
     // the page out from under a comment that is being typed.
-    if keys.ctx.ui.comment_focused() {
-        keys.ctx.ui.focus_nav();
+    if keys.app.ui.comment_focused() {
+        keys.app.ui.focus_nav();
         return;
     }
-    let screen = keys.ctx.screen();
+    let screen = keys.app.screen();
     // On the search page the first Escape leaves a focused field; once the
     // field is not focused, Escape clears the results and shows the trending list.
     if screen == Screen::List(Page::Search) {
-        if keys.ctx.ui.search_focused() {
-            keys.ctx.ui.focus_nav();
+        if keys.app.ui.search_focused() {
+            keys.app.ui.focus_nav();
             return;
         }
-        if !keys.ctx.trending_search_open() {
-            let _ = keys.ctx.ui.actions().send(Action::ClearSearch);
+        if !keys.app.trending_search_open() {
+            let _ = keys.app.ui.actions().send(Action::ClearSearch);
             return;
         }
     }
     match screen {
-        Screen::Video => keys.ctx.close_video(),
-        Screen::User => keys.ctx.close_user(),
-        Screen::List(_) => keys.ctx.ui.focus_nav(),
+        Screen::Video => keys.app.close_video(),
+        Screen::User => keys.app.close_user(),
+        Screen::List(_) => keys.app.ui.focus_nav(),
     }
 }
 
 fn help_dialog(_cx: &mut Cx<'_>, keys: &Keys) {
-    help::toggle(&keys.ctx.ui);
+    help::toggle(&keys.app.ui);
 }
 
 fn previous_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.change_following_videos(-1);
+    keys.app.change_following_videos(-1);
 }
 
 fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.change_following_videos(1);
+    keys.app.change_following_videos(1);
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.trending_search_open()
-        && crate::ui::turn_trending_page(&keys.ctx.view_context(), -1)
+    if keys.app.trending_search_open()
+        && crate::ui::turn_trending_page(&keys.app.view_context(), -1)
     {
         return;
     }
-    keys.ctx.change_page(-1);
+    keys.app.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.trending_search_open() && crate::ui::turn_trending_page(&keys.ctx.view_context(), 1)
+    if keys.app.trending_search_open() && crate::ui::turn_trending_page(&keys.app.view_context(), 1)
     {
         return;
     }
-    keys.ctx.change_page(1);
+    keys.app.change_page(1);
 }
 
 fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     // Before a query is typed, the search page shows the trending list: Enter
     // runs the highlighted one instead of opening a card.
-    if keys.ctx.trending_search_open()
-        && let Some(word) = keys.ctx.ui.trending_picked()
+    if keys.app.trending_search_open()
+        && let Some(word) = keys.app.ui.trending_picked()
     {
-        let _ = keys.ctx.ui.actions().send(Action::SubmitSearch(word));
+        let _ = keys.app.ui.actions().send(Action::SubmitSearch(word));
         return;
     }
-    if let Some(card) = keys.ctx.ui.selected_card() {
-        keys.ctx.open_video(card);
+    if let Some(card) = keys.app.ui.selected_card() {
+        keys.app.open_video(card);
     }
 }
 
 fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.ctx.ui.actions().send(Action::QueuePlaylist);
+    let _ = keys.app.ui.actions().send(Action::QueuePlaylist);
 }
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.screen() == Screen::Video {
-        keys.ctx.ui.toggle_play();
+    if keys.app.screen() == Screen::Video {
+        keys.app.ui.toggle_play();
         return;
     }
-    let _ = keys.ctx.ui.actions().send(Action::PlaySelected);
+    let _ = keys.app.ui.actions().send(Action::PlaySelected);
 }
 
 /// `z`: the next sidebar position, for this run only. The settings row is
 /// what saves a position, so a quick look at another layout does not change
 /// the next launch. The settings tab names the place, so it is redrawn.
 fn toggle_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.toggle_sidebar();
+    keys.app.toggle_sidebar();
 }
 
 fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
-    refetch(&keys.ctx);
+    refetch(&keys.app);
 }
 
 fn search(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.go_to(Page::Search);
+    keys.app.go_to(Page::Search);
 }
 
 fn next_theme(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.next_theme();
+    keys.app.next_theme();
 }
 
 fn toggle_style(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.ctx.toggle_style();
+    keys.app.toggle_style();
 }
 
 fn grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.ctx.ui.move_grid_horizontal(false);
+    let _ = keys.app.ui.move_grid_horizontal(false);
 }
 
 fn grid_right(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.ctx.ui.move_grid_horizontal(true);
+    let _ = keys.app.ui.move_grid_horizontal(true);
 }

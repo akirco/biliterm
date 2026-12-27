@@ -6,13 +6,13 @@ use crate::model::page::{Page, PageRequest};
 
 /// Send a private message and reload the thread and session list afterwards.
 /// The sent message is not in the cached log, so both entries are dropped.
-pub(crate) fn send(base: &App, talker: i64, text: &str) {
-    let backend = base.provider();
-    let cache = base.cache.clone();
-    let actions = base.ui.actions();
+pub(crate) fn send(app: &App, talker: i64, text: &str) {
+    let backend = app.provider();
+    let cache = app.cache.clone();
+    let actions = app.ui.actions();
     let text = text.to_string();
     let future = async move { backend.send_message(talker, text).await };
-    let _ = base.tui.spawn(future, move |_cx, result| {
+    let _ = app.tui.spawn(future, move |_cx, result| {
         if result.is_ok() {
             cache.remove_thread(talker);
             cache.remove_page(&PageRequest {

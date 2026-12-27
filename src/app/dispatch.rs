@@ -114,10 +114,10 @@ fn handle(app: &App, action: &Action) {
             let future = async move { backend.trending_searches().await };
             let _ = app.tui.spawn(future, move |_cx, result| {
                 if let Ok(words) = result
-                    && let Some(base) = weak.upgrade()
+                    && let Some(app) = weak.upgrade()
                 {
-                    base.remember_trending_searches(&words);
-                    let view = base.view_context();
+                    app.remember_trending_searches(&words);
+                    let view = app.view_context();
                     crate::ui::fill_trending(&view, words);
                 }
             });
@@ -149,8 +149,8 @@ fn handle(app: &App, action: &Action) {
             actions::video::toggle_follow(app, video, author);
         }
         Action::SetUserFollowing { author, following } => {
-            actions::profile::set_following(app, author.clone(), *following, |base, value| {
-                crate::ui::paint_follow_label(&base.ui, base.tui.theme(), value);
+            actions::profile::set_following(app, author.clone(), *following, |app, value| {
+                crate::ui::paint_follow_label(&app.ui, app.tui.theme(), value);
             });
         }
         Action::AddToview { video } => actions::video::add_toview(app, video),

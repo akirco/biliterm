@@ -38,27 +38,27 @@ pub(crate) fn spawn_current(app: &App) {
 /// Fetch the extras of the video on screen again and patch the info pane and
 /// the comment list in place. Called after an action changed the counters or
 /// added a comment; it does nothing once another page is showing.
-pub(crate) fn refresh(ctx: &App) {
-    let Some((info_col, comments_box)) = ctx.ui.video_panes() else {
+pub(crate) fn refresh(app: &App) {
+    let Some((info_col, comments_box)) = app.ui.video_panes() else {
         return;
     };
-    let loaded = ctx.page.borrow().loaded();
+    let loaded = app.page.borrow().loaded();
     let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
-    fetch_into(ctx, detail, info_col, comments_box, None, false);
+    fetch_into(app, detail, info_col, comments_box, None, false);
 }
 
 /// Fetch the comments of the current detail again in the chosen order.
-pub(crate) fn refresh_comments_current(base: &App, video: &ContentId, latest: bool) {
-    let Some(comments_box) = base.ui.comments_box() else {
+pub(crate) fn refresh_comments_current(app: &App, video: &ContentId, latest: bool) {
+    let Some(comments_box) = app.ui.comments_box() else {
         return;
     };
-    let backend = base.provider();
-    let hover = base.ui.hover();
+    let backend = app.provider();
+    let hover = app.ui.hover();
     let video_for_request = video.clone();
     let future = async move { backend.comments(video_for_request, latest).await };
-    let _ = base.tui.spawn(future, move |cx, result| {
+    let _ = app.tui.spawn(future, move |cx, result| {
         fill_video_comments(
             &comments_box,
             cx.app(),
@@ -70,24 +70,24 @@ pub(crate) fn refresh_comments_current(base: &App, video: &ContentId, latest: bo
 
 /// The fetch behind both callers.
 fn fetch_into(
-    ctx: &App,
+    app: &App,
     info: &VideoDetail,
     info_col: View,
     comments_box: View,
     seed: Option<Seed>,
     rebuild_parts: bool,
 ) {
-    let backend = ctx.provider();
-    let base = info.clone();
+    let backend = app.provider();
+    let base_detail = info.clone();
     let video = info.id.clone();
     let expected = video.clone();
-    let latest = ctx.detail.borrow().comment_sort().is_latest();
-    let page = ctx.page.clone();
-    let detail_state = ctx.detail.clone();
-    let app_ctx = ctx.clone();
-    let hover = ctx.ui.hover();
+    let latest = app.detail.borrow().comment_sort().is_latest();
+    let page = app.page.clone();
+    let detail_state = app.detail.clone();
+    let app_for_done = app.clone();
+    let hover = app.ui.hover();
     let future = async move { backend.video_extras(video, latest).await };
-    let _ = ctx.tui.spawn(future, move |cx, result| {
+    let _ = app.tui.spawn(future, move |cx, result| {
         let app = cx.app();
         // The user may have left this video before the answer arrived.
         {
@@ -99,7 +99,7 @@ fn fetch_into(
         let Ok(VideoPayload { extras, comments }) = result else {
             return;
         };
-        let mut updated = base;
+        let mut updated = base_detail;
         if let Some(extras) = extras {
             updated.cid = extras.cid;
             updated.desc = extras.desc;
@@ -116,7 +116,12 @@ fn fetch_into(
                     .observe_following(&expected, following);
                 updated.following = following;
                 if unknown {
-                    paint_flag(&app_ctx.ui, app_ctx.tui.theme(), Flag::Following, following);
+                    paint_flag(
+                        &app_for_done.ui,
+                        app_for_done.tui.theme(),
+                        Flag::Following,
+                        following,
+                    );
                 }
             }
             if let Some((length, _)) = &seed
@@ -154,9 +159,9 @@ fn fetch_into(
             Loaded::Video(detail) => detail.as_ref(),
             _ => unreachable!(),
         };
-        app_ctx.store_video_detail(detail);
+        app_for_done.store_video_detail(detail);
         if rebuild_parts && detail.parts.len() > 1 {
-            crate::ui::render(&app_ctx.view_context(), &loaded);
+            crate::ui::render(&app_for_done.view_context(), &loaded);
         }
     });
 }

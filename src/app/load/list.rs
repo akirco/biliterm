@@ -10,7 +10,7 @@ use crate::ui::{show_content_notice, show_error, show_loading};
 use std::rc::Rc;
 
 pub(super) fn load(
-    ctx: &App,
+    app: &App,
     force: bool,
     generation: Generation,
     screen: Screen,
@@ -21,8 +21,8 @@ pub(super) fn load(
     let Some(page) = screen.list() else {
         return;
     };
-    if !ctx.capabilities().supports_page(page) {
-        show_content_notice(&ctx.tui, &ctx.ui, "当前数据源不支持该页面");
+    if !app.capabilities().supports_page(page) {
+        show_content_notice(&app.tui, &app.ui, "当前数据源不支持该页面");
         return;
     }
     let request = PageRequest {
@@ -34,27 +34,26 @@ pub(super) fn load(
 
     // A cached page is read back from disk, so switching the sidebar does not
     // fetch again and does not keep every visited page in memory.
-    if !force && let Some(loaded) = ctx.cache.load_page(&request) {
-        present(ctx, &Rc::new(loaded));
+    if !force && let Some(loaded) = app.cache.load_page(&request) {
+        present(app, &Rc::new(loaded));
         return;
     }
 
-    show_loading(&ctx.tui, &ctx.ui);
+    show_loading(&app.tui, &app.ui);
 
-    let store_request = request;
-    let fetch_backend = ctx.provider();
-    let cache = ctx.cache.clone();
+    let fetch_backend = app.provider();
+    let cache = app.cache.clone();
     let future = async move {
         let result = fetch_backend
-            .page(page, page_no, store_request.keyword.clone(), tab)
+            .page(page, page_no, request.keyword.clone(), tab)
             .await;
         // The write happens on the async thread, not on the UI thread.
         if let Ok(loaded) = &result {
-            cache.store_page(&store_request, loaded);
+            cache.store_page(&request, loaded);
         }
         result
     };
-    spawn_answer(ctx, generation, future, move |done, result| {
+    spawn_answer(app, generation, future, move |app, result| {
         // A page-numbered list that comes back empty past the first page means
         // the user walked off the end. Step back one page instead of stranding
         // them on a blank screen. The recursion stops at page 1.
@@ -62,13 +61,13 @@ pub(super) fn load(
             && matches!(page, Page::Popular | Page::Search | Page::Following)
             && matches!(&result, Ok(Loaded::Cards(cards)) if cards.is_empty())
         {
-            done.page.borrow_mut().set_page_no(page_no - 1);
-            load_inner(done, false);
+            app.page.borrow_mut().set_page_no(page_no - 1);
+            load_inner(app, false);
             return;
         }
         match result {
-            Ok(loaded) => present(done, &Rc::new(loaded)),
-            Err(error) => show_error(&done.tui, &done.ui, &error.to_string()),
+            Ok(loaded) => present(app, &Rc::new(loaded)),
+            Err(error) => show_error(&app.tui, &app.ui, &error.to_string()),
         }
     });
 }

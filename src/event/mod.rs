@@ -13,14 +13,14 @@ use keys::{BINDINGS, Keys};
 use std::cell::Cell;
 
 /// Install keyboard and mouse handlers for the root layout.
-pub(crate) fn install(ctx: &App) {
-    let app = ctx.tui.clone();
+pub(crate) fn install(app: &App) {
+    let tui = app.tui.clone();
 
     // A click on the sidebar sends the same action a key does, so the
     // controller has one entry point for "switch page".
     {
-        let actions = ctx.ui.actions();
-        ctx.ui.on_nav_click(move |page| {
+        let actions = app.ui.actions();
+        app.ui.on_nav_click(move |page| {
             let _ = actions.send(Action::GoTo(page));
         });
     }
@@ -28,46 +28,46 @@ pub(crate) fn install(ctx: &App) {
     // Tab changes the selected sidebar page; Up/Down move the focused item in
     // the right-hand content area.
     {
-        let ctx = ctx.clone();
-        app.on_key_capture(move |cx, key| {
+        let app = app.clone();
+        tui.on_key_capture(move |cx, key| {
             // While the login dialog is up the page behind it is inert, but the
             // keys still have to reach the handler below (Esc closes it).
-            if login_dialog::is_open(&ctx.ui) {
+            if login_dialog::is_open(&app.ui) {
                 cx.prevent_default();
                 return;
             }
-            let trending_search = ctx.trending_search_open();
+            let trending_search = app.trending_search_open();
             let handled = if key.matches("shift+tab") {
-                if let Some(page) = ctx.ui.cycle_nav(false) {
-                    ctx.go_to(page);
+                if let Some(page) = app.ui.cycle_nav(false) {
+                    app.go_to(page);
                 }
                 true
             } else if key.matches("tab") {
-                if let Some(page) = ctx.ui.cycle_nav(true) {
-                    ctx.go_to(page);
+                if let Some(page) = app.ui.cycle_nav(true) {
+                    app.go_to(page);
                 }
                 true
             } else if (key.matches("down")
                 && trending_search
-                && crate::ui::move_trending(&ctx.view_context(), 1))
+                && crate::ui::move_trending(&app.view_context(), 1))
                 || (key.matches("up")
                     && trending_search
-                    && crate::ui::move_trending(&ctx.view_context(), -1))
-                || (key.matches("down") && ctx.ui.move_grid_vertical(true))
-                || (key.matches("up") && ctx.ui.move_grid_vertical(false))
+                    && crate::ui::move_trending(&app.view_context(), -1))
+                || (key.matches("down") && app.ui.move_grid_vertical(true))
+                || (key.matches("up") && app.ui.move_grid_vertical(false))
             {
                 true
             } else if key.matches("down") || key.matches("j") {
-                if ctx.screen() == Screen::Video {
-                    ctx.ui.scroll_detail(true)
+                if app.screen() == Screen::Video {
+                    app.ui.scroll_detail(true)
                 } else {
-                    ctx.ui.move_secondary(true)
+                    app.ui.move_secondary(true)
                 }
             } else if key.matches("up") || key.matches("k") {
-                if ctx.screen() == Screen::Video {
-                    ctx.ui.scroll_detail(false)
+                if app.screen() == Screen::Video {
+                    app.ui.scroll_detail(false)
                 } else {
-                    ctx.ui.move_secondary(false)
+                    app.ui.move_secondary(false)
                 }
             } else {
                 false
@@ -80,14 +80,14 @@ pub(crate) fn install(ctx: &App) {
     }
 
     {
-        let ctx = ctx.clone();
-        app.on_key(move |cx, key| {
+        let app = app.clone();
+        tui.on_key(move |cx, key| {
             // The login dialog swallows everything: it is modal.
-            if login_dialog::is_open(&ctx.ui) {
+            if login_dialog::is_open(&app.ui) {
                 if key.matches("escape") {
-                    login::close(&ctx);
+                    login::close(&app);
                 } else if key.matches("r") {
-                    login::retry(&ctx);
+                    login::retry(&app);
                 }
                 cx.prevent_default();
                 cx.stop_propagation();
@@ -95,15 +95,15 @@ pub(crate) fn install(ctx: &App) {
             }
             // The help dialog is modal too: Esc or `?` closes it and every
             // other key is swallowed, so nothing fires behind it.
-            if help::is_open(&ctx.ui) {
+            if help::is_open(&app.ui) {
                 if key.matches("escape") || key.matches("?") {
-                    help::close(&ctx.ui);
+                    help::close(&app.ui);
                 }
                 cx.prevent_default();
                 cx.stop_propagation();
                 return;
             }
-            let keys = Keys::new(&ctx);
+            let keys = Keys::new(&app);
             for (name, action) in BINDINGS {
                 if key.matches(*name) {
                     action(cx, &keys);
@@ -116,14 +116,14 @@ pub(crate) fn install(ctx: &App) {
     // Re-render card pages when the terminal width changes, so the grid can
     // switch between 3, 2, and 1 columns without re-fetching the data.
     {
-        let ctx = ctx.clone();
+        let app = app.clone();
         let last_width = Cell::new(0u32);
-        app.on_layout_changed(move |_cx, width, _height| {
+        tui.on_layout_changed(move |_cx, width, _height| {
             let previous = last_width.replace(width);
             if previous == width {
                 return;
             }
-            load::layout_changed(&ctx, width);
+            load::layout_changed(&app, width);
         });
     }
 }
@@ -156,13 +156,13 @@ mod tests {
         let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-        let ctx = App::new(
+        let app = App::new(
             &tui,
             &client,
             std::rc::Rc::new(crate::api::Providers::single(backend)),
             &ui,
         );
-        install(&ctx);
+        install(&app);
 
         tui.feed(b"?");
         assert!(help::is_open(&ui), "`?` should open the shortcuts");

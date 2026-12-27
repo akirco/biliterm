@@ -8,22 +8,22 @@ use crate::ui::notify_toast;
 
 /// Unfollow `mid` and refresh the list, dropping the cached pages so the user
 /// leaves the list instead of being served from disk.
-pub(crate) fn unfollow(base: &App, author: AuthorId) {
-    if !base.ensure_login() {
+pub(crate) fn unfollow(app: &App, author: AuthorId) {
+    if !app.ensure_login() {
         return;
     }
-    let backend = base.provider();
-    let cache = base.cache.clone();
-    let toast = base.ui.toast();
-    let actions = base.ui.actions();
-    let weak = base.weak();
+    let backend = app.provider();
+    let cache = app.cache.clone();
+    let toast = app.ui.toast();
+    let actions = app.ui.actions();
+    let weak = app.weak();
     let future = async move { backend.follow(author, false).await };
-    let _ = base.tui.spawn(future, move |cx, result| match result {
+    let _ = app.tui.spawn(future, move |cx, result| match result {
         Ok(()) => {
-            let Some(base) = weak.upgrade() else {
+            let Some(app) = weak.upgrade() else {
                 return;
             };
-            let page_no = base.page.borrow().page_no().max(1);
+            let page_no = app.page.borrow().page_no().max(1);
             for page_no in [page_no, page_no + 1] {
                 cache.remove_page(&PageRequest {
                     page: Page::Following,

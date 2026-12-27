@@ -21,15 +21,15 @@ use std::rc::Rc;
 
 /// Spawn an answer on the UI thread and hand it to \`done\` only when it still
 /// belongs to the screen generation that asked for it.
-pub(super) fn spawn_answer<T, E, Fut, F>(ctx: &App, generation: Generation, future: Fut, done: F)
+pub(super) fn spawn_answer<T, E, Fut, F>(app: &App, generation: Generation, future: Fut, done: F)
 where
     T: Send + 'static,
     E: Send + 'static,
     Fut: Future<Output = Result<T, E>> + Send + 'static,
     F: FnOnce(&App, Result<T, E>) + 'static,
 {
-    let done_app = ctx.weak();
-    let _ = ctx.tui.spawn(future, move |_cx, result| {
+    let done_app = app.weak();
+    let _ = app.tui.spawn(future, move |_cx, result| {
         let Some(app) = done_app.upgrade() else {
             return;
         };
@@ -52,10 +52,10 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
         .tui
         .set_timeout(std::time::Duration::from_millis(150), move |_cx| {
             ui.replace_list_timer(None);
-            if let Some(base) = weak.upgrade() {
-                let same_screen = base.page.borrow().screen() == screen;
+            if let Some(app) = weak.upgrade() {
+                let same_screen = app.page.borrow().screen() == screen;
                 if same_screen {
-                    load(&base);
+                    load(&app);
                 }
             }
         });
@@ -64,35 +64,35 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
 
 /// Record the selection a freshly loaded list page implies, normalize the selection,
 /// and draw it with a fresh read-only view context.
-pub(crate) fn present(ctx: &App, loaded: &Rc<Loaded>) {
+pub(crate) fn present(app: &App, loaded: &Rc<Loaded>) {
     {
-        let mut page = ctx.page.borrow_mut();
+        let mut page = app.page.borrow_mut();
         page.normalize_selection(loaded);
         page.remember_loaded(loaded.clone());
     }
     let seed_video = matches!(loaded.as_ref(), Loaded::Video(detail) if detail.cid == 0);
-    let view = ctx.view_context();
+    let view = app.view_context();
     render(&view, loaded);
-    pane::load_side_pane(ctx);
+    pane::load_side_pane(app);
     if seed_video {
-        video_extras::spawn_current(ctx);
+        video_extras::spawn_current(app);
     }
 }
 
 /// Render a page: serve it from the cache when it is there, otherwise fetch it
 /// and draw it when the answer arrives.
-pub(crate) fn load(ctx: &App) {
-    load_inner(ctx, false);
+pub(crate) fn load(app: &App) {
+    load_inner(app, false);
 }
 
 /// Fetch the page again, ignoring the cache.
-pub(crate) fn refetch(ctx: &App) {
-    load_inner(ctx, true);
+pub(crate) fn refetch(app: &App) {
+    load_inner(app, true);
 }
 
-fn load_inner(ctx: &App, force: bool) {
+fn load_inner(app: &App, force: bool) {
     let (screen, page_no, keyword, tab) = {
-        let page_state = ctx.page.borrow();
+        let page_state = app.page.borrow();
         let tab = match page_state.screen() {
             Screen::List(Page::Messages) => page_state.message_tab(),
             _ => page_state.history_tab(),
@@ -104,22 +104,22 @@ fn load_inner(ctx: &App, force: bool) {
             tab,
         )
     };
-    let generation = ctx.page.borrow_mut().next_generation();
+    let generation = app.page.borrow_mut().next_generation();
 
-    crate::ui::clear_content(&ctx.ui);
+    crate::ui::clear_content(&app.ui);
     match screen {
-        Screen::Video => video::load(ctx, force),
-        Screen::User => user::load(ctx, force, generation),
-        Screen::List(_) => list::load(ctx, force, generation, screen, page_no, keyword, tab),
+        Screen::Video => video::load(app, force),
+        Screen::User => user::load(app, force, generation),
+        Screen::List(_) => list::load(app, force, generation, screen, page_no, keyword, tab),
     }
 }
 
 /// Redraw the current card page after the terminal width changed, without
 /// fetching again.
-pub(crate) fn layout_changed(ctx: &App, width: u32) {
-    ctx.ui.set_viewport_width(width);
+pub(crate) fn layout_changed(app: &App, width: u32) {
+    app.ui.set_viewport_width(width);
     let loaded = {
-        let page_state = ctx.page.borrow();
+        let page_state = app.page.borrow();
         if page_state.screen() == Screen::User {
             let Some(loaded) = page_state.loaded() else {
                 return;
@@ -148,5 +148,5 @@ pub(crate) fn layout_changed(ctx: &App, width: u32) {
             loaded
         }
     };
-    present(ctx, &loaded);
+    present(app, &loaded);
 }
