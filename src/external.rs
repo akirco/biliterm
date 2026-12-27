@@ -1,7 +1,7 @@
 //! The external player: one mpv in the background, told what to play over its
-//! IPC socket.
+//! IPC socket (a Unix socket, or a named pipe on Windows).
 //!
-//! mpv is started once with `--idle=yes` and an IPC socket; a click only sends
+//! mpv is started once with `--idle=yes` and an IPC endpoint; a click only sends
 //! `loadfile`, and a queue sends `loadlist` with an m3u, so the same window
 //! replaces its stream instead of a new mpv starting for every video.
 
@@ -12,12 +12,37 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Stdio};
 use std::time::Duration;
 use tokio::io::{AsyncReadExt, AsyncWriteExt};
-use tokio::net::UnixStream;
 
-/// The socket the background player listens on. One path, so a second
+/// The Unix socket the background player listens on. One path, so a second
 /// biliterm finds the player the first one started.
+#[cfg(unix)]
 fn socket() -> PathBuf {
     paths::run_dir().join("mpv.sock")
+}
+
+/// A per-user named pipe for the background player on Windows. A short
+/// stable FNV hash of the config directory keeps two Windows accounts from
+/// sharing the same pipe.
+#[cfg(windows)]
+fn pipe_name() -> String {
+    let mut hash = 0xcbf29ce484222325u64;
+    let dir = paths::config_dir().unwrap_or_default();
+    for byte in dir.to_string_lossy().as_bytes() {
+        hash ^= u64::from(*byte);
+        hash = hash.wrapping_mul(0x0100_0000_01b3);
+    }
+    format!(r"\\.\pipe\biliterm-mpv-{hash:016x}")
+}
+
+/// The IPC endpoint mpv binds, using the platform's native syntax.
+#[cfg(unix)]
+fn ipc_endpoint() -> String {
+    socket().display().to_string()
+}
+
+#[cfg(windows)]
+fn ipc_endpoint() -> String {
+    pipe_name()
 }
 
 /// The playlist mpv reads, rewritten for every queue.
@@ -31,9 +56,21 @@ fn prepare_dir() {
     let _ = paths::ensure_private_dir(&paths::run_dir());
 }
 
-/// Whether an mpv is already listening on the socket.
+/// Whether an mpv is already listening on the IPC endpoint.
+#[cfg(unix)]
 fn running() -> bool {
     std::os::unix::net::UnixStream::connect(socket()).is_ok()
+}
+
+#[cfg(windows)]
+fn running() -> bool {
+    // Open the pipe directly instead of through Tokio: `start` runs before the
+    // event loop exists, and Tokio's named-pipe handle needs a runtime.
+    std::fs::OpenOptions::new()
+        .read(true)
+        .write(true)
+        .open(pipe_name())
+        .is_ok()
 }
 
 /// Starts mpv in the background if it is not already listening. Idle mode
@@ -44,13 +81,14 @@ pub(crate) fn start() {
     }
     prepare_dir();
     // A socket left behind by a dead mpv would keep the new one from binding.
+    #[cfg(unix)]
     let _ = std::fs::remove_file(socket());
     let _ = Command::new("mpv")
         .arg("--idle=yes")
         .arg("--no-terminal")
         // The CDN rejects a request without the site as its referrer.
         .arg("--referrer=https://www.bilibili.com")
-        .arg(format!("--input-ipc-server={}", socket().display()))
+        .arg(format!("--input-ipc-server={}", ipc_endpoint()))
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .stderr(Stdio::null())
@@ -119,15 +157,31 @@ fn spawn(args: Vec<String>) -> Result<(), String> {
         .map_err(|error| error.to_string())
 }
 
+#[cfg(unix)]
+type IpcStream = tokio::net::UnixStream;
+
+#[cfg(windows)]
+type IpcStream = tokio::net::windows::named_pipe::NamedPipeClient;
+
+#[cfg(unix)]
+async fn connect_ipc() -> std::io::Result<IpcStream> {
+    tokio::net::UnixStream::connect(socket()).await
+}
+
+#[cfg(windows)]
+async fn connect_ipc() -> std::io::Result<IpcStream> {
+    tokio::net::windows::named_pipe::ClientOptions::new().open(pipe_name())
+}
+
 async fn send(payload: String, replies: usize) -> Result<(), String> {
-    let mut stream = match UnixStream::connect(socket()).await {
+    let mut stream = match connect_ipc().await {
         Ok(stream) => stream,
         Err(_) => {
             // The player was closed since the app started: bring it back and
-            // give it a moment to bind the socket.
+            // give it a moment to bind the IPC endpoint.
             start();
             tokio::time::sleep(Duration::from_millis(300)).await;
-            UnixStream::connect(socket())
+            connect_ipc()
                 .await
                 .map_err(|error| format!("mpv 没有运行：{error}"))?
         }
@@ -250,11 +304,10 @@ mod tests {
         );
         assert!(args.iter().any(|arg| arg == "--title=标题"));
 
-        let args = playlist_args(Path::new("/run/user/1000/biliterm/playlist.m3u"));
-        assert!(
-            args.iter()
-                .any(|arg| arg == "--playlist=/run/user/1000/biliterm/playlist.m3u")
-        );
+        let path = Path::new("/run/user/1000/biliterm/playlist.m3u");
+        let args = playlist_args(path);
+        let expected = format!("--playlist={}", path.display());
+        assert!(args.iter().any(|arg| arg == &expected));
     }
 
     #[test]
