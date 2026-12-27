@@ -134,7 +134,7 @@ pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
                 item.action
             );
             if item.time > 0 {
-                let _ = write!(name, "  {}", crate::ui::format::format_datetime(item.time));
+                let _ = write!(name, "  {}", crate::ui::format::date_time(item.time));
             }
             let mut description = item.detail.clone();
             if !item.title.is_empty() {

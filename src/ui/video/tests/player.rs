@@ -218,7 +218,7 @@ fn the_bvid_line_carries_the_publish_time() {
     let detail = detail();
     render_video_detail(&ctx.view_context(), &detail);
     let screen = app.render().text();
-    let time = crate::ui::format::format_datetime(detail.pubdate);
+    let time = crate::ui::format::date_time(detail.pubdate);
     assert!(
         screen.contains(&format!("{} · {time}", detail.id.display())),
         "the bvid line should carry the publish time: {screen}"

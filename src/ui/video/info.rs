@@ -45,11 +45,7 @@ pub(crate) fn fill_video_info(
     // together.
     let mut id = detail.id.display().to_string();
     if detail.pubdate > 0 {
-        let _ = write!(
-            id,
-            " · {}",
-            crate::ui::format::format_datetime(detail.pubdate)
-        );
+        let _ = write!(id, " · {}", crate::ui::format::date_time(detail.pubdate));
     }
     info_box.add(&Text::new(app, id).fg(theme.muted));
     // Two counters to a line: the pane is narrow, and one long line would

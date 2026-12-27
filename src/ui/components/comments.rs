@@ -49,7 +49,7 @@ fn comment_node(
         let _ = write!(meta, " · {} 回复", comment.reply_count);
     }
     if comment.time > 0 {
-        let _ = write!(meta, " · {}", crate::ui::format::format_date(comment.time));
+        let _ = write!(meta, " · {}", crate::ui::format::date(comment.time));
     }
     let meta_text = Text::new(app, meta).fg(theme.muted);
     header.add(&meta_text);

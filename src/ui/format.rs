@@ -67,13 +67,13 @@ fn local_zone() -> &'static TimeZone {
 }
 
 /// Format a Unix timestamp (seconds) as `YYYY-MM-DD` in the local timezone.
-pub(crate) fn format_date(timestamp: i64) -> String {
-    format_date_in(timestamp, local_zone())
+pub(crate) fn date(timestamp: i64) -> String {
+    date_in(timestamp, local_zone())
 }
 
 /// The date at a given zone. Takes the zone by reference so tests can pass a
 /// fixed offset and stay independent of the machine's timezone.
-fn format_date_in(timestamp: i64, zone: &TimeZone) -> String {
+fn date_in(timestamp: i64, zone: &TimeZone) -> String {
     match Timestamp::from_second(timestamp) {
         Ok(instant) => instant
             .to_zoned_datetime(zone.clone())
@@ -85,12 +85,12 @@ fn format_date_in(timestamp: i64, zone: &TimeZone) -> String {
 
 /// Format a Unix timestamp (seconds) as `YYYY-MM-DD HH:MM` in the local
 /// timezone: a publish time is precise to the minute, unlike a comment's date.
-pub(crate) fn format_datetime(timestamp: i64) -> String {
-    format_datetime_in(timestamp, local_zone())
+pub(crate) fn date_time(timestamp: i64) -> String {
+    date_time_in(timestamp, local_zone())
 }
 
-/// The date and time at a given zone; the fixed-zone twin of [`format_date_in`].
-fn format_datetime_in(timestamp: i64, zone: &TimeZone) -> String {
+/// The date and time at a given zone; the fixed-zone twin of [`date_in`].
+fn date_time_in(timestamp: i64, zone: &TimeZone) -> String {
     match Timestamp::from_second(timestamp) {
         Ok(instant) => instant
             .to_zoned_datetime(zone.clone())
@@ -134,20 +134,17 @@ mod tests {
     #[test]
     fn timestamps_become_plain_dates_in_the_given_zone() {
         let utc = TimeZone::UTC;
-        assert_eq!(format_date_in(0, &utc), "1970-01-01");
-        assert_eq!(format_date_in(1_700_000_000, &utc), "2023-11-14");
+        assert_eq!(date_in(0, &utc), "1970-01-01");
+        assert_eq!(date_in(1_700_000_000, &utc), "2023-11-14");
         let east8 = TimeZone::fixed(jiff::tz::Offset::from_seconds(8 * 3600).unwrap());
-        assert_eq!(format_date_in(1_700_000_000, &east8), "2023-11-15");
+        assert_eq!(date_in(1_700_000_000, &east8), "2023-11-15");
     }
 
     #[test]
     fn a_publish_time_keeps_the_clock() {
         let utc = TimeZone::UTC;
-        assert_eq!(format_datetime_in(1_700_000_000, &utc), "2023-11-14 22:13");
+        assert_eq!(date_time_in(1_700_000_000, &utc), "2023-11-14 22:13");
         let east8 = TimeZone::fixed(jiff::tz::Offset::from_seconds(8 * 3600).unwrap());
-        assert_eq!(
-            format_datetime_in(1_700_000_000, &east8),
-            "2023-11-15 06:13"
-        );
+        assert_eq!(date_time_in(1_700_000_000, &east8), "2023-11-15 06:13");
     }
 }
