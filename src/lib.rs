@@ -12,8 +12,8 @@
 //! - `ui`: the view. Layouts, pages, and components; it never calls the
 //!   controller.
 //! - `api`, `cache`, `playback`, `external`, `paths`: the outside world.
-//! - `quality`, `format`, `const`: plain data and its formatting, with no
-//!   widget or request code.
+//! - `model`, `quality`, `format`, `settings`: plain data and its formatting,
+//!   with no widget or request code.
 //!
 //! `App` is the one value that carries the handles across those layers.
 
