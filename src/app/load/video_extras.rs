@@ -28,15 +28,10 @@ pub(crate) fn spawn_current(app: &App) {
     let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
-    let info_col = app.ui.detail.content.info_col.borrow().clone();
-    let comments_box = app.ui.detail.content.comments_box.borrow().clone();
-    let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
+    let Some((info_col, comments_box)) = app.ui.video_panes() else {
         return;
     };
-    let seed = Some((
-        app.ui.detail.player.known_length.clone(),
-        app.ui.detail.player.cid.clone(),
-    ));
+    let seed = Some(app.ui.video_seed());
     fetch_into(app, detail, info_col, comments_box, seed, true);
 }
 
@@ -44,9 +39,7 @@ pub(crate) fn spawn_current(app: &App) {
 /// the comment list in place. Called after an action changed the counters or
 /// added a comment; it does nothing once another page is showing.
 pub(crate) fn refresh(ctx: &App) {
-    let info_col = ctx.ui.detail.content.info_col.borrow().clone();
-    let comments_box = ctx.ui.detail.content.comments_box.borrow().clone();
-    let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
+    let Some((info_col, comments_box)) = ctx.ui.video_panes() else {
         return;
     };
     let loaded = ctx.page.borrow().loaded();
@@ -58,11 +51,11 @@ pub(crate) fn refresh(ctx: &App) {
 
 /// Fetch the comments of the current detail again in the chosen order.
 pub(crate) fn refresh_comments_current(base: &App, video: &ContentId, latest: bool) {
-    let Some(comments_box) = base.ui.detail.content.comments_box.borrow().clone() else {
+    let Some(comments_box) = base.ui.comments_box() else {
         return;
     };
     let backend = base.provider();
-    let hover = base.ui.hover.clone();
+    let hover = base.ui.hover();
     let video_for_request = video.clone();
     let future = async move { backend.comments(video_for_request, latest).await };
     let _ = base.tui.spawn(future, move |cx, result| {
@@ -92,7 +85,7 @@ fn fetch_into(
     let page = ctx.page.clone();
     let detail_state = ctx.detail.clone();
     let app_ctx = ctx.clone();
-    let hover = ctx.ui.hover.clone();
+    let hover = ctx.ui.hover();
     let future = async move { backend.video_extras(video, latest).await };
     let _ = ctx.tui.spawn(future, move |cx, result| {
         let app = cx.app();

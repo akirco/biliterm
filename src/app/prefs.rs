@@ -42,21 +42,21 @@ impl App {
     /// Move the sidebar to the chosen place. The settings row and `z` both
     /// come through here; only the settings row records the choice.
     pub(crate) fn set_nav_position(&self, position: NavPosition) {
-        self.ui.prefs.set_nav_position(position);
+        self.ui.prefs().set_nav_position(position);
         crate::ui::place_sidebar(&self.tui, &self.ui, position);
     }
 
     /// Move the sidebar and remember the place, so the next launch opens with
     /// it. Used at startup and by the settings row.
     pub(crate) fn remember_nav_position(&self, position: NavPosition) {
-        self.ui.prefs.set_nav_saved(position);
+        self.ui.prefs().set_nav_saved(position);
         self.set_nav_position(position);
     }
 
     /// `z`: the next place around the cycle, for this run only. The file is
     /// left alone, so the next launch opens where the settings row left it.
     pub(crate) fn cycle_nav_position(&self) {
-        self.set_nav_position(self.ui.prefs.nav_position().next());
+        self.set_nav_position(self.ui.prefs().nav_position().next());
     }
 
     /// Write the settings tab's choices, so the next launch opens the way
@@ -64,16 +64,16 @@ impl App {
     pub(crate) fn save_settings(&self) {
         let palettes = theme::palettes();
         let theme = palettes
-            .get(self.ui.prefs.theme_index())
+            .get(self.ui.prefs().theme_index())
             .map(|palette| palette.name.to_string())
             .unwrap_or_default();
         settings::save(&settings::Settings {
-            style_mode: self.ui.prefs.style_mode(),
-            nav_position: self.ui.prefs.nav_saved(),
+            style_mode: self.ui.prefs().style_mode(),
+            nav_position: self.ui.prefs().nav_saved(),
             theme,
-            border: crate::ui::border_kind(self.ui.prefs.border()),
-            cache_ttl_minutes: self.ui.prefs.ttl_minutes(),
-            mpv_background: self.ui.prefs.mpv_background(),
+            border: crate::ui::border_kind(self.ui.prefs().border()),
+            cache_ttl_minutes: self.ui.prefs().ttl_minutes(),
+            mpv_background: self.ui.prefs().mpv_background(),
         });
     }
 
@@ -92,7 +92,7 @@ impl App {
     /// Cycle the palette and repaint in it; the shortcut persists the choice.
     pub(crate) fn next_theme(&self) {
         let palettes = crate::theme::palettes();
-        let next = (self.ui.prefs.theme_index() + 1) % palettes.len();
+        let next = (self.ui.prefs().theme_index() + 1) % palettes.len();
         self.apply_theme(next);
     }
 
@@ -102,14 +102,14 @@ impl App {
         let Some(palette) = palettes.get(index).copied() else {
             return;
         };
-        self.ui.prefs.set_theme_index(index);
-        self.repaint(palette, self.ui.prefs.style_mode());
+        self.ui.prefs().set_theme_index(index);
+        self.repaint(palette, self.ui.prefs().style_mode());
         self.save_settings();
     }
 
     /// Flip between framed and borderless mode, repaint, and persist it.
     pub(crate) fn toggle_style(&self) {
-        let mode = match self.ui.prefs.style_mode() {
+        let mode = match self.ui.prefs().style_mode() {
             crate::settings::StyleMode::Border => crate::settings::StyleMode::Filled,
             crate::settings::StyleMode::Filled => crate::settings::StyleMode::Border,
         };
@@ -118,9 +118,9 @@ impl App {
 
     /// Choose the startup render mode, repaint, and save.
     pub(crate) fn apply_style_mode(&self, mode: crate::settings::StyleMode) {
-        self.ui.prefs.set_style_mode(mode);
+        self.ui.prefs().set_style_mode(mode);
         let palettes = crate::theme::palettes();
-        self.repaint(palettes[self.ui.prefs.theme_index()], mode);
+        self.repaint(palettes[self.ui.prefs().theme_index()], mode);
         self.save_settings();
     }
 
@@ -129,20 +129,20 @@ impl App {
         self.remember_nav_position(position);
         let palettes = crate::theme::palettes();
         self.repaint(
-            palettes[self.ui.prefs.theme_index()],
-            self.ui.prefs.style_mode(),
+            palettes[self.ui.prefs().theme_index()],
+            self.ui.prefs().style_mode(),
         );
         self.save_settings();
     }
 
     /// Apply and save a new cache lifetime.
     pub(crate) fn apply_ttl(&self, minutes: u32) {
-        self.ui.prefs.set_ttl_minutes(minutes);
+        self.ui.prefs().set_ttl_minutes(minutes);
         self.set_cache_ttl(minutes);
         let palettes = crate::theme::palettes();
         self.repaint(
-            palettes[self.ui.prefs.theme_index()],
-            self.ui.prefs.style_mode(),
+            palettes[self.ui.prefs().theme_index()],
+            self.ui.prefs().style_mode(),
         );
         self.save_settings();
     }
@@ -152,19 +152,19 @@ impl App {
         self.set_mpv_background(enabled);
         let palettes = crate::theme::palettes();
         self.repaint(
-            palettes[self.ui.prefs.theme_index()],
-            self.ui.prefs.style_mode(),
+            palettes[self.ui.prefs().theme_index()],
+            self.ui.prefs().style_mode(),
         );
         self.save_settings();
     }
 
     /// Apply and save the border style.
     pub(crate) fn apply_border(&self, kind: crate::settings::BorderKind) {
-        self.ui.prefs.set_border(crate::ui::border_style_of(kind));
+        self.ui.prefs().set_border(crate::ui::border_style_of(kind));
         let palettes = crate::theme::palettes();
         self.repaint(
-            palettes[self.ui.prefs.theme_index()],
-            self.ui.prefs.style_mode(),
+            palettes[self.ui.prefs().theme_index()],
+            self.ui.prefs().style_mode(),
         );
         self.save_settings();
     }
@@ -180,24 +180,21 @@ impl App {
         if settings_open {
             let palettes = crate::theme::palettes();
             self.repaint(
-                palettes[self.ui.prefs.theme_index()],
-                self.ui.prefs.style_mode(),
+                palettes[self.ui.prefs().theme_index()],
+                self.ui.prefs().style_mode(),
             );
         }
     }
 
     /// Toggle the detail page's play action when one is mounted.
     pub(crate) fn toggle_playback(&self) {
-        let action = self.ui.detail.player.play.borrow().clone();
-        if let Some(action) = action {
-            action();
-        }
+        self.ui.toggle_play();
     }
 
     /// Redraw the current card page after the terminal width changed, without
     /// fetching again.
     pub(crate) fn layout_changed(&self, width: u32) {
-        self.ui.layout.viewport_width.set(width);
+        self.ui.set_viewport_width(width);
         let loaded = {
             let page_state = self.page.borrow();
             if page_state.screen() == crate::model::page::Screen::User {
@@ -234,7 +231,7 @@ impl App {
     /// Change the mpv background choice and start the idle player when it is
     /// switched on.
     pub(crate) fn set_mpv_background(&self, enabled: bool) {
-        self.ui.prefs.set_mpv_background(enabled);
+        self.ui.prefs().set_mpv_background(enabled);
         if enabled {
             crate::external::start();
         }

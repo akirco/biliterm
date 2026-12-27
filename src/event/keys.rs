@@ -56,43 +56,27 @@ fn quit(cx: &mut Cx<'_>, _keys: &Keys) {
 fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
     // A focused text field gives the focus up first: Escape should not close
     // the page out from under a comment that is being typed.
-    let typing = keys
-        .ctx
-        .ui
-        .detail
-        .content
-        .comment_input
-        .borrow()
-        .as_ref()
-        .is_some_and(|input| input.is_focused());
-    if typing {
-        keys.ctx.ui.layout.nav.focus();
+    if keys.ctx.ui.comment_focused() {
+        keys.ctx.ui.focus_nav();
         return;
     }
     let screen = keys.ctx.page.borrow().screen();
     // On the search page the first Escape leaves a focused field; once the
     // field is not focused, Escape clears the results and shows the hot list.
     if screen == Screen::List(Page::Search) {
-        let typing_search = keys
-            .ctx
-            .ui
-            .search_input
-            .borrow()
-            .as_ref()
-            .is_some_and(|input| input.is_focused());
-        if typing_search {
-            keys.ctx.ui.layout.nav.focus();
+        if keys.ctx.ui.search_focused() {
+            keys.ctx.ui.focus_nav();
             return;
         }
         if !keys.ctx.page.borrow().keyword().is_empty() {
-            let _ = keys.ctx.ui.actions.send(Action::ClearSearch);
+            let _ = keys.ctx.ui.actions().send(Action::ClearSearch);
             return;
         }
     }
     match screen {
         Screen::Video => keys.ctx.close_video(),
         Screen::User => keys.ctx.close_user(),
-        Screen::List(_) => keys.ctx.ui.layout.nav.focus(),
+        Screen::List(_) => keys.ctx.ui.focus_nav(),
     }
 }
 
@@ -133,29 +117,21 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     {
         let page = keys.ctx.page.borrow();
         if page.screen() == Screen::List(Page::Search) && page.keyword().is_empty() {
-            let word = keys.ctx.ui.hot.borrow().picked.clone();
+            let word = keys.ctx.ui.hot_picked();
             drop(page);
             if let Some(word) = word {
-                let _ = keys.ctx.ui.actions.send(Action::SubmitSearch(word));
+                let _ = keys.ctx.ui.actions().send(Action::SubmitSearch(word));
                 return;
             }
         }
     }
-    let card = keys
-        .ctx
-        .ui
-        .lists
-        .active_grid
-        .borrow()
-        .as_ref()
-        .and_then(|grid| grid.selected_card().cloned());
-    if let Some(card) = card {
+    if let Some(card) = keys.ctx.ui.selected_card() {
         keys.ctx.open_video(card);
     }
 }
 
 fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.ctx.ui.actions.send(Action::QueuePlaylist);
+    let _ = keys.ctx.ui.actions().send(Action::QueuePlaylist);
 }
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -163,7 +139,7 @@ fn space(_cx: &mut Cx<'_>, keys: &Keys) {
         keys.ctx.toggle_playback();
         return;
     }
-    let _ = keys.ctx.ui.actions.send(Action::PlaySelected);
+    let _ = keys.ctx.ui.actions().send(Action::PlaySelected);
 }
 
 /// `z`: the next sidebar position, for this run only. The settings row is
@@ -190,13 +166,9 @@ fn toggle_style(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
-    if let Some(grid) = keys.ctx.ui.lists.active_grid.borrow().as_ref() {
-        grid.move_left();
-    }
+    let _ = keys.ctx.ui.move_grid_horizontal(false);
 }
 
 fn grid_right(_cx: &mut Cx<'_>, keys: &Keys) {
-    if let Some(grid) = keys.ctx.ui.lists.active_grid.borrow().as_ref() {
-        grid.move_right();
-    }
+    let _ = keys.ctx.ui.move_grid_horizontal(true);
 }

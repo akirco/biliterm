@@ -28,7 +28,7 @@ impl App {
         } else if current == Screen::User {
             self.leave_user();
         }
-        self.ui.layout.nav.select_page(target);
+        self.ui.select_page(target);
         self.page.borrow_mut().enter_page(target);
         load::load(self);
     }

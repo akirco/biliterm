@@ -14,8 +14,8 @@ pub(crate) fn unfollow(base: &App, author: AuthorId) {
     }
     let backend = base.provider();
     let cache = base.cache.clone();
-    let toast = base.ui.toast.clone();
-    let actions = base.ui.actions.clone();
+    let toast = base.ui.toast();
+    let actions = base.ui.actions();
     let weak = base.weak();
     let future = async move { backend.follow(author, false).await };
     let _ = base.tui.spawn(future, move |cx, result| match result {

@@ -46,23 +46,23 @@ pub fn run() -> opentui::Result<()> {
     let app = App::new(&tui, &client, providers, &ui);
     // Drop entries that are past their TTL before the first page is loaded.
     app.cache.prune();
-    app.ui.prefs.set_theme_index(theme_index);
+    app.ui.prefs().set_theme_index(theme_index);
     app.remember_nav_position(settings.nav_position);
     // The cache lifetime applies before the first page is loaded.
     let ttl_minutes = settings.cache_ttl_minutes.max(1);
-    app.ui.prefs.set_ttl_minutes(ttl_minutes);
+    app.ui.prefs().set_ttl_minutes(ttl_minutes);
     app.cache.set_ttl(u64::from(ttl_minutes) * 60);
-    app.ui.prefs.set_mpv_background(settings.mpv_background);
-    event::install(&app, &ui.layout.nav);
+    app.ui.prefs().set_mpv_background(settings.mpv_background);
+    event::install(&app);
     login::install(&app);
 
     // When configured for it, the external player waits in the background so
     // the first click only has to send it a stream.
-    if app.ui.prefs.mpv_background() {
+    if app.ui.prefs().mpv_background() {
         crate::external::start();
     }
 
     load::load(&app);
-    ui.layout.nav.focus();
+    ui.focus_nav();
     tui.run()
 }

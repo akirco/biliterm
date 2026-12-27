@@ -154,4 +154,32 @@ impl Ui {
             input.set_value("");
         }
     }
+
+    /// Run the player's play/pause action when the video page has one.
+    pub(crate) fn toggle_play(&self) {
+        let action = self.detail.player.play.borrow().clone();
+        if let Some(action) = action {
+            action();
+        }
+    }
+
+    /// The rendered video panes the background extras patch in place.
+    pub(crate) fn video_panes(&self) -> Option<(View, View)> {
+        let info = self.detail.content.info_col.borrow().clone()?;
+        let comments = self.detail.content.comments_box.borrow().clone()?;
+        Some((info, comments))
+    }
+
+    /// The comment list pane of the current render, for an order change.
+    pub(crate) fn comments_box(&self) -> Option<View> {
+        self.detail.content.comments_box.borrow().clone()
+    }
+
+    /// The player's clock and cid cells for a seeded detail page.
+    pub(crate) fn video_seed(&self) -> (Rc<Cell<u64>>, Rc<Cell<i64>>) {
+        (
+            self.detail.player.known_length.clone(),
+            self.detail.player.cid.clone(),
+        )
+    }
 }

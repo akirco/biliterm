@@ -7,21 +7,19 @@ use crate::App;
 use crate::action::Action;
 use crate::app::login;
 use crate::model::page::{Page, Screen};
-use crate::ui::Nav;
 use crate::ui::{help, login_dialog};
 use keys::{BINDINGS, Keys};
-use opentui::prelude::SelectAction;
 use std::cell::Cell;
 
 /// Install keyboard and mouse handlers for the root layout.
-pub(crate) fn install(ctx: &App, nav: &Nav) {
+pub(crate) fn install(ctx: &App) {
     let app = ctx.tui.clone();
 
     // A click on the sidebar sends the same action a key does, so the
     // controller has one entry point for "switch page".
     {
-        let actions = ctx.ui.actions.clone();
-        nav.on_click(move |page| {
+        let actions = ctx.ui.actions();
+        ctx.ui.on_nav_click(move |page| {
             let _ = actions.send(Action::GoTo(page));
         });
     }
@@ -41,76 +39,42 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 let page = ctx.page.borrow();
                 page.screen() == Screen::List(Page::Search) && page.keyword().is_empty()
             };
-            if key.matches("shift+tab") {
-                let pages = ctx.ui.layout.nav.pages();
-                if !pages.is_empty() {
-                    let current = ctx.ui.layout.nav.selected();
-                    let previous = if current == 0 {
-                        pages.len() - 1
-                    } else {
-                        current - 1
-                    };
-                    ctx.go_to(pages[previous]);
+            let handled = if key.matches("shift+tab") {
+                if let Some(page) = ctx.ui.cycle_nav(false) {
+                    ctx.go_to(page);
                 }
-                cx.prevent_default();
-                cx.stop_propagation();
+                true
             } else if key.matches("tab") {
-                let pages = ctx.ui.layout.nav.pages();
-                if !pages.is_empty() {
-                    let next = (ctx.ui.layout.nav.selected() + 1) % pages.len();
-                    ctx.go_to(pages[next]);
+                if let Some(page) = ctx.ui.cycle_nav(true) {
+                    ctx.go_to(page);
                 }
-                cx.prevent_default();
-                cx.stop_propagation();
+                true
             } else if (key.matches("down")
                 && hot_search
                 && crate::ui::move_hot(&ctx.view_context(), 1))
                 || (key.matches("up") && hot_search && crate::ui::move_hot(&ctx.view_context(), -1))
+                || (key.matches("down") && ctx.ui.move_grid_vertical(true))
+                || (key.matches("up") && ctx.ui.move_grid_vertical(false))
             {
-                cx.prevent_default();
-                cx.stop_propagation();
-            } else if key.matches("down")
-                && let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref()
-            {
-                grid.move_down();
-                cx.prevent_default();
-                cx.stop_propagation();
-            } else if key.matches("up")
-                && let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref()
-            {
-                grid.move_up();
-                cx.prevent_default();
-                cx.stop_propagation();
+                true
             } else if key.matches("down") || key.matches("j") {
                 if ctx.page.borrow().screen() == Screen::Video {
-                    if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
-                        scroll.scroll_by(0.0, 1.0);
-                        cx.prevent_default();
-                        cx.stop_propagation();
-                    }
+                    ctx.ui.scroll_detail(true)
                 } else {
-                    let list = ctx.ui.lists.secondary.borrow().clone();
-                    if let Some(list) = list {
-                        list.perform(SelectAction::MoveDown);
-                        cx.prevent_default();
-                        cx.stop_propagation();
-                    }
+                    ctx.ui.move_secondary(true)
                 }
             } else if key.matches("up") || key.matches("k") {
                 if ctx.page.borrow().screen() == Screen::Video {
-                    if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
-                        scroll.scroll_by(0.0, -1.0);
-                        cx.prevent_default();
-                        cx.stop_propagation();
-                    }
+                    ctx.ui.scroll_detail(false)
                 } else {
-                    let list = ctx.ui.lists.secondary.borrow().clone();
-                    if let Some(list) = list {
-                        list.perform(SelectAction::MoveUp);
-                        cx.prevent_default();
-                        cx.stop_propagation();
-                    }
+                    ctx.ui.move_secondary(false)
                 }
+            } else {
+                false
+            };
+            if handled {
+                cx.prevent_default();
+                cx.stop_propagation();
             }
         });
     }
@@ -198,7 +162,7 @@ mod tests {
             std::rc::Rc::new(crate::api::Providers::single(backend)),
             &ui,
         );
-        install(&ctx, &ui.layout.nav);
+        install(&ctx);
 
         tui.feed(b"?");
         assert!(help::is_open(&ui), "`?` should open the shortcuts");

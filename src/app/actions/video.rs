@@ -28,7 +28,7 @@ fn known_actions(base: &App, video: &ContentId) -> VideoActions {
 fn finish_toggle(base: &App, video: &ContentId, flag: Flag, value: bool, message: &str) {
     base.record_video_action(video, flag, value);
     crate::ui::paint_flag(&base.ui, base.tui.theme(), flag, value);
-    notify_toast(&base.tui, &base.ui.toast, message);
+    notify_toast(&base.tui, &base.ui.toast(), message);
     crate::app::load::video_extras::refresh(base);
 }
 
@@ -139,7 +139,7 @@ pub(crate) fn add_toview(base: &App, video: &ContentId) {
         return;
     }
     let provider = base.provider();
-    let toast = base.ui.toast.clone();
+    let toast = base.ui.toast();
     let tui = base.tui.clone();
     let video_for_request = video.clone();
     let future = async move { provider.toview_add(video_for_request).await };

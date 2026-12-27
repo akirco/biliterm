@@ -43,16 +43,15 @@ where
 /// Debounce a side-list selection: a fast wheel scroll crosses many rows, so
 /// only the row it stops on triggers a page load.
 pub(crate) fn debounce_reload(app: &App, screen: Screen) {
-    let timer_slot = app.ui.lists.list_timer.clone();
-    if let Some(timer) = timer_slot.borrow_mut().take() {
+    if let Some(timer) = app.ui.replace_list_timer(None) {
         app.tui.cancel_timer(timer);
     }
     let weak = app.weak();
-    let slot = timer_slot.clone();
+    let ui = app.ui.clone();
     let timer = app
         .tui
         .set_timeout(std::time::Duration::from_millis(150), move |_cx| {
-            slot.borrow_mut().take();
+            ui.replace_list_timer(None);
             if let Some(base) = weak.upgrade() {
                 let same_screen = base.page.borrow().screen() == screen;
                 if same_screen {
@@ -60,7 +59,7 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
                 }
             }
         });
-    *timer_slot.borrow_mut() = Some(timer);
+    app.ui.replace_list_timer(Some(timer));
 }
 
 /// Record the selection a freshly loaded list page implies, normalize the selection,

@@ -229,7 +229,7 @@ fn the_bvid_line_carries_the_publish_time() {
 #[test]
 fn escape_blurs_the_comment_field_before_leaving_the_video() {
     let (app, ctx) = fixture();
-    crate::event::install(&ctx, &ctx.ui.layout.nav);
+    crate::event::install(&ctx);
     ctx.detail
         .borrow_mut()
         .set_tab(crate::model::view::DetailTab::Comments);

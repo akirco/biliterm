@@ -4,7 +4,6 @@
 //! them through these semantic entry points instead of patching widgets
 //! directly.
 
-pub(crate) use super::components::Nav;
 pub(crate) use super::components::toast::{notify, notify_toast};
 pub(crate) use super::context::{Images, PlaybackService, ViewContext};
 pub(crate) use super::dialogs::{help, login as login_dialog};

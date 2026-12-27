@@ -126,14 +126,7 @@ pub(crate) fn thread<Fut, F>(
 
 /// Load the right pane of a split page after the page itself has been drawn.
 pub(super) fn load_side_pane(app: &App) {
-    let Some(right) = app
-        .ui
-        .lists
-        .split_panels
-        .borrow()
-        .as_ref()
-        .map(|(_, right)| right.clone())
-    else {
+    let Some(right) = app.ui.split_right() else {
         return;
     };
     let screen = app.page.borrow().screen();

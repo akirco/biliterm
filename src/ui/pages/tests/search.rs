@@ -91,7 +91,7 @@ fn the_search_field_matches_the_comment_field() {
 #[test]
 fn a_search_with_results_gives_the_arrows_to_the_grid() {
     let f = fixture();
-    crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
+    crate::event::install(&f.ctx);
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Search));
@@ -129,7 +129,7 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
 #[test]
 fn escape_blurs_the_search_field_then_clears_the_results() {
     let f = fixture();
-    crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
+    crate::event::install(&f.ctx);
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Search));
@@ -166,7 +166,7 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
 fn the_hot_list_highlights_and_enters_the_picked_query() {
     let _guard = HOT_CACHE.lock().unwrap();
     let f = fixture();
-    crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
+    crate::event::install(&f.ctx);
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
     f.app.app().set_theme(theme);
     f.ctx
@@ -223,7 +223,7 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
 fn the_hot_list_pages_with_n_and_p() {
     let _guard = HOT_CACHE.lock().unwrap();
     let f = fixture();
-    crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
+    crate::event::install(&f.ctx);
     let words: Vec<String> = (1..=50).map(|number| format!("词{number}")).collect();
     f.ctx.cache.store_hot(&words);
     {

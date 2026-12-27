@@ -120,9 +120,7 @@ impl App {
             playback: playback_service(tui, client, provider),
         }));
         app.ui
-            .layout
-            .nav
-            .set_entries(&crate::ui::nav_entries(app.capabilities()));
+            .set_nav_entries(&crate::ui::nav_entries(app.capabilities()));
         app.install_actions();
         app
     }
@@ -175,7 +173,7 @@ impl App {
             detail: self.detail.borrow().view(),
             viewer,
             capabilities: self.capabilities(),
-            actions: self.ui.actions.clone(),
+            actions: self.ui.actions(),
             images: self.images.clone(),
             playback: self.playback.clone(),
         }

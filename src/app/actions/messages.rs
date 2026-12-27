@@ -9,7 +9,7 @@ use crate::model::page::{Page, PageRequest};
 pub(crate) fn send(base: &App, talker: i64, text: &str) {
     let backend = base.provider();
     let cache = base.cache.clone();
-    let actions = base.ui.actions.clone();
+    let actions = base.ui.actions();
     let text = text.to_string();
     let future = async move { backend.send_message(talker, text).await };
     let _ = base.tui.spawn(future, move |_cx, result| {
