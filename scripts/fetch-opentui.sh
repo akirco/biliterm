@@ -37,7 +37,9 @@ fi
 
 archive="opentui-native-v${version}-${target}.zip"
 mkdir -p vendor/opentui-native
-tmpdir="$(mktemp -d)"
+tmpbase="${TMPDIR:-/tmp}"
+tmpbase="${tmpbase%/}"
+tmpdir="$(mktemp -d "${tmpbase}/biliterm-opentui.XXXXXX")"
 trap 'rm -rf "$tmpdir"' EXIT
 archive_path="${tmpdir}/${archive}"
 echo "Downloading ${archive}..."
