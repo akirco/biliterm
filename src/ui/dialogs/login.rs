@@ -4,7 +4,7 @@
 //! module only draws the dialog and updates its status line.
 
 use super::{Frame, frame};
-use crate::ui::dims::LOGIN_WIDTH;
+use crate::ui::sizes::LOGIN_WIDTH;
 use crate::ui::state::Ui;
 use crate::ui::style::{overlay_fill, style_dialog_panel};
 use opentui::prelude::*;

@@ -33,12 +33,12 @@ pub(crate) fn nav_entries(capabilities: Capabilities) -> Vec<NavEntry> {
 mod components;
 mod context;
 mod dialogs;
-mod dims;
 mod facade;
 mod format;
 mod layouts;
 mod pages;
 mod prefs;
+mod sizes;
 mod state;
 mod style;
 mod video;

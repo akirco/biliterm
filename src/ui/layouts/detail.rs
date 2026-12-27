@@ -5,7 +5,7 @@
 //! builders only put their components and content into the slots.
 
 use crate::theme::ThemeExt;
-use crate::ui::dims::DETAIL_SIDE_PERCENT;
+use crate::ui::sizes::DETAIL_SIDE_PERCENT;
 use crate::ui::style::{panel, stack_gap};
 use opentui::prelude::*;
 

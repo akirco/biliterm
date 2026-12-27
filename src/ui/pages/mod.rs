@@ -1,15 +1,15 @@
 //! The pages, one module each, and the small bits they share.
 //!
 //! Entry point: `render` dispatches the loaded payload to the page module that
-//! owns the screen. Shared pane and grid helpers live in [`common`].
+//! owns the screen. Shared pane and grid helpers live in [`shared`].
 
-mod common;
 pub(crate) mod favorites;
 pub(crate) mod following;
 pub(crate) mod history;
 pub(crate) mod messages;
 pub(crate) mod profile;
 pub(crate) mod search;
+mod shared;
 
 use favorites::render_favorites;
 use following::render_following;
@@ -19,7 +19,7 @@ use profile::{render_profile, render_user};
 use search::render_search;
 pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
-pub(crate) use common::{List, fill_side_cards, fill_side_results, main_grid};
+pub(crate) use shared::{List, fill_side_cards, fill_side_results, main_grid};
 
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};

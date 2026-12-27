@@ -3,7 +3,7 @@
 //! The frame comes from [`super::frame`]; this module only fills the body and
 //! styles the rows.
 
-use crate::ui::dims::HELP_WIDTH;
+use crate::ui::sizes::HELP_WIDTH;
 use crate::ui::state::Ui;
 use crate::ui::style::{overlay_fill, style_dialog_panel};
 use opentui::prelude::*;

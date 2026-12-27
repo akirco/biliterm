@@ -8,7 +8,7 @@ use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{VideoCard, add_notice};
 use crate::ui::context::Images;
-use crate::ui::dims::CARD_HEIGHT;
+use crate::ui::sizes::CARD_HEIGHT;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
