@@ -5,6 +5,7 @@ use super::*;
 use crate::App;
 use crate::api::Answer;
 use crate::api::Provider;
+use crate::model::Card;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::model::{FollowUser, MessageLine, MessageThread, Profile};
 use crate::settings::StyleMode;
