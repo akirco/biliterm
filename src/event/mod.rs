@@ -6,7 +6,7 @@ mod keys;
 use crate::App;
 use crate::action::Action;
 use crate::app::login;
-use crate::model::page::{Page, Screen};
+use crate::model::page::Screen;
 use crate::ui::{help, login_dialog};
 use keys::{BINDINGS, Keys};
 use std::cell::Cell;
@@ -35,10 +35,7 @@ pub(crate) fn install(ctx: &App) {
                 cx.prevent_default();
                 return;
             }
-            let hot_search = {
-                let page = ctx.page.borrow();
-                page.screen() == Screen::List(Page::Search) && page.keyword().is_empty()
-            };
+            let hot_search = ctx.hot_search_open();
             let handled = if key.matches("shift+tab") {
                 if let Some(page) = ctx.ui.cycle_nav(false) {
                     ctx.go_to(page);
@@ -58,13 +55,13 @@ pub(crate) fn install(ctx: &App) {
             {
                 true
             } else if key.matches("down") || key.matches("j") {
-                if ctx.page.borrow().screen() == Screen::Video {
+                if ctx.screen() == Screen::Video {
                     ctx.ui.scroll_detail(true)
                 } else {
                     ctx.ui.move_secondary(true)
                 }
             } else if key.matches("up") || key.matches("k") {
-                if ctx.page.borrow().screen() == Screen::Video {
+                if ctx.screen() == Screen::Video {
                     ctx.ui.scroll_detail(false)
                 } else {
                     ctx.ui.move_secondary(false)

@@ -60,7 +60,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
         keys.ctx.ui.focus_nav();
         return;
     }
-    let screen = keys.ctx.page.borrow().screen();
+    let screen = keys.ctx.screen();
     // On the search page the first Escape leaves a focused field; once the
     // field is not focused, Escape clears the results and shows the hot list.
     if screen == Screen::List(Page::Search) {
@@ -68,7 +68,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
             keys.ctx.ui.focus_nav();
             return;
         }
-        if !keys.ctx.page.borrow().keyword().is_empty() {
+        if !keys.ctx.hot_search_open() {
             let _ = keys.ctx.ui.actions().send(Action::ClearSearch);
             return;
         }
@@ -92,20 +92,15 @@ fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.ctx.change_following_videos(1);
 }
 
-fn hot_search_open(keys: &Keys) -> bool {
-    let page = keys.ctx.page.borrow();
-    page.screen() == Screen::List(Page::Search) && page.keyword().is_empty()
-}
-
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if hot_search_open(keys) && crate::ui::turn_hot_page(&keys.ctx.view_context(), -1) {
+    if keys.ctx.hot_search_open() && crate::ui::turn_hot_page(&keys.ctx.view_context(), -1) {
         return;
     }
     keys.ctx.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if hot_search_open(keys) && crate::ui::turn_hot_page(&keys.ctx.view_context(), 1) {
+    if keys.ctx.hot_search_open() && crate::ui::turn_hot_page(&keys.ctx.view_context(), 1) {
         return;
     }
     keys.ctx.change_page(1);
@@ -114,16 +109,11 @@ fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
 fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     // Before a query is typed, the search page shows the trending list: Enter
     // runs the highlighted one instead of opening a card.
+    if keys.ctx.hot_search_open()
+        && let Some(word) = keys.ctx.ui.hot_picked()
     {
-        let page = keys.ctx.page.borrow();
-        if page.screen() == Screen::List(Page::Search) && page.keyword().is_empty() {
-            let word = keys.ctx.ui.hot_picked();
-            drop(page);
-            if let Some(word) = word {
-                let _ = keys.ctx.ui.actions().send(Action::SubmitSearch(word));
-                return;
-            }
-        }
+        let _ = keys.ctx.ui.actions().send(Action::SubmitSearch(word));
+        return;
     }
     if let Some(card) = keys.ctx.ui.selected_card() {
         keys.ctx.open_video(card);
@@ -135,7 +125,7 @@ fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.page.borrow().screen() == Screen::Video {
+    if keys.ctx.screen() == Screen::Video {
         keys.ctx.toggle_playback();
         return;
     }

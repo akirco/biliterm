@@ -1,6 +1,5 @@
 use crate::action::Action;
 use crate::model::Card;
-use crate::model::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
@@ -240,7 +239,7 @@ fn build_hot_page(ctx: &ViewContext) {
 /// Move the trending highlight by delta rows. Returns false when the search
 /// page has nothing to move, so the caller can try the next handler.
 pub(crate) fn move_hot(ctx: &ViewContext, delta: i32) -> bool {
-    if ctx.page.screen != Screen::List(Page::Search) || !ctx.page.keyword.is_empty() {
+    if !ctx.page.hot_search_open() {
         return false;
     }
     let Some(list) = ctx.ui.hot.borrow().list.clone() else {
@@ -261,7 +260,7 @@ pub(crate) fn move_hot(ctx: &ViewContext, delta: i32) -> bool {
 /// Turn the trending list's page. Returns false when the search page is not
 /// showing it, so the caller can turn the results page instead.
 pub(crate) fn turn_hot_page(ctx: &ViewContext, delta: i32) -> bool {
-    if ctx.page.screen != Screen::List(Page::Search) || !ctx.page.keyword.is_empty() {
+    if !ctx.page.hot_search_open() {
         return false;
     }
     let (pages, page) = {

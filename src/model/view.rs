@@ -93,6 +93,13 @@ pub(crate) struct PageView {
     pub message: Option<Rc<Thread>>,
 }
 
+impl PageView {
+    /// Whether the Search page is showing its trending list instead of results.
+    pub(crate) fn hot_search_open(&self) -> bool {
+        self.screen == Screen::List(Page::Search) && self.keyword.is_empty()
+    }
+}
+
 impl Default for PageView {
     fn default() -> Self {
         Self {

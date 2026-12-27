@@ -8,6 +8,16 @@ use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
 
 impl App {
+    /// The screen currently showing.
+    pub(crate) fn screen(&self) -> Screen {
+        self.page.borrow().screen()
+    }
+
+    /// Whether the Search page is showing its trending list instead of results.
+    pub(crate) fn hot_search_open(&self) -> bool {
+        self.page.borrow().hot_search_open()
+    }
+
     pub(crate) fn go_to(&self, target: Page) {
         if !self.capabilities().supports_page(target) {
             crate::ui::notify(&self.tui, &self.ui, "当前数据源不支持该页面");
