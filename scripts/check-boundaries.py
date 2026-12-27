@@ -111,7 +111,7 @@ for path in each(
     "external.rs",
     "paths.rs",
     "settings.rs",
-    "format.rs",
+    "text.rs",
     "quality.rs",
 ):
     check(

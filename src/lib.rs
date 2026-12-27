@@ -12,7 +12,7 @@
 //! - `ui`: the view. Layouts, pages, and components; it never calls the
 //!   controller.
 //! - `api`, `cache`, `playback`, `external`, `paths`: the outside world.
-//! - `model`, `quality`, `format`, `settings`: plain data and its formatting,
+//! - `model`, `quality`, `text`, `settings`: plain data and its formatting,
 //!   with no widget or request code.
 //!
 //! `App` is the one value that carries the handles across those layers.
@@ -30,10 +30,10 @@ mod paths;
 mod playback;
 
 // Plain data, free of widgets and requests.
-mod format;
 mod model;
 mod quality;
 mod settings;
+mod text;
 
 // The controller and the view.
 mod event;

@@ -2,9 +2,9 @@
 //! counters shown beside the player.
 
 use crate::api::{ApiError, expect_data};
-use crate::format::clean;
 use crate::model::VideoComment;
 use crate::model::VideoPart;
+use crate::text::clean;
 use bili::comment::CommentReply;
 use bili::video::PlayurlRequest;
 use bili::{BiliClient, VideoRef};

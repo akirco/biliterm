@@ -1,8 +1,8 @@
 //! Message sessions and their text content.
 
 use crate::api::{ApiError, expect_data};
-use crate::format::{clean, strip_control};
 use crate::model::{MessageLine, MessageThread, NoticeItem};
+use crate::text::{clean, strip_control};
 use bili::message::{Message, Session};
 use bili::{BiliClient, Params};
 use std::collections::HashMap;

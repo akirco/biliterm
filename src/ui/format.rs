@@ -8,7 +8,7 @@ use std::time::Duration;
 
 /// Clean, then cut to `limit` characters with an ellipsis.
 pub(crate) fn clip(text: &str, limit: usize) -> String {
-    let cleaned = crate::format::clean(text);
+    let cleaned = crate::text::clean(text);
     if cleaned.chars().count() > limit {
         let mut out = String::with_capacity(limit.saturating_add(2));
         for ch in cleaned.chars().take(limit.saturating_sub(1)) {
