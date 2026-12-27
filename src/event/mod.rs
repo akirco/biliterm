@@ -36,7 +36,7 @@ pub(crate) fn install(ctx: &App) {
                 cx.prevent_default();
                 return;
             }
-            let hot_search = ctx.hot_search_open();
+            let trending_search = ctx.trending_search_open();
             let handled = if key.matches("shift+tab") {
                 if let Some(page) = ctx.ui.cycle_nav(false) {
                     ctx.go_to(page);
@@ -48,9 +48,11 @@ pub(crate) fn install(ctx: &App) {
                 }
                 true
             } else if (key.matches("down")
-                && hot_search
-                && crate::ui::move_hot(&ctx.view_context(), 1))
-                || (key.matches("up") && hot_search && crate::ui::move_hot(&ctx.view_context(), -1))
+                && trending_search
+                && crate::ui::move_trending(&ctx.view_context(), 1))
+                || (key.matches("up")
+                    && trending_search
+                    && crate::ui::move_trending(&ctx.view_context(), -1))
                 || (key.matches("down") && ctx.ui.move_grid_vertical(true))
                 || (key.matches("up") && ctx.ui.move_grid_vertical(false))
             {

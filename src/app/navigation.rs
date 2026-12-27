@@ -14,8 +14,8 @@ impl App {
     }
 
     /// Whether the Search page is showing its trending list instead of results.
-    pub(crate) fn hot_search_open(&self) -> bool {
-        self.page.borrow().hot_search_open()
+    pub(crate) fn trending_search_open(&self) -> bool {
+        self.page.borrow().trending_search_open()
     }
 
     pub(crate) fn go_to(&self, target: Page) {

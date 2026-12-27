@@ -75,9 +75,9 @@ struct ThreadEntryRef<'a> {
     lines: &'a [MessageLine],
 }
 
-/// The borrowed form of [`HotEntry`] for [`Cache::store_hot`].
+/// The borrowed form of [`TrendingEntry`] for [`Cache::store_trending`].
 #[derive(Serialize)]
-struct HotEntryRef<'a> {
+struct TrendingEntryRef<'a> {
     at: u64,
     keywords: &'a [String],
 }
@@ -315,27 +315,27 @@ impl Cache {
         self.remove_key(&Self::thread_key(talker));
     }
 
-    pub(crate) fn load_hot(&self) -> Option<Vec<String>> {
+    pub(crate) fn load_trending(&self) -> Option<Vec<String>> {
         let dir = self.dir()?;
-        let entry: HotEntry = read_in(dir, HOT_KEY)?;
+        let entry: TrendingEntry = read_in(dir, TRENDING_KEY)?;
         if !self.fresh(entry.at) {
-            remove_in(dir, HOT_KEY);
+            remove_in(dir, TRENDING_KEY);
             return None;
         }
         Some(entry.keywords)
     }
 
     #[cfg(test)]
-    pub(crate) fn remove_hot(&self) {
-        self.remove_key(HOT_KEY);
+    pub(crate) fn remove_trending(&self) {
+        self.remove_key(TRENDING_KEY);
     }
 
-    pub(crate) fn store_hot(&self, keywords: &[String]) {
+    pub(crate) fn store_trending(&self, keywords: &[String]) {
         if let Some(dir) = self.dir() {
             write_in(
                 dir,
-                HOT_KEY,
-                &HotEntryRef {
+                TRENDING_KEY,
+                &TrendingEntryRef {
                     at: now(),
                     keywords,
                 },
@@ -411,12 +411,13 @@ impl Cache {
 }
 
 #[derive(Serialize, Deserialize)]
-struct HotEntry {
+struct TrendingEntry {
     at: u64,
     keywords: Vec<String>,
 }
 
-const HOT_KEY: &str = "search-hot-50";
+// Keep the old file name so existing caches survive the rename.
+const TRENDING_KEY: &str = "search-hot-50";
 
 fn ensure_schema(dir: &Path) {
     let marker = dir.join(".schema");
@@ -662,16 +663,16 @@ mod tests {
     }
 
     #[test]
-    fn hot_searches_are_cached_with_the_same_lifetime() {
-        let dir = test_dir("hot");
+    fn trending_searches_are_cached_with_the_same_lifetime() {
+        let dir = test_dir("trending");
         let cache = Cache::in_dir(dir.clone());
-        cache.store_hot(&["甲".to_string(), "乙".to_string()]);
+        cache.store_trending(&["甲".to_string(), "乙".to_string()]);
         assert_eq!(
-            cache.load_hot(),
+            cache.load_trending(),
             Some(vec!["甲".to_string(), "乙".to_string()])
         );
-        cache.remove_hot();
-        assert!(cache.load_hot().is_none());
+        cache.remove_trending();
+        assert!(cache.load_trending().is_none());
         let _ = std::fs::remove_dir_all(&dir);
     }
 }

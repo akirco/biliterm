@@ -13,7 +13,7 @@ use crate::ui::components::toast::Toast;
 use crate::ui::context::ViewContext;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::dialogs::{help, login};
-use crate::ui::pages::{HotList, List};
+use crate::ui::pages::{List, TrendingList};
 use crate::ui::prefs::Prefs;
 use crate::ui::state::Ui;
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
@@ -90,7 +90,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
         },
         prefs: Prefs::new(style_mode, border),
         hover: Rc::new(RefCell::new(Vec::new())),
-        hot: Rc::new(RefCell::new(HotList::default())),
+        trending: Rc::new(RefCell::new(TrendingList::default())),
         search_input: Rc::new(RefCell::new(None)),
         actions: app.proxy(),
     }

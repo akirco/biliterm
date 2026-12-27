@@ -105,7 +105,7 @@ impl PageState {
     }
 
     /// Whether the Search page is showing its trending list instead of results.
-    pub(crate) fn hot_search_open(&self) -> bool {
+    pub(crate) fn trending_search_open(&self) -> bool {
         self.screen == Screen::List(Page::Search) && self.keyword.is_empty()
     }
 

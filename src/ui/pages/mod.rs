@@ -17,7 +17,7 @@ use history::render_history;
 use messages::{render_messages, render_notices};
 use profile::{render_profile, render_user};
 use search::render_search;
-pub(crate) use search::{HotList, move_hot, turn_hot_page};
+pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
 pub(crate) use common::{List, fill_side_cards, fill_side_results, main_grid};
 
@@ -70,7 +70,7 @@ pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
     // handlers hold a \`Weak\` to this slot, so dropping the entries is what
     // lets the old page's views be freed.
     ctx.ui.hover.borrow_mut().clear();
-    ctx.ui.hot.borrow_mut().clear();
+    ctx.ui.trending.borrow_mut().clear();
     ctx.ui.search_input.borrow_mut().take();
     ctx.ui.lists.active_grid.borrow_mut().take();
     ctx.ui.lists.secondary.borrow_mut().take();

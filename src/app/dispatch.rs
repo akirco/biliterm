@@ -103,22 +103,22 @@ fn handle(app: &App, action: &Action) {
                 load::debounce_reload(app, Screen::List(Page::Messages));
             }
         }
-        Action::LoadHot => {
-            if let Some(words) = app.load_hot_searches() {
+        Action::LoadTrending => {
+            if let Some(words) = app.load_trending_searches() {
                 let view = app.view_context();
-                crate::ui::fill_hot(&view, words);
+                crate::ui::fill_trending(&view, words);
                 return;
             }
             let backend = app.provider();
             let weak = app.weak();
-            let future = async move { backend.hot_searches().await };
+            let future = async move { backend.trending_searches().await };
             let _ = app.tui.spawn(future, move |_cx, result| {
                 if let Ok(words) = result
                     && let Some(base) = weak.upgrade()
                 {
-                    base.remember_hot_searches(&words);
+                    base.remember_trending_searches(&words);
                     let view = base.view_context();
-                    crate::ui::fill_hot(&view, words);
+                    crate::ui::fill_trending(&view, words);
                 }
             });
         }

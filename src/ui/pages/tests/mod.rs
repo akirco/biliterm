@@ -107,8 +107,8 @@ fn find_cell(capture: &opentui::native::Capture, symbol: &str) -> Option<(u32, u
 
 /// The trending list starts with its first row highlighted, and Enter runs
 /// that query instead of opening a card.
-/// The hot list lives in one cache file; these tests take turns with it.
-static HOT_CACHE: std::sync::Mutex<()> = std::sync::Mutex::new(());
+/// The trending list lives in one cache file; these tests take turns with it.
+static TRENDING_CACHE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 mod following;
 mod messages;

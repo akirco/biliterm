@@ -15,7 +15,7 @@ use std::sync::Arc;
 /// them on screen, and the select drawing it. Up/Down and the pointer move the
 /// highlight; n/p turn the page.
 #[derive(Clone, Default)]
-pub(crate) struct HotList {
+pub(crate) struct TrendingList {
     /// The select the page of queries is drawn in, so a page turn can replace
     /// its options without rebuilding the page.
     list: Option<Select>,
@@ -31,7 +31,7 @@ pub(crate) struct HotList {
     requested: bool,
 }
 
-impl HotList {
+impl TrendingList {
     pub(crate) fn clear(&mut self) {
         *self = Self::default();
     }
@@ -52,8 +52,8 @@ impl HotList {
 impl Ui {
     /// The keyword the trending list has highlighted, for Enter on an empty
     /// search field.
-    pub(crate) fn hot_picked(&self) -> Option<String> {
-        self.hot.borrow().picked()
+    pub(crate) fn trending_picked(&self) -> Option<String> {
+        self.trending.borrow().picked()
     }
 }
 
@@ -76,8 +76,8 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
 
     if keyword.is_empty() {
         // Nothing typed yet: the trending list stands in for the results.
-        if ctx.capabilities.hot_search {
-            render_hot(ctx);
+        if ctx.capabilities.trending_search {
+            render_trending(ctx);
         } else {
             add_notice(
                 &ctx.tui,
@@ -97,12 +97,12 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
 
     // The handler turns Enter into a search command; the controller records
     // the query and loads the page.
-    let hot = ctx.ui.hot.clone();
+    let trending = ctx.ui.trending.clone();
     let actions = ctx.actions.clone();
     input.on_submit(move |_cx, text| {
         let text = text.trim().to_string();
         let text = if text.is_empty() {
-            hot.borrow().picked.clone().unwrap_or_default()
+            trending.borrow().picked.clone().unwrap_or_default()
         } else {
             text
         };
@@ -118,12 +118,12 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
 
 /// How many trending queries one page shows. The API caps the list at 50, so
 /// paging is local over what was fetched.
-const HOT_PAGE_SIZE: usize = 25;
+const TRENDING_PAGE_SIZE: usize = 25;
 
 /// The trending searches, shown until something is typed. Moving the
 /// highlight records the pick; Enter on the empty field, or activating the
 /// highlighted row, runs it.
-fn render_hot(ctx: &ViewContext) {
+fn render_trending(ctx: &ViewContext) {
     let app = &ctx.tui;
     let theme = app.theme();
     // The heading is there before the words arrive, so the page never looks
@@ -132,7 +132,7 @@ fn render_hot(ctx: &ViewContext) {
     let head_row = View::new(app).row().padding_x(2);
     head_row.add(&head);
     // The built-in select draws the queries, scrolls them, and answers the
-    // pointer; Up/Down reach it through move_hot. The scroll hint matters
+    // pointer; Up/Down reach it through move_trending. The scroll hint matters
     // here: a page holds more rows than a short terminal shows.
     let list = Select::new(app)
         .show_description(false)
@@ -146,78 +146,79 @@ fn render_hot(ctx: &ViewContext) {
     column.add(&head_row).add(&list);
     ctx.ui.layout.content.add(&column);
     {
-        let mut hot = ctx.ui.hot.borrow_mut();
-        hot.list = Some(list.clone());
-        hot.head = Some(head);
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.list = Some(list.clone());
+        trending.head = Some(head);
     }
 
     // Moving the highlight only records the pick, so Enter on the empty field
     // runs the row under it. Activating the select (Enter on it, or a click on
     // the highlighted row) runs the query right away.
-    let hot_slot = ctx.ui.hot.clone();
+    let trending_slot = ctx.ui.trending.clone();
     list.on_change(move |_cx, index, _option| {
-        if let Some(word) = pick_at(&hot_slot, index) {
-            hot_slot.borrow_mut().picked = Some(word);
+        if let Some(word) = pick_trending_word(&trending_slot, index) {
+            trending_slot.borrow_mut().picked = Some(word);
         }
     });
 
-    let hot_slot = ctx.ui.hot.clone();
+    let trending_slot = ctx.ui.trending.clone();
     let actions = ctx.actions.clone();
     list.on_select(move |_cx, index, _option| {
-        let Some(word) = pick_at(&hot_slot, index) else {
+        let Some(word) = pick_trending_word(&trending_slot, index) else {
             return;
         };
         let _ = actions.send(Action::SubmitSearch(word));
     });
 
-    let hot = ctx.ui.hot.borrow();
-    if !hot.words.is_empty() {
+    let trending = ctx.ui.trending.borrow();
+    if !trending.words.is_empty() {
         return;
     }
-    if hot.requested {
+    if trending.requested {
         return;
     }
-    drop(hot);
-    ctx.ui.hot.borrow_mut().requested = true;
-    ctx.send(Action::LoadHot);
+    drop(trending);
+    ctx.ui.trending.borrow_mut().requested = true;
+    ctx.send(Action::LoadTrending);
 }
 
 /// Replace the trending list once the controller has the words.
-pub(crate) fn fill_hot(ctx: &ViewContext, words: Vec<String>) {
+pub(crate) fn fill_trending(ctx: &ViewContext, words: Vec<String>) {
     {
-        let mut hot = ctx.ui.hot.borrow_mut();
-        hot.words = words;
-        hot.page = 1;
-        hot.requested = true;
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.words = words;
+        trending.page = 1;
+        trending.requested = true;
     }
-    build_hot_page(ctx);
+    build_trending_page(ctx);
 }
 
 /// The query the option at index of the page on screen stands for.
-fn pick_at(hot: &Rc<RefCell<HotList>>, index: usize) -> Option<String> {
-    let hot = hot.borrow();
-    hot.words
-        .get((hot.page.max(1) - 1) * HOT_PAGE_SIZE + index)
+fn pick_trending_word(trending: &Rc<RefCell<TrendingList>>, index: usize) -> Option<String> {
+    let trending = trending.borrow();
+    trending
+        .words
+        .get((trending.page.max(1) - 1) * TRENDING_PAGE_SIZE + index)
         .cloned()
 }
 
-/// Draw the page held in the hot list, highlighting the first row or the one
+/// Draw the page held in the trending list, highlighting the first row or the one
 /// already picked.
-fn build_hot_page(ctx: &ViewContext) {
+fn build_trending_page(ctx: &ViewContext) {
     let (list, head, page, pages, options, selected, picked) = {
-        let hot = ctx.ui.hot.borrow();
-        let (Some(list), Some(head)) = (hot.list.clone(), hot.head.clone()) else {
+        let trending = ctx.ui.trending.borrow();
+        let (Some(list), Some(head)) = (trending.list.clone(), trending.head.clone()) else {
             return;
         };
-        let pages = if hot.words.is_empty() {
+        let pages = if trending.words.is_empty() {
             1
         } else {
-            hot.words.len().div_ceil(HOT_PAGE_SIZE)
+            trending.words.len().div_ceil(TRENDING_PAGE_SIZE)
         };
-        let page = hot.page.max(1).min(pages);
-        let start = (page - 1) * HOT_PAGE_SIZE;
-        let end = (start + HOT_PAGE_SIZE).min(hot.words.len());
-        let slice = &hot.words[start..end];
+        let page = trending.page.max(1).min(pages);
+        let start = (page - 1) * TRENDING_PAGE_SIZE;
+        let end = (start + TRENDING_PAGE_SIZE).min(trending.words.len());
+        let slice = &trending.words[start..end];
         // The rank continues across pages, so a query keeps its number wherever
         // it lands.
         let options: Vec<String> = slice
@@ -227,7 +228,7 @@ fn build_hot_page(ctx: &ViewContext) {
             .collect();
         let selected = slice
             .iter()
-            .position(|word| hot.picked.as_deref() == Some(word.as_str()))
+            .position(|word| trending.picked.as_deref() == Some(word.as_str()))
             .unwrap_or(0);
         let picked = slice.get(selected).cloned();
         (list, head, page, pages, options, selected, picked)
@@ -237,10 +238,10 @@ fn build_hot_page(ctx: &ViewContext) {
     let empty = options.is_empty();
     list.options(options);
     {
-        let mut hot = ctx.ui.hot.borrow_mut();
-        hot.page = page;
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.page = page;
         if !empty {
-            hot.picked = picked;
+            trending.picked = picked;
         }
     }
     if empty {
@@ -251,11 +252,11 @@ fn build_hot_page(ctx: &ViewContext) {
 
 /// Move the trending highlight by delta rows. Returns false when the search
 /// page has nothing to move, so the caller can try the next handler.
-pub(crate) fn move_hot(ctx: &ViewContext, delta: i32) -> bool {
-    if !ctx.page.hot_search_open() {
+pub(crate) fn move_trending(ctx: &ViewContext, delta: i32) -> bool {
+    if !ctx.page.trending_search_open() {
         return false;
     }
-    let Some(list) = ctx.ui.hot.borrow().list.clone() else {
+    let Some(list) = ctx.ui.trending.borrow().list.clone() else {
         return false;
     };
     if list.option_count() == 0 {
@@ -272,22 +273,22 @@ pub(crate) fn move_hot(ctx: &ViewContext, delta: i32) -> bool {
 
 /// Turn the trending list's page. Returns false when the search page is not
 /// showing it, so the caller can turn the results page instead.
-pub(crate) fn turn_hot_page(ctx: &ViewContext, delta: i32) -> bool {
-    if !ctx.page.hot_search_open() {
+pub(crate) fn turn_trending_page(ctx: &ViewContext, delta: i32) -> bool {
+    if !ctx.page.trending_search_open() {
         return false;
     }
     let (pages, page) = {
-        let hot = ctx.ui.hot.borrow();
-        if hot.words.is_empty() {
+        let trending = ctx.ui.trending.borrow();
+        if trending.words.is_empty() {
             return false;
         }
-        (hot.pages(HOT_PAGE_SIZE), hot.page)
+        (trending.pages(TRENDING_PAGE_SIZE), trending.page)
     };
     let next = (page as i32 + delta).clamp(1, pages as i32) as usize;
     if next == page {
         return true;
     }
-    ctx.ui.hot.borrow_mut().page = next;
-    build_hot_page(ctx);
+    ctx.ui.trending.borrow_mut().page = next;
+    build_trending_page(ctx);
     true
 }

@@ -98,7 +98,7 @@ pub(crate) async fn fetch_folder_items(
         .collect())
 }
 
-pub(super) fn card_hot(item: &VideoHotItem) -> Card {
+pub(super) fn card_popular(item: &VideoHotItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.owner.mid.0),
@@ -206,7 +206,7 @@ mod tests {
     }
 
     #[test]
-    fn a_hot_card_takes_the_endpoint_fields() {
+    fn a_popular_card_takes_the_endpoint_fields() {
         let item: VideoHotItem = from_json(serde_json::json!({
             "aid": 7,
             "bvid": "BV1xx411c7mD",
@@ -216,7 +216,7 @@ mod tests {
             "owner": {"mid": 42, "name": "一个很长很长很长很长很长的作者名"},
             "stat": {"view": 12345},
         }));
-        let card = card_hot(&item);
+        let card = card_popular(&item);
         assert_eq!(card.id, ContentId::bilibili("BV1xx411c7mD", 7));
         assert_eq!(card.author_id, AuthorId::bilibili(42));
         assert_eq!(card.play, Some(12345));

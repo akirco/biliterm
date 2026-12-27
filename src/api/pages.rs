@@ -1,7 +1,7 @@
 //! One function per sidebar page: the request, the login gate, and the
 //! mapping into `Loaded`. `fetch_page` only routes.
 
-use super::cards::{card_hot, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
+use super::cards::{card_popular, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
 use crate::model::provider::AuthorId;
@@ -36,7 +36,7 @@ pub(super) async fn popular(client: &BiliClient, page_no: u32) -> Result<Loaded,
     Ok(Loaded::Cards(
         data.list
             .into_iter()
-            .map(|item| Arc::new(card_hot(&item)))
+            .map(|item| Arc::new(card_popular(&item)))
             .collect(),
     ))
 }
@@ -181,7 +181,7 @@ pub(super) async fn messages(client: &BiliClient, tab: usize) -> Result<Loaded, 
 
 /// The trending searches shown before a query is typed. The API limits the
 /// list to 50; twenty fill the page without scrolling far.
-pub(crate) async fn fetch_hot_searches(
+pub(crate) async fn fetch_trending_searches(
     client: &BiliClient,
     limit: i64,
 ) -> Result<Vec<String>, ApiError> {

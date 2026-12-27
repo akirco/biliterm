@@ -37,7 +37,7 @@ pub(crate) enum Action {
     SelectFollowing(usize),
     SelectFolder(i64),
     SelectThread(i64),
-    LoadHot,
+    LoadTrending,
     Unfollow(AuthorId),
     SendMessage {
         talker: i64,
@@ -120,7 +120,7 @@ impl Action {
                 capabilities.following || capabilities.follow
             }
             Action::SelectFolder(_) => capabilities.favorites,
-            Action::LoadHot => capabilities.hot_search,
+            Action::LoadTrending => capabilities.trending_search,
             Action::SetCommentSort { .. } | Action::AddComment { .. } => capabilities.comments,
             Action::ToggleLike { .. } => capabilities.like,
             Action::Coin { .. } => capabilities.coin,

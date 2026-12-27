@@ -62,13 +62,13 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
     }
     let screen = keys.ctx.screen();
     // On the search page the first Escape leaves a focused field; once the
-    // field is not focused, Escape clears the results and shows the hot list.
+    // field is not focused, Escape clears the results and shows the trending list.
     if screen == Screen::List(Page::Search) {
         if keys.ctx.ui.search_focused() {
             keys.ctx.ui.focus_nav();
             return;
         }
-        if !keys.ctx.hot_search_open() {
+        if !keys.ctx.trending_search_open() {
             let _ = keys.ctx.ui.actions().send(Action::ClearSearch);
             return;
         }
@@ -93,14 +93,17 @@ fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.hot_search_open() && crate::ui::turn_hot_page(&keys.ctx.view_context(), -1) {
+    if keys.ctx.trending_search_open()
+        && crate::ui::turn_trending_page(&keys.ctx.view_context(), -1)
+    {
         return;
     }
     keys.ctx.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.hot_search_open() && crate::ui::turn_hot_page(&keys.ctx.view_context(), 1) {
+    if keys.ctx.trending_search_open() && crate::ui::turn_trending_page(&keys.ctx.view_context(), 1)
+    {
         return;
     }
     keys.ctx.change_page(1);
@@ -109,8 +112,8 @@ fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
 fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     // Before a query is typed, the search page shows the trending list: Enter
     // runs the highlighted one instead of opening a card.
-    if keys.ctx.hot_search_open()
-        && let Some(word) = keys.ctx.ui.hot_picked()
+    if keys.ctx.trending_search_open()
+        && let Some(word) = keys.ctx.ui.trending_picked()
     {
         let _ = keys.ctx.ui.actions().send(Action::SubmitSearch(word));
         return;

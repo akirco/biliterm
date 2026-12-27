@@ -280,7 +280,7 @@ impl Provider for Restricted {
             follow: false,
             watch_later: false,
             comments: false,
-            hot_search: false,
+            trending_search: false,
             external_play: false,
             history_report: false,
             messages: false,

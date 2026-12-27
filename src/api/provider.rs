@@ -49,7 +49,7 @@ pub(crate) trait Provider: Send + Sync {
     fn user_videos(&self, author: AuthorId, page: u32) -> Answer<Vec<Card>>;
     fn folder_items(&self, media_id: i64, page: u32) -> Answer<Vec<Card>>;
     fn messages(&self, talker: i64) -> Answer<Vec<MessageLine>>;
-    fn hot_searches(&self) -> Answer<Vec<String>> {
+    fn trending_searches(&self) -> Answer<Vec<String>> {
         unsupported("热搜")
     }
     fn video_extras(&self, _id: ContentId, _latest: bool) -> Answer<VideoPayload> {
@@ -185,11 +185,11 @@ impl Provider for BiliProvider {
         })
     }
 
-    fn hot_searches(&self) -> Answer<Vec<String>> {
+    fn trending_searches(&self) -> Answer<Vec<String>> {
         let client = self.client.clone();
         Box::pin(async move {
             super::ensure_device(&client).await;
-            super::pages::fetch_hot_searches(&client, 50).await
+            super::pages::fetch_trending_searches(&client, 50).await
         })
     }
 

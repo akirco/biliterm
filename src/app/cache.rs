@@ -11,8 +11,8 @@ impl App {
     }
 
     /// Remember the trending searches fetched for the search page.
-    pub(crate) fn remember_hot_searches(&self, words: &[String]) {
-        self.cache.store_hot(words);
+    pub(crate) fn remember_trending_searches(&self, words: &[String]) {
+        self.cache.store_trending(words);
     }
 
     /// Cache a complete video detail.
@@ -21,8 +21,8 @@ impl App {
     }
 
     /// Read the cached trending searches, if any.
-    pub(crate) fn load_hot_searches(&self) -> Option<Vec<String>> {
-        self.cache.load_hot()
+    pub(crate) fn load_trending_searches(&self) -> Option<Vec<String>> {
+        self.cache.load_trending()
     }
 
     /// Drop the cached history lists after a watch-progress report.

@@ -163,15 +163,15 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
 }
 
 #[test]
-fn the_hot_list_highlights_and_enters_the_picked_query() {
-    let _guard = HOT_CACHE.lock().unwrap();
+fn the_trending_list_highlights_and_enters_the_picked_query() {
+    let _guard = TRENDING_CACHE.lock().unwrap();
     let f = fixture();
     crate::event::install(&f.ctx);
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
     f.app.app().set_theme(theme);
     f.ctx
         .cache
-        .store_hot(&["甲热搜".to_string(), "乙热搜".to_string()]);
+        .store_trending(&["甲热搜".to_string(), "乙热搜".to_string()]);
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Search));
@@ -185,7 +185,7 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
     // Down moves the highlight to the second row...
     f.app.press("down");
     assert_eq!(
-        f.ctx.ui.hot_picked().as_deref(),
+        f.ctx.ui.trending_picked().as_deref(),
         Some("乙热搜"),
         "Down should move the highlight"
     );
@@ -213,19 +213,19 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
     // ...and Enter runs that one.
     f.app.press("enter");
     let keyword = f.ctx.page.borrow().keyword().to_string();
-    f.ctx.cache.remove_hot();
+    f.ctx.cache.remove_trending();
     assert_eq!(keyword, "乙热搜", "Enter should run the highlighted query");
 }
 
 /// The list pages locally: the API has no offset, so 50 fetched queries become
 /// two pages of 25, turned with n and p.
 #[test]
-fn the_hot_list_pages_with_n_and_p() {
-    let _guard = HOT_CACHE.lock().unwrap();
+fn the_trending_list_pages_with_n_and_p() {
+    let _guard = TRENDING_CACHE.lock().unwrap();
     let f = fixture();
     crate::event::install(&f.ctx);
     let words: Vec<String> = (1..=50).map(|number| format!("词{number}")).collect();
-    f.ctx.cache.store_hot(&words);
+    f.ctx.cache.store_trending(&words);
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Search));
@@ -243,7 +243,7 @@ fn the_hot_list_pages_with_n_and_p() {
     assert!(screen.contains("热搜 2/2"), "{screen}");
     assert!(screen.contains("26. 词26"), "{screen}");
     assert_eq!(
-        f.ctx.ui.hot_picked().as_deref(),
+        f.ctx.ui.trending_picked().as_deref(),
         Some("词26"),
         "the first row of the new page is picked"
     );
@@ -251,5 +251,5 @@ fn the_hot_list_pages_with_n_and_p() {
     f.app.press("p");
     let screen = f.app.render().text();
     assert!(screen.contains("1. 词1"), "{screen}");
-    f.ctx.cache.remove_hot();
+    f.ctx.cache.remove_trending();
 }

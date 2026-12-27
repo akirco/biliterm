@@ -10,7 +10,7 @@ use crate::ui::NavEntry;
 use crate::ui::components::toast::Toast;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::layouts::root::Layout;
-use crate::ui::pages::{HotList, List};
+use crate::ui::pages::{List, TrendingList};
 use crate::ui::prefs::Prefs;
 use crate::ui::video::Detail;
 use opentui::prelude::*;
@@ -31,7 +31,7 @@ pub(crate) struct Ui {
     pub(super) hover: Rc<RefCell<Vec<View>>>,
     /// The search page's trending list, kept here so Up/Down can move its
     /// highlight from the key handler.
-    pub(super) hot: Rc<RefCell<HotList>>,
+    pub(super) trending: Rc<RefCell<TrendingList>>,
     /// The search field of the current render, so Escape can tell whether it
     /// still has the focus.
     pub(super) search_input: Rc<RefCell<Option<Input>>>,
