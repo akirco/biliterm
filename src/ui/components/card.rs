@@ -18,10 +18,10 @@ use std::sync::Arc;
 pub(crate) struct VideoCard {
     pub(crate) view: View,
     pub(crate) card: Arc<Card>,
-    title: Text,
-    author: Text,
-    play: Text,
-    duration: Text,
+    title_label: Text,
+    author_label: Text,
+    play_label: Text,
+    duration_label: Text,
 }
 
 impl VideoCard {
@@ -58,13 +58,13 @@ impl VideoCard {
             });
         }
 
-        let title = Text::new(app, clip_cells(&card.title, title_cells))
+        let title_label = Text::new(app, clip_cells(&card.title, title_cells))
             .bold()
             .fg(theme.foreground)
             .wrap(WrapMode::None)
             .truncate(true);
-        view.add(&title);
-        let author = Text::new(app, format!("@{}", card.author))
+        view.add(&title_label);
+        let author_label = Text::new(app, format!("@{}", card.author))
             .fg(theme.muted)
             .wrap(WrapMode::None)
             .truncate(true);
@@ -72,7 +72,7 @@ impl VideoCard {
         // the click and the hover band a view to attach to, since a bare text
         // has no background of its own.
         let author_row = View::new(app).row().width(Length::Auto);
-        author_row.add(&author);
+        author_row.add(&author_label);
         {
             let actions = app.proxy();
             let mid = card.author_id.clone();
@@ -87,7 +87,7 @@ impl VideoCard {
         // the old palette. The accent band stands apart from the card's own
         // highlight_bg fill and follows every theme; the text switches to a
         // contrasting tone so it stays readable on the accent.
-        let author_hover = author.clone();
+        let author_hover = author_label.clone();
         crate::ui::style::hover_live(author_row.clone(), hover, move |view, entered, theme| {
             if entered {
                 view.bg(theme.accent);
@@ -107,7 +107,7 @@ impl VideoCard {
             .height(1)
             .row()
             .justify(Justify::SpaceBetween);
-        let play = Text::new(
+        let play_label = Text::new(
             app,
             format!(
                 "▶ {}",
@@ -118,21 +118,21 @@ impl VideoCard {
         .bold()
         .wrap(WrapMode::None)
         .truncate(true);
-        stats.add(&play);
-        let duration = Text::new(app, duration(card.duration as i64))
+        stats.add(&play_label);
+        let duration_label = Text::new(app, duration(card.duration as i64))
             .fg(theme.accent)
             .bold()
             .wrap(WrapMode::None)
             .truncate(true);
-        stats.add(&duration);
+        stats.add(&duration_label);
         view.add(&stats);
         Self {
             view,
             card,
-            title,
-            author,
-            play,
-            duration,
+            title_label,
+            author_label,
+            play_label,
+            duration_label,
         }
     }
 
@@ -153,9 +153,9 @@ impl VideoCard {
                 .bg(theme.surface)
                 .padding_y(1);
         }
-        self.author.fg(theme.muted);
-        self.play.fg(theme.muted);
-        self.duration.fg(theme.accent);
+        self.author_label.fg(theme.muted);
+        self.play_label.fg(theme.muted);
+        self.duration_label.fg(theme.accent);
     }
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
@@ -173,7 +173,7 @@ impl VideoCard {
                 theme.surface
             });
         }
-        self.title.fg(if selected {
+        self.title_label.fg(if selected {
             theme.accent
         } else {
             theme.foreground

@@ -102,14 +102,14 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
         let mut bar_cache = BarCache::default();
         let timer = app.set_interval(Duration::from_millis(200), move |_cx| {
             let width = bar_width(&row_watch, &play_watch, &time_text);
-            let known = Duration::from_secs(length_watch.get());
+            let known_length = Duration::from_secs(length_watch.get());
             let info = video_watch.info();
             let (position, length) = match &info {
                 Some(info) => {
                     let length = if info.duration > Duration::ZERO {
                         info.duration
                     } else {
-                        known
+                        known_length
                     };
                     let position = video_watch
                         .state()
@@ -117,7 +117,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
                         .unwrap_or_default();
                     (position, length)
                 }
-                None => (Duration::ZERO, known),
+                None => (Duration::ZERO, known_length),
             };
             let buffering = info.is_none()
                 && stream_watch

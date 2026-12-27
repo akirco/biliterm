@@ -110,7 +110,7 @@ pub(super) fn card_popular(item: &VideoHotItem) -> Card {
     }
 }
 
-pub(super) fn card_rcmd(item: &VideoRcmdItem) -> Option<Card> {
+pub(super) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
     // The recommendation feed mixes videos with promoted/ad entries and live
     // rooms. Ads have no real owner or statistics and would render as
     // "未知 UP / -- / 00:00"; live rooms have no bvid and cannot be opened.
@@ -238,13 +238,13 @@ mod tests {
             "owner": {"mid": 42, "name": "广告主"},
         }));
         assert!(
-            card_rcmd(&ad).is_none(),
+            card_recommend(&ad).is_none(),
             "an ad has no real video behind it"
         );
 
         // No owner and no statistics: the same as an ad, it would render as
         // "未知 UP / -- / 00:00".
-        assert!(card_rcmd(&from_json(serde_json::json!({}))).is_none());
+        assert!(card_recommend(&from_json(serde_json::json!({}))).is_none());
 
         // A live room has no bvid, so there is no video page to open.
         let live: VideoRcmdItem = from_json(serde_json::json!({
@@ -255,7 +255,7 @@ mod tests {
             "owner": {"mid": 42, "name": "主播"},
         }));
         assert!(
-            card_rcmd(&live).is_none(),
+            card_recommend(&live).is_none(),
             "a live room has no video to open"
         );
 
@@ -266,7 +266,7 @@ mod tests {
             "title": "标题",
             "owner": {"mid": 42, "name": "作者"},
         }));
-        let card = card_rcmd(&no_stat).expect("a video with an owner is kept");
+        let card = card_recommend(&no_stat).expect("a video with an owner is kept");
         assert_eq!(card.play, None);
         assert_eq!(card.author, "作者");
     }

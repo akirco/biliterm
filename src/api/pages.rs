@@ -1,7 +1,7 @@
 //! One function per sidebar page: the request, the login gate, and the
 //! mapping into `Loaded`. `fetch_page` only routes.
 
-use super::cards::{card_popular, card_rcmd, fetch_history, fetch_search, fetch_user_videos};
+use super::cards::{card_popular, card_recommend, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
 use crate::model::provider::AuthorId;
@@ -9,10 +9,10 @@ use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
 use std::sync::Arc;
 
-/// The note a page shows when it needs an account. `what` names the page, so
-/// the message stays the one the page always had.
-fn needs_login(what: &str) -> Loaded {
-    Loaded::Notice(format!("{what}需要登录：重新进入本页会弹出扫码登录。"))
+/// The note a page shows when it needs an account. `page_name` names the page,
+/// so the message stays the one the page always had.
+fn needs_login(page_name: &str) -> Loaded {
+    Loaded::Notice(format!("{page_name}需要登录：重新进入本页会弹出扫码登录。"))
 }
 
 pub(super) async fn recommend(client: &BiliClient) -> Result<Loaded, ApiError> {
@@ -21,7 +21,7 @@ pub(super) async fn recommend(client: &BiliClient) -> Result<Loaded, ApiError> {
     Ok(Loaded::Cards(
         data.item
             .into_iter()
-            .filter_map(|item| card_rcmd(&item))
+            .filter_map(|item| card_recommend(&item))
             .map(Arc::new)
             .collect(),
     ))

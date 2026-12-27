@@ -25,9 +25,9 @@ pub(super) fn open_stream(
 ) {
     // A stream that was replaced (another video, another quality, a page the
     // user left) must not open anything.
-    let current = handles.stream.borrow().clone();
-    let current = current.is_some_and(|it| Arc::ptr_eq(&it, stream));
-    if !current {
+    let current_stream = handles.stream.borrow().clone();
+    let same_stream = current_stream.is_some_and(|it| Arc::ptr_eq(&it, stream));
+    if !same_stream {
         return;
     }
     if stream.is_ready() {
@@ -72,8 +72,11 @@ pub(super) fn open_stream(
     let next = stream.clone();
     crate::playback::when_more(app, stream, move |cx, met| {
         // The stream may have been replaced.
-        let current = handles.stream.borrow().clone();
-        if !current.as_ref().is_some_and(|it| Arc::ptr_eq(it, &next)) {
+        let current_stream = handles.stream.borrow().clone();
+        if !current_stream
+            .as_ref()
+            .is_some_and(|it| Arc::ptr_eq(it, &next))
+        {
             return;
         }
         // No chunk arrived and nothing failed either: the download stalled.
