@@ -23,7 +23,7 @@ pub(crate) fn unfollow(base: &App, author: AuthorId) {
             let Some(base) = weak.upgrade() else {
                 return;
             };
-            let page_no = base.page.borrow().page_no.max(1);
+            let page_no = base.page.borrow().page_no().max(1);
             for page_no in [page_no, page_no + 1] {
                 cache.remove_page(&PageRequest {
                     page: Page::Following,

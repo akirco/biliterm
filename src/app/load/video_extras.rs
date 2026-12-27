@@ -24,7 +24,7 @@ type Seed = (Rc<Cell<u64>>, Rc<Cell<i64>>);
 /// Start the background fetch for the video page that was just rendered from a
 /// card seed.
 pub(crate) fn spawn_current(app: &App) {
-    let loaded = app.page.borrow().last_loaded.clone();
+    let loaded = app.page.borrow().loaded();
     let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
@@ -49,7 +49,7 @@ pub(crate) fn refresh(ctx: &App) {
     let (Some(info_col), Some(comments_box)) = (info_col, comments_box) else {
         return;
     };
-    let loaded = ctx.page.borrow().last_loaded.clone();
+    let loaded = ctx.page.borrow().loaded();
     let Some(Loaded::Video(detail)) = loaded.as_deref() else {
         return;
     };
@@ -88,7 +88,7 @@ fn fetch_into(
     let base = info.clone();
     let video = info.id.clone();
     let expected = video.clone();
-    let latest = ctx.detail.borrow().comment_sort.is_latest();
+    let latest = ctx.detail.borrow().comment_sort().is_latest();
     let page = ctx.page.clone();
     let detail_state = ctx.detail.clone();
     let app_ctx = ctx.clone();
@@ -99,9 +99,7 @@ fn fetch_into(
         // The user may have left this video before the answer arrived.
         {
             let page = page.borrow();
-            if page.screen != Screen::Video
-                || detail_state.borrow().video.as_ref() != Some(&expected)
-            {
+            if page.screen() != Screen::Video || !detail_state.borrow().video_is(&expected) {
                 return;
             }
         }
@@ -120,16 +118,9 @@ fn fetch_into(
             updated.parts = extras.parts;
             updated.pubdate = extras.pubdate;
             if let Some(following) = extras.following {
-                let unknown = {
-                    let mut state = detail_state.borrow_mut();
-                    let actions = Rc::make_mut(&mut state.actions);
-                    let entry = actions.entry(expected.clone()).or_default();
-                    let unknown = entry.following.is_none();
-                    if unknown {
-                        entry.following = Some(following);
-                    }
-                    unknown
-                };
+                let unknown = detail_state
+                    .borrow_mut()
+                    .observe_following(&expected, following);
                 updated.following = following;
                 if unknown {
                     paint_flag(&app_ctx.ui, app_ctx.tui.theme(), Flag::Following, following);
@@ -165,7 +156,7 @@ fn fetch_into(
             &hover,
         );
         let loaded = Rc::new(Loaded::Video(Box::new(updated)));
-        page.borrow_mut().last_loaded = Some(loaded.clone());
+        page.borrow_mut().remember_loaded(loaded.clone());
         let detail = match loaded.as_ref() {
             Loaded::Video(detail) => detail.as_ref(),
             _ => unreachable!(),

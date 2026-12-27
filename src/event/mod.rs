@@ -39,7 +39,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
             }
             let hot_search = {
                 let page = ctx.page.borrow();
-                page.screen == Screen::List(Page::Search) && page.keyword.is_empty()
+                page.screen() == Screen::List(Page::Search) && page.keyword().is_empty()
             };
             if key.matches("shift+tab") {
                 let pages = ctx.ui.layout.nav.pages();
@@ -82,7 +82,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 cx.prevent_default();
                 cx.stop_propagation();
             } else if key.matches("down") || key.matches("j") {
-                if ctx.page.borrow().screen == Screen::Video {
+                if ctx.page.borrow().screen() == Screen::Video {
                     if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
                         scroll.scroll_by(0.0, 1.0);
                         cx.prevent_default();
@@ -97,7 +97,7 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                     }
                 }
             } else if key.matches("up") || key.matches("k") {
-                if ctx.page.borrow().screen == Screen::Video {
+                if ctx.page.borrow().screen() == Screen::Video {
                     if let Some(scroll) = ctx.ui.detail.content.scroll.borrow().clone() {
                         scroll.scroll_by(0.0, -1.0);
                         cx.prevent_default();

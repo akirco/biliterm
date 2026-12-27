@@ -15,10 +15,10 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     let f = fixture();
     let mid = 9_000_000_008;
     f.ctx.cache.remove_thread(mid);
-    f.ctx.page.borrow_mut().message = Some(std::rc::Rc::new(crate::model::Thread {
+    f.ctx.page.borrow_mut().select_thread(crate::model::Thread {
         talker: mid,
         name: "丙".to_string(),
-    }));
+    });
     let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_provider(backend);
     render_messages(&ctx.view_context(), &[]);
@@ -38,8 +38,8 @@ fn the_message_page_shows_the_four_tabs_and_notices() {
     let f = fixture();
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Messages);
-        page.message_tab = 1;
+        page.enter(Screen::List(Page::Messages));
+        page.set_message_tab(1);
     }
     let items = [crate::model::NoticeItem {
         who: "甲".to_string(),

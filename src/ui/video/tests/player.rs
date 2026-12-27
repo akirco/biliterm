@@ -1,6 +1,15 @@
 use super::*;
 use crate::api::Answer;
+use crate::model::view::Flag;
 use crate::model::{Card, Loaded, MessageLine};
+
+/// Record every action button as already used for the test video.
+fn remember_all_actions(ctx: &App) {
+    let video = ContentId::bilibili("BV1xx411c7mD", 1);
+    for flag in [Flag::Liked, Flag::Coined, Flag::Favorited, Flag::Following] {
+        ctx.record_video_action(&video, flag, true);
+    }
+}
 
 /// The player row used to read `▶ 00:00 / 00:00` with no track until the
 /// first play, because the length only arrived with the stream. The length
@@ -84,15 +93,7 @@ fn the_follow_button_reads_the_relation_from_the_detail() {
 #[test]
 fn the_action_buttons_start_from_the_known_state() {
     let (app, ctx) = fixture();
-    std::rc::Rc::make_mut(&mut ctx.detail.borrow_mut().actions).insert(
-        ContentId::bilibili("BV1xx411c7mD", 1),
-        VideoActions {
-            liked: true,
-            coin: true,
-            favorited: true,
-            following: Some(true),
-        },
-    );
+    remember_all_actions(&ctx);
 
     render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let screen = app.render().text();
@@ -182,15 +183,7 @@ fn action_icons_light_up_only_when_the_data_says_so() {
         .expect("coin icon");
     assert_eq!(icon.fg, theme.foreground, "no coin recorded yet");
 
-    std::rc::Rc::make_mut(&mut ctx.detail.borrow_mut().actions).insert(
-        ContentId::bilibili("BV1xx411c7mD", 1),
-        VideoActions {
-            liked: true,
-            coin: true,
-            favorited: true,
-            following: Some(true),
-        },
-    );
+    remember_all_actions(&ctx);
     ctx.ui.layout.content.clear();
     render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let capture = app.render();
@@ -237,7 +230,9 @@ fn the_bvid_line_carries_the_publish_time() {
 fn escape_blurs_the_comment_field_before_leaving_the_video() {
     let (app, ctx) = fixture();
     crate::event::install(&ctx, &ctx.ui.layout.nav);
-    ctx.detail.borrow_mut().tab = crate::model::view::DetailTab::Comments;
+    ctx.detail
+        .borrow_mut()
+        .set_tab(crate::model::view::DetailTab::Comments);
     render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     app.render();
 
@@ -253,14 +248,14 @@ fn escape_blurs_the_comment_field_before_leaving_the_video() {
 
     app.press("escape");
     assert_eq!(
-        ctx.page.borrow().screen,
+        ctx.page.borrow().screen(),
         Screen::Video,
         "the first Escape should only blur the field"
     );
 
     app.press("escape");
     assert_ne!(
-        ctx.page.borrow().screen,
+        ctx.page.borrow().screen(),
         Screen::Video,
         "the second Escape should leave the video"
     );
@@ -341,7 +336,7 @@ fn restricted_fixture() -> (TestApp, App, Arc<std::sync::atomic::AtomicUsize>) {
         std::rc::Rc::new(crate::api::Providers::single(provider)),
         &ui,
     );
-    ctx.page.borrow_mut().screen = Screen::Video;
+    ctx.page.borrow_mut().enter(Screen::Video);
     (app, ctx, calls)
 }
 
@@ -406,7 +401,7 @@ fn controller_rejects_commands_the_provider_does_not_support() {
     // The search page itself is unsupported for this provider.
     ctx.go_to(crate::model::page::Page::Messages);
     assert_eq!(
-        ctx.page.borrow().screen,
+        ctx.page.borrow().screen(),
         Screen::Video,
         "an unsupported page is not entered"
     );

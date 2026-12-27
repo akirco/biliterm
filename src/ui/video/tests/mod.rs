@@ -70,7 +70,7 @@ fn fixture() -> (TestApp, App) {
         std::rc::Rc::new(crate::api::Providers::single(backend)),
         &ui,
     );
-    ctx.page.borrow_mut().screen = Screen::Video;
+    ctx.page.borrow_mut().enter(Screen::Video);
     (app, ctx)
 }
 

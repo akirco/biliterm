@@ -8,7 +8,7 @@ use crate::model::Loaded;
 use std::rc::Rc;
 
 pub(super) fn load(ctx: &App, force: bool, generation: Generation) {
-    let Some(mid) = ctx.page.borrow().user_mid.clone() else {
+    let Some(mid) = ctx.page.borrow().user_mid() else {
         return;
     };
     // A cached homepage for this user renders without a request.

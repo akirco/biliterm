@@ -27,11 +27,11 @@ const POLL_INTERVAL: Duration = Duration::from_secs(1);
 /// once the user is signed in.
 #[derive(Default)]
 pub struct LoginState {
-    pub attempt: u64,
-    pub target: Option<Page>,
+    attempt: u64,
+    target: Option<Page>,
     /// Set to `true` when the running attempt should stop polling. Replaced on
     /// every new attempt, so the old task keeps its own flag.
-    pub cancel: Option<Arc<AtomicBool>>,
+    cancel: Option<Arc<AtomicBool>>,
 }
 
 /// Progress reported by the background QR task.

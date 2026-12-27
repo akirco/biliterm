@@ -3,41 +3,44 @@
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::model::provider::ContentId;
-use crate::model::view::{CommentSort, DetailTab, DetailView, VideoActions};
+use crate::model::view::{CommentSort, DetailTab, DetailView, Flag, VideoActions};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
+/// How often the watch progress is reported while playing.
+const REPORT_INTERVAL: Duration = Duration::from_secs(15);
+
 /// It carries no generation of its own: a detail is a screen of the page it was
 /// opened from, so `PageState::generation` decides what is stale.
 pub struct DetailState {
-    pub tab: DetailTab,
-    pub comment_sort: CommentSort,
-    pub video: Option<ContentId>,
+    tab: DetailTab,
+    comment_sort: CommentSort,
+    video: Option<ContentId>,
     /// The rendition the player should fetch. Kept across re-renders, so a
     /// theme change or an action button does not drop the user back to 480P.
-    pub quality: Quality,
+    quality: Quality,
     /// The part (分P) the user picked, as its cid. Kept across re-renders so a
     /// theme change draws the same part; None is the first one.
-    pub part_cid: Option<i64>,
+    part_cid: Option<i64>,
     /// The card that opened the page, used until the video info call returns.
-    pub seed: Option<Card>,
+    seed: Option<Card>,
     /// The screen the back button returns to: the list page, or a user
     /// homepage the video was opened from.
-    pub back: Screen,
+    back: Screen,
     /// The file the player has open, so a re-render can pick it up again.
-    pub media: Option<PathBuf>,
+    media: Option<PathBuf>,
     /// Whether the player was playing when the page was re-rendered.
-    pub playing: bool,
+    playing: bool,
     /// Where the playback was, so a re-render can continue from there.
-    pub position: Duration,
+    position: Duration,
     /// Which of the action buttons were already used, by content id.
-    pub actions: Rc<HashMap<ContentId, VideoActions>>,
+    actions: Rc<HashMap<ContentId, VideoActions>>,
     /// The last watch-history heartbeat and whether playback was active then.
-    pub(crate) last_report: Option<Instant>,
-    pub(crate) reported_playing: bool,
+    last_report: Option<Instant>,
+    reported_playing: bool,
 }
 
 impl Default for DetailState {
@@ -73,5 +76,117 @@ impl DetailState {
             position: self.position,
             actions: self.actions.clone(),
         }
+    }
+
+    pub(crate) fn set_tab(&mut self, tab: DetailTab) {
+        self.tab = tab;
+    }
+
+    pub(crate) fn comment_sort(&self) -> CommentSort {
+        self.comment_sort
+    }
+
+    pub(crate) fn set_comment_sort(&mut self, order: CommentSort) {
+        self.comment_sort = order;
+    }
+
+    pub(crate) fn video(&self) -> Option<ContentId> {
+        self.video.clone()
+    }
+
+    pub(crate) fn video_is(&self, video: &ContentId) -> bool {
+        self.video.as_ref() == Some(video)
+    }
+
+    pub(crate) fn seed(&self) -> Option<Card> {
+        self.seed.clone()
+    }
+
+    pub(crate) fn back(&self) -> Screen {
+        self.back
+    }
+
+    pub(crate) fn set_quality(&mut self, quality: Quality) {
+        self.quality = quality;
+    }
+
+    /// Open a video on the detail page, returning to `back` when it closes.
+    pub(crate) fn open_video(&mut self, card: Card, back: Screen) {
+        self.back = back;
+        self.video = Some(card.id.clone());
+        self.part_cid = None;
+        self.seed = Some(card);
+    }
+
+    /// Choose a part (分P) and restart the player on it.
+    pub(crate) fn select_part(&mut self, cid: i64) {
+        self.part_cid = Some(cid);
+        self.position = Duration::ZERO;
+        self.media = None;
+    }
+
+    /// Drop the player state when the video page is left.
+    pub(crate) fn leave_video(&mut self) {
+        self.media = None;
+        self.playing = false;
+        self.position = Duration::ZERO;
+    }
+
+    /// The player opened `path` for the detail.
+    pub(crate) fn playback_opened(&mut self, path: PathBuf) {
+        self.media = Some(path);
+        self.playing = true;
+    }
+
+    pub(crate) fn set_playing(&mut self, playing: bool) {
+        self.playing = playing;
+    }
+
+    /// Drop the player's file and playing marker.
+    pub(crate) fn clear_playback(&mut self) {
+        self.media = None;
+        self.playing = false;
+    }
+
+    /// Remember the new value of one action button for `video`.
+    pub(crate) fn record_action(&mut self, video: &ContentId, flag: Flag, value: bool) {
+        let actions = Rc::make_mut(&mut self.actions);
+        let entry = actions.entry(video.clone()).or_default();
+        flag.set(entry, value);
+    }
+
+    /// The action state already recorded for `video`, if any.
+    pub(crate) fn video_actions(&self, video: &ContentId) -> Option<VideoActions> {
+        self.actions.get(video).copied()
+    }
+
+    /// Record the relation from a detail payload, but only the first time: an
+    /// action the user already took this session wins. Returns whether this was
+    /// the unknown relation.
+    pub(crate) fn observe_following(&mut self, video: &ContentId, following: bool) -> bool {
+        let actions = Rc::make_mut(&mut self.actions);
+        let entry = actions.entry(video.clone()).or_default();
+        let unknown = entry.following.is_none();
+        if unknown {
+            entry.following = Some(following);
+        }
+        unknown
+    }
+
+    /// Record one playback tick and decide whether the watch history is due
+    /// (started or still playing after the interval) or stopped.
+    pub(crate) fn record_playback(&mut self, playing: bool, position: Duration) -> (bool, bool) {
+        self.position = position;
+        self.playing = playing;
+        let due = playing
+            && self
+                .last_report
+                .is_none_or(|at: Instant| at.elapsed() >= REPORT_INTERVAL);
+        let stopped = !playing && self.reported_playing;
+        if due || stopped {
+            self.last_report = Some(Instant::now());
+        }
+        self.reported_playing = playing;
+        (due, stopped)
     }
 }

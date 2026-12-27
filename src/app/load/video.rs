@@ -13,7 +13,7 @@ use std::rc::Rc;
 pub(super) fn load(ctx: &App, force: bool) {
     ctx.ui.lists.active_grid.borrow_mut().take();
     ctx.ui.lists.secondary.borrow_mut().take();
-    let seed = ctx.detail.borrow().seed.clone();
+    let seed = ctx.detail.borrow().seed();
     if let Some(seed) = seed {
         // Opening the page stops its cache clock: the entry is touched
         // before it is read, so the time spent watching does not age it and
@@ -26,11 +26,7 @@ pub(super) fn load(ctx: &App, force: bool) {
         // A cached detail for this video renders without a request.
         if !force && let Some(detail) = ctx.cache.load_video(&seed.id) {
             let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-            {
-                let mut page_state = ctx.page.borrow_mut();
-                page_state.last_loaded = Some(loaded.clone());
-                page_state.last_loaded_page = None;
-            }
+            ctx.page.borrow_mut().remember_loaded(loaded.clone());
             let detail = match loaded.as_ref() {
                 Loaded::Video(detail) => detail.as_ref(),
                 _ => unreachable!(),
@@ -54,11 +50,7 @@ pub(super) fn load(ctx: &App, force: bool) {
             ctx.cache.remove_video(&seed.id);
         }
         let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-        {
-            let mut page_state = ctx.page.borrow_mut();
-            page_state.last_loaded = Some(loaded.clone());
-            page_state.last_loaded_page = None;
-        }
+        ctx.page.borrow_mut().remember_loaded(loaded.clone());
         let detail = match loaded.as_ref() {
             Loaded::Video(detail) => detail.as_ref(),
             _ => unreachable!(),

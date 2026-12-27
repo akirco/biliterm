@@ -3,7 +3,7 @@ use super::*;
 #[test]
 fn search_draws_the_cards_it_was_handed() {
     let f = fixture();
-    f.ctx.page.borrow_mut().keyword = std::rc::Rc::from("测试");
+    f.ctx.page.borrow_mut().submit_search("测试");
     render_search(
         &f.ctx.view_context(),
         &[
@@ -37,9 +37,9 @@ fn a_notice_on_the_search_page_keeps_the_search_bar() {
     let f = fixture();
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Search);
+        page.enter(Screen::List(Page::Search));
         // A notice is shown with a query; an empty one gets the trending list.
-        page.keyword = std::rc::Rc::from("测试");
+        page.submit_search("测试");
     }
     render(
         &f.ctx.view_context(),
@@ -94,8 +94,8 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
     crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Search);
-        page.keyword = std::rc::Rc::from("rust");
+        page.enter(Screen::List(Page::Search));
+        page.submit_search("rust");
     }
     render(
         &f.ctx.view_context(),
@@ -132,8 +132,8 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     crate::event::install(&f.ctx, &f.ctx.ui.layout.nav);
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Search);
-        page.keyword = std::rc::Rc::from("rust");
+        page.enter(Screen::List(Page::Search));
+        page.submit_search("rust");
     }
     render(
         &f.ctx.view_context(),
@@ -151,13 +151,13 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     f.app.press("escape");
     assert!(!input.is_focused(), "the first Escape blurs the field");
     assert_eq!(
-        f.ctx.page.borrow().keyword.as_ref(),
+        f.ctx.page.borrow().keyword(),
         "rust",
         "the results stay after the blur"
     );
     f.app.press("escape");
     assert!(
-        f.ctx.page.borrow().keyword.is_empty(),
+        f.ctx.page.borrow().keyword().is_empty(),
         "the second Escape clears the query"
     );
 }
@@ -174,8 +174,8 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
         .store_hot(&["甲热搜".to_string(), "乙热搜".to_string()]);
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Search);
-        page.keyword = std::rc::Rc::from("");
+        page.enter(Screen::List(Page::Search));
+        page.clear_search();
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
@@ -212,13 +212,9 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
 
     // ...and Enter runs that one.
     f.app.press("enter");
-    let keyword = f.ctx.page.borrow().keyword.clone();
+    let keyword = f.ctx.page.borrow().keyword().to_string();
     f.ctx.cache.remove_hot();
-    assert_eq!(
-        keyword.as_ref(),
-        "乙热搜",
-        "Enter should run the highlighted query"
-    );
+    assert_eq!(keyword, "乙热搜", "Enter should run the highlighted query");
 }
 
 /// The list pages locally: the API has no offset, so 50 fetched queries become
@@ -232,8 +228,8 @@ fn the_hot_list_pages_with_n_and_p() {
     f.ctx.cache.store_hot(&words);
     {
         let mut page = f.ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Search);
-        page.keyword = std::rc::Rc::from("");
+        page.enter(Screen::List(Page::Search));
+        page.clear_search();
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();

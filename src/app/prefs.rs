@@ -82,7 +82,7 @@ impl App {
     fn repaint(&self, palette: crate::theme::Palette, mode: crate::settings::StyleMode) {
         let view = self.view_context();
         if !crate::ui::restyle(&view, palette, mode) {
-            let loaded = self.page.borrow().last_loaded.clone();
+            let loaded = self.page.borrow().loaded();
             if let Some(loaded) = loaded {
                 crate::app::load::present(self, &loaded);
             }
@@ -175,7 +175,7 @@ impl App {
         self.cycle_nav_position();
         let page = self.page.borrow();
         let settings_open =
-            page.screen == crate::model::page::Screen::List(Page::Mine) && page.mine_tab == 1;
+            page.screen() == crate::model::page::Screen::List(Page::Mine) && page.mine_tab() == 1;
         drop(page);
         if settings_open {
             let palettes = crate::theme::palettes();
@@ -200,13 +200,13 @@ impl App {
         self.ui.layout.viewport_width.set(width);
         let loaded = {
             let page_state = self.page.borrow();
-            if page_state.screen == crate::model::page::Screen::User {
-                let Some(loaded) = page_state.last_loaded.clone() else {
+            if page_state.screen() == crate::model::page::Screen::User {
+                let Some(loaded) = page_state.loaded() else {
                     return;
                 };
                 loaded
             } else {
-                let Some(page) = page_state.screen.list() else {
+                let Some(page) = page_state.screen().list() else {
                     return;
                 };
                 if !matches!(
@@ -218,11 +218,11 @@ impl App {
                         | Page::Following
                         | Page::Favorites
                         | Page::Mine
-                ) || page_state.last_loaded_page != Some(page)
+                ) || page_state.loaded_page() != Some(page)
                 {
                     return;
                 }
-                let Some(loaded) = page_state.last_loaded.clone() else {
+                let Some(loaded) = page_state.loaded() else {
                     return;
                 };
                 loaded

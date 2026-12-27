@@ -161,7 +161,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
     );
     assert!(screen.contains("昵称"), "{screen}");
 
-    f.ctx.page.borrow_mut().mine_tab = 1;
+    f.ctx.page.borrow_mut().set_mine_tab(1);
     f.ctx.ui.layout.content.clear();
     render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
@@ -189,7 +189,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
 #[test]
 fn the_settings_row_names_the_nav_place() {
     let f = fixture();
-    f.ctx.page.borrow_mut().mine_tab = 1;
+    f.ctx.page.borrow_mut().set_mine_tab(1);
     f.ctx
         .ui
         .prefs
@@ -224,7 +224,7 @@ fn the_theme_cards_mark_the_selected_palette() {
         videos: Vec::new(),
         following: None,
     };
-    f.ctx.page.borrow_mut().mine_tab = 1;
+    f.ctx.page.borrow_mut().set_mine_tab(1);
     f.ctx.ui.prefs.theme_index.set(1);
     render_profile(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
@@ -247,7 +247,7 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
         videos: Vec::new(),
         following: None,
     };
-    f.ctx.page.borrow_mut().screen = Screen::List(Page::Mine);
+    f.ctx.page.borrow_mut().enter(Screen::List(Page::Mine));
     crate::app::load::present(
         &f.ctx,
         &std::rc::Rc::new(Loaded::Profile(Box::new(profile))),

@@ -33,44 +33,11 @@ where
         let Some(app) = done_app.upgrade() else {
             return;
         };
-        if !app.page.borrow().generation.is_current(generation) {
+        if !app.page.borrow().is_current(generation) {
             return;
         }
         done(&app, result);
     });
-}
-
-/// Record the selection a freshly loaded list page implies, so the snapshot
-/// handed to the view already names a selected user, folder, or conversation.
-fn normalize_selection(ctx: &App, loaded: &Loaded) {
-    match loaded {
-        Loaded::Following(users, _) if !users.is_empty() => {
-            let mut page = ctx.page.borrow_mut();
-            let missing = page
-                .following_mid
-                .as_ref()
-                .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid.as_ref()));
-            if missing {
-                page.following_mid = Some(Rc::new(users[0].mid.clone()));
-            }
-        }
-        Loaded::Favorites(folders) if !folders.is_empty() => {
-            let mut page = ctx.page.borrow_mut();
-            let missing = page
-                .favorite_media_id
-                .is_none_or(|id| !folders.iter().any(|folder| folder.media_id == id));
-            if missing {
-                page.favorite_media_id = Some(folders[0].media_id);
-            }
-        }
-        Loaded::Messages(threads) if !threads.is_empty() => {
-            let mut page = ctx.page.borrow_mut();
-            if page.message.is_none() {
-                page.message = Some(Rc::new(crate::model::Thread::of(&threads[0])));
-            }
-        }
-        _ => {}
-    }
 }
 
 /// Debounce a side-list selection: a fast wheel scroll crosses many rows, so
@@ -87,7 +54,7 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
         .set_timeout(std::time::Duration::from_millis(150), move |_cx| {
             slot.borrow_mut().take();
             if let Some(base) = weak.upgrade() {
-                let same_screen = base.page.borrow().screen == screen;
+                let same_screen = base.page.borrow().screen() == screen;
                 if same_screen {
                     load(&base);
                 }
@@ -99,12 +66,10 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
 /// Record the selection a freshly loaded list page implies, normalize the selection,
 /// and draw it with a fresh read-only view context.
 pub(crate) fn present(ctx: &App, loaded: &Rc<Loaded>) {
-    normalize_selection(ctx, loaded);
-    let screen = ctx.page.borrow().screen;
     {
         let mut page = ctx.page.borrow_mut();
-        page.last_loaded = Some(loaded.clone());
-        page.last_loaded_page = screen.list();
+        page.normalize_selection(loaded);
+        page.remember_loaded(loaded.clone());
     }
     let seed_video = matches!(loaded.as_ref(), Loaded::Video(detail) if detail.cid == 0);
     let view = ctx.view_context();
@@ -146,18 +111,18 @@ pub(crate) fn refetch(ctx: &App) {
 fn load_inner(ctx: &App, force: bool) {
     let (screen, page_no, keyword, tab) = {
         let page_state = ctx.page.borrow();
-        let tab = match page_state.screen {
-            Screen::List(Page::Messages) => page_state.message_tab,
-            _ => page_state.history_tab,
+        let tab = match page_state.screen() {
+            Screen::List(Page::Messages) => page_state.message_tab(),
+            _ => page_state.history_tab(),
         };
         (
-            page_state.screen,
-            page_state.page_no,
-            page_state.keyword.to_string(),
+            page_state.screen(),
+            page_state.page_no(),
+            page_state.keyword().to_string(),
             tab,
         )
     };
-    let generation = ctx.page.borrow_mut().generation.next();
+    let generation = ctx.page.borrow_mut().next_generation();
 
     ctx.ui.layout.content.clear();
     match screen {

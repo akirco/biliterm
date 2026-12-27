@@ -58,7 +58,7 @@ fn fill_async<T, R, W, F, Fut>(
 {
     // A pane is part of the page it is drawn in, so it shares the page's
     // generation: switching pages discards the pending answer.
-    let generation = app.page.borrow_mut().generation.next();
+    let generation = app.page.borrow_mut().next_generation();
     if !skip_cache && let Some(cached) = read(&app.cache) {
         fill(&app.view_context(), target, Ok(cached));
         return;
@@ -136,25 +136,28 @@ pub(super) fn load_side_pane(app: &App) {
     else {
         return;
     };
-    let screen = app.page.borrow().screen;
+    let screen = app.page.borrow().screen();
     match screen {
         Screen::List(Page::Following) => {
             let (mid, name, sign, page) = {
                 let page_state = app.page.borrow();
-                let Some(Loaded::Following(users, _)) = page_state.last_loaded.as_deref() else {
+                let Some(loaded) = page_state.loaded() else {
                     return;
                 };
-                let Some(mid) = page_state.following_mid.clone() else {
+                let Loaded::Following(users, _) = loaded.as_ref() else {
                     return;
                 };
-                let Some(user) = users.iter().find(|user| user.mid == *mid) else {
+                let Some(mid) = page_state.following_mid() else {
+                    return;
+                };
+                let Some(user) = users.iter().find(|user| user.mid == mid) else {
                     return;
                 };
                 (
-                    user.mid.clone(),
+                    mid,
                     user.name.clone(),
                     user.sign.clone(),
-                    page_state.following_page.max(1),
+                    page_state.following_page(),
                 )
             };
             let backend = app.provider();
@@ -176,16 +179,19 @@ pub(super) fn load_side_pane(app: &App) {
         Screen::List(Page::Favorites) => {
             let (media_id, page) = {
                 let page_state = app.page.borrow();
-                let Some(Loaded::Favorites(folders)) = page_state.last_loaded.as_deref() else {
+                let Some(loaded) = page_state.loaded() else {
                     return;
                 };
-                let Some(media_id) = page_state.favorite_media_id else {
+                let Loaded::Favorites(folders) = loaded.as_ref() else {
+                    return;
+                };
+                let Some(media_id) = page_state.favorite_media_id() else {
                     return;
                 };
                 if !folders.iter().any(|folder| folder.media_id == media_id) {
                     return;
                 }
-                (media_id, page_state.favorite_page.max(1))
+                (media_id, page_state.favorite_page())
             };
             let backend = app.provider();
             let source = Cards::Folder { media_id, page };
@@ -202,10 +208,10 @@ pub(super) fn load_side_pane(app: &App) {
         Screen::List(Page::Messages) => {
             let thread = {
                 let page_state = app.page.borrow();
-                if page_state.message_tab != 0 {
+                if page_state.message_tab() != 0 {
                     return;
                 }
-                let Some(thread) = page_state.message.clone() else {
+                let Some(thread) = page_state.message() else {
                     return;
                 };
                 thread

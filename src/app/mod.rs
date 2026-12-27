@@ -195,10 +195,7 @@ impl App {
 
     /// Remember one video action button's new state.
     pub(crate) fn record_video_action(&self, video: &ContentId, flag: Flag, value: bool) {
-        let mut state = self.detail.borrow_mut();
-        let actions = Rc::make_mut(&mut state.actions);
-        let entry = actions.entry(video.clone()).or_default();
-        flag.set(entry, value);
+        self.detail.borrow_mut().record_action(video, flag, value);
     }
 }
 

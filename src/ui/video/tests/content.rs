@@ -6,7 +6,9 @@ use super::*;
 #[test]
 fn the_comments_tab_draws_the_comments() {
     let (app, ctx) = fixture();
-    ctx.detail.borrow_mut().tab = crate::model::view::DetailTab::Comments;
+    ctx.detail
+        .borrow_mut()
+        .set_tab(crate::model::view::DetailTab::Comments);
     render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
     let screen = app.render().text();
     assert!(

@@ -16,8 +16,8 @@ fn the_following_title_shows_the_page_number() {
     let ctx = f.ctx.with_provider(backend);
     {
         let mut page = ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Following);
-        page.page_no = 2;
+        page.enter(Screen::List(Page::Following));
+        page.set_page_no(2);
     }
     render_following(
         &ctx.view_context(),
@@ -43,8 +43,8 @@ fn the_following_title_shows_the_page_number() {
     let ctx = f.ctx.with_provider(backend);
     {
         let mut page = ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Following);
-        page.page_no = 2;
+        page.enter(Screen::List(Page::Following));
+        page.set_page_no(2);
     }
     render_following(
         &ctx.view_context(),
@@ -93,8 +93,8 @@ fn scrolling_the_following_list_debounces_the_reload() {
     }
     {
         let mut page = ctx.page.borrow_mut();
-        page.screen = Screen::List(Page::Following);
-        page.last_loaded = Some(std::rc::Rc::new(Loaded::Following(
+        page.enter(Screen::List(Page::Following));
+        page.remember_loaded(std::rc::Rc::new(Loaded::Following(
             users.to_vec(),
             users.len() as i64,
         )));
@@ -104,7 +104,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
     list.perform(opentui::prelude::SelectAction::MoveDown);
     f.app.advance(Duration::ZERO);
     assert_eq!(
-        ctx.page.borrow().following_mid.as_deref().cloned(),
+        ctx.page.borrow().following_mid(),
         Some(AuthorId::bilibili(9_000_000_012)),
         "the selection moves at once"
     );
@@ -145,7 +145,7 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
         videos: vec![card("BV1", "假后端给的视频")],
     });
     let ctx = f.ctx.with_provider(backend);
-    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    ctx.page.borrow_mut().enter(Screen::List(Page::Following));
     crate::app::load::present(
         &ctx,
         &std::rc::Rc::new(Loaded::Following(
@@ -173,7 +173,7 @@ fn the_following_pane_has_an_unfollow_button() {
     f.ctx.cache.store_cards(&key, 1, &[]);
     let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_provider(backend);
-    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    ctx.page.borrow_mut().enter(Screen::List(Page::Following));
     crate::app::load::present(
         &ctx,
         &std::rc::Rc::new(Loaded::Following(
@@ -214,8 +214,11 @@ fn clicking_a_followed_user_selects_them() {
             sign: String::new(),
         },
     ];
-    ctx.page.borrow_mut().last_loaded =
-        Some(std::rc::Rc::new(Loaded::Following(users.to_vec(), 2)));
+    {
+        let mut page = ctx.page.borrow_mut();
+        page.enter(Screen::List(Page::Following));
+        page.remember_loaded(std::rc::Rc::new(Loaded::Following(users.to_vec(), 2)));
+    }
     render_following(&ctx.view_context(), &users, 2);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "乙").expect("the second user");
@@ -223,7 +226,7 @@ fn clicking_a_followed_user_selects_them() {
     f.app.advance(Duration::ZERO);
     f.ctx.cache.remove_cards(&key);
     assert_eq!(
-        ctx.page.borrow().following_mid.as_deref().cloned(),
+        ctx.page.borrow().following_mid(),
         Some(AuthorId::bilibili(mid)),
         "the click should pick the user it landed on"
     );
@@ -249,7 +252,7 @@ fn a_style_switch_reframes_a_split_page() {
         .app()
         .set_theme(theme::palettes()[0].theme(StyleMode::Border));
     let ctx = f.ctx.with_provider(backend);
-    ctx.page.borrow_mut().screen = Screen::List(Page::Following);
+    ctx.page.borrow_mut().enter(Screen::List(Page::Following));
     crate::app::load::present(
         &ctx,
         &std::rc::Rc::new(Loaded::Following(

@@ -69,7 +69,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
         keys.ctx.ui.layout.nav.focus();
         return;
     }
-    let screen = keys.ctx.page.borrow().screen;
+    let screen = keys.ctx.page.borrow().screen();
     // On the search page the first Escape leaves a focused field; once the
     // field is not focused, Escape clears the results and shows the hot list.
     if screen == Screen::List(Page::Search) {
@@ -84,7 +84,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
             keys.ctx.ui.layout.nav.focus();
             return;
         }
-        if !keys.ctx.page.borrow().keyword.is_empty() {
+        if !keys.ctx.page.borrow().keyword().is_empty() {
             let _ = keys.ctx.ui.actions.send(Action::ClearSearch);
             return;
         }
@@ -110,7 +110,7 @@ fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
 
 fn hot_search_open(keys: &Keys) -> bool {
     let page = keys.ctx.page.borrow();
-    page.screen == Screen::List(Page::Search) && page.keyword.is_empty()
+    page.screen() == Screen::List(Page::Search) && page.keyword().is_empty()
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -132,7 +132,7 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     // runs the highlighted one instead of opening a card.
     {
         let page = keys.ctx.page.borrow();
-        if page.screen == Screen::List(Page::Search) && page.keyword.is_empty() {
+        if page.screen() == Screen::List(Page::Search) && page.keyword().is_empty() {
             let word = keys.ctx.ui.hot.borrow().picked.clone();
             drop(page);
             if let Some(word) = word {
@@ -159,7 +159,7 @@ fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.ctx.page.borrow().screen == Screen::Video {
+    if keys.ctx.page.borrow().screen() == Screen::Video {
         keys.ctx.toggle_playback();
         return;
     }

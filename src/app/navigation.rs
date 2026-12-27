@@ -6,7 +6,6 @@ use crate::app::login;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
-use std::rc::Rc;
 
 impl App {
     pub(crate) fn go_to(&self, target: Page) {
@@ -23,51 +22,40 @@ impl App {
         // A video page is left the way the back button leaves it: the player
         // and the download stop with the page. A user homepage has a widget
         // slot of its own to drop.
-        if self.page.borrow().screen == Screen::Video {
+        let current = self.page.borrow().screen();
+        if current == Screen::Video {
             self.leave_video();
-        } else if self.page.borrow().screen == Screen::User {
+        } else if current == Screen::User {
             self.leave_user();
         }
         self.ui.layout.nav.select_page(target);
-        {
-            let mut page = self.page.borrow_mut();
-            page.screen = Screen::List(target);
-            page.page_no = 1;
-        }
+        self.page.borrow_mut().enter_page(target);
         load::load(self);
     }
 
     /// Open the 消息 page on a conversation with a user. The 消息 page adds the
     /// user to its session list when there is no session yet.
     pub(crate) fn open_message(&self, uid: i64, name: String) {
-        {
-            let mut page = self.page.borrow_mut();
-            page.message = Some(Rc::new(crate::model::Thread { talker: uid, name }));
-            page.message_tab = 0;
-        }
+        self.page
+            .borrow_mut()
+            .open_message(crate::model::Thread { talker: uid, name });
         self.go_to(Page::Messages);
     }
 
     pub(crate) fn open_video(&self, card: Card) {
         // Another video is another file: the old player and download go away,
         // and what was already fetched stays on disk for the next visit.
-        if self.page.borrow().screen == Screen::User {
+        if self.page.borrow().screen() == Screen::User {
             self.leave_user();
         }
         self.leave_video();
-        {
-            // The screen the page was opened from: a list, or a user homepage.
-            let back = match self.page.borrow().screen {
-                Screen::Video => self.detail.borrow().back,
-                screen => screen,
-            };
-            let mut detail = self.detail.borrow_mut();
-            detail.back = back;
-            detail.video = Some(card.id.clone());
-            detail.part_cid = None;
-            detail.seed = Some(card);
-        }
-        self.page.borrow_mut().screen = Screen::Video;
+        // The screen the page was opened from: a list, or a user homepage.
+        let back = match self.page.borrow().screen() {
+            Screen::Video => self.detail.borrow().back(),
+            screen => screen,
+        };
+        self.detail.borrow_mut().open_video(card, back);
+        self.page.borrow_mut().enter(Screen::Video);
         load::load(self);
     }
 
@@ -75,52 +63,36 @@ impl App {
     /// return. The video page, if that is where the click came from, is left
     /// the way the back button leaves it.
     pub(crate) fn open_user(&self, author: AuthorId) {
-        let current = self.page.borrow().screen;
+        let current = self.page.borrow().screen();
         let back = match current {
-            Screen::Video => self.detail.borrow().back,
-            Screen::User => self.page.borrow().user_back,
+            Screen::Video => self.detail.borrow().back(),
+            Screen::User => self.page.borrow().user_back(),
             list => list,
         };
         if current == Screen::Video {
             self.leave_video();
         }
-        {
-            let mut page = self.page.borrow_mut();
-            // A different user starts from the relation its profile carries.
-            if page.user_mid.as_ref() != Some(&author) {
-                page.user_following = None;
-            }
-            page.user_mid = Some(author);
-            page.user_back = back;
-            page.screen = Screen::User;
-        }
+        self.page.borrow_mut().open_user(author, back);
         load::load(self);
     }
 
     pub(crate) fn close_user(&self) {
-        let back = self.page.borrow().user_back;
+        let back = self.page.borrow().user_back();
         self.leave_user();
-        self.page.borrow_mut().screen = back;
+        self.page.borrow_mut().enter(back);
         load::load(self);
     }
 
     pub(crate) fn change_following_videos(&self, delta: i32) {
-        if self.page.borrow().screen != Screen::List(Page::Following) {
+        if self.page.borrow().screen() != Screen::List(Page::Following) {
             return;
         }
-        {
-            let mut page = self.page.borrow_mut();
-            if delta < 0 {
-                page.following_page = page.following_page.saturating_sub(1).max(1);
-            } else {
-                page.following_page = page.following_page.saturating_add(1);
-            }
-        }
+        self.page.borrow_mut().change_following_page(delta);
         load::load(self);
     }
 
     pub(crate) fn change_page(&self, delta: i32) {
-        let Some(page) = self.page.borrow().screen.list() else {
+        let Some(page) = self.page.borrow().screen().list() else {
             return;
         };
         if !matches!(
@@ -129,33 +101,7 @@ impl App {
         ) {
             return;
         }
-        {
-            let mut state = self.page.borrow_mut();
-            match page {
-                Page::Following => {
-                    if delta < 0 {
-                        state.page_no = state.page_no.saturating_sub(1).max(1);
-                    } else {
-                        state.page_no = state.page_no.saturating_add(1);
-                    }
-                    state.following_page = 1;
-                }
-                Page::Favorites => {
-                    if delta < 0 {
-                        state.favorite_page = state.favorite_page.saturating_sub(1).max(1);
-                    } else {
-                        state.favorite_page = state.favorite_page.saturating_add(1);
-                    }
-                }
-                _ => {
-                    if delta < 0 {
-                        state.page_no = state.page_no.saturating_sub(1).max(1);
-                    } else {
-                        state.page_no = state.page_no.saturating_add(1);
-                    }
-                }
-            }
-        }
+        self.page.borrow_mut().turn_page(page, delta);
         load::load(self);
     }
 }

@@ -66,7 +66,7 @@ pub(super) fn load(
             && matches!(page, Page::Popular | Page::Search | Page::Following)
             && matches!(&result, Ok(Loaded::Cards(cards)) if cards.is_empty())
         {
-            done.page.borrow_mut().page_no = page_no - 1;
+            done.page.borrow_mut().set_page_no(page_no - 1);
             load_inner(done, false);
             return;
         }

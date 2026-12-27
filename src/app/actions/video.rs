@@ -6,19 +6,15 @@ use crate::model::Loaded;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::model::view::{Flag, VideoActions};
 use crate::ui::notify_toast;
-use std::time::{Duration, Instant};
-
-/// How often the watch progress is reported while playing.
-const REPORT_INTERVAL: Duration = Duration::from_secs(15);
+use std::time::Duration;
 
 fn known_actions(base: &App, video: &ContentId) -> VideoActions {
     base.detail
         .borrow()
-        .actions
-        .get(video)
-        .copied()
+        .video_actions(video)
         .unwrap_or_else(|| {
-            let following = match base.page.borrow().last_loaded.as_deref() {
+            let loaded = base.page.borrow().loaded();
+            let following = match loaded.as_deref() {
                 Some(Loaded::Video(detail)) if detail.id == *video => detail.following,
                 _ => false,
             };
@@ -177,23 +173,9 @@ pub(crate) fn add_comment(base: &App, video: &ContentId, text: String) {
 /// watch-history heartbeat.
 pub(crate) fn playback_tick(base: &App, cid: i64, playing: bool, position: Duration) {
     let seconds = i64::try_from(position.as_secs()).unwrap_or(i64::MAX);
-    let (due, stopped) = {
-        let mut detail = base.detail.borrow_mut();
-        detail.position = position;
-        detail.playing = playing;
-        let due = playing
-            && detail
-                .last_report
-                .is_none_or(|at: Instant| at.elapsed() >= REPORT_INTERVAL);
-        let stopped = !playing && detail.reported_playing;
-        if due || stopped {
-            detail.last_report = Some(Instant::now());
-        }
-        detail.reported_playing = playing;
-        (due, stopped)
-    };
+    let (due, stopped) = base.detail.borrow_mut().record_playback(playing, position);
     if (due || stopped) && base.capabilities().history_report && base.provider().is_logged_in() {
-        let Some(video) = base.detail.borrow().video.clone() else {
+        let Some(video) = base.detail.borrow().video() else {
             return;
         };
         let provider = base.provider();

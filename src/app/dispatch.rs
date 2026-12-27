@@ -6,7 +6,6 @@ use crate::app::actions;
 use crate::app::load;
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
-use std::rc::Rc;
 
 pub(crate) fn install(app: &App) {
     let tui = app.tui.clone();
@@ -34,32 +33,24 @@ fn handle(app: &App, action: &Action) {
         Action::OpenMessage { uid, name } => app.open_message(*uid, name.clone()),
 
         Action::SubmitSearch(text) => {
-            {
-                let mut page = app.page.borrow_mut();
-                page.keyword = Rc::from(text.as_str());
-                page.page_no = 1;
-            }
+            app.page.borrow_mut().submit_search(text);
             load::load(app);
         }
         Action::ClearSearch => {
-            {
-                let mut page = app.page.borrow_mut();
-                page.keyword = Rc::from("");
-                page.page_no = 1;
-            }
+            app.page.borrow_mut().clear_search();
             load::load(app);
         }
         Action::SetHistoryTab(index) => {
-            app.page.borrow_mut().history_tab = *index;
+            app.page.borrow_mut().set_history_tab(*index);
             load::load(app);
         }
         Action::SetMessageTab(index) => {
-            app.page.borrow_mut().message_tab = *index;
+            app.page.borrow_mut().set_message_tab(*index);
             load::load(app);
         }
         Action::SetMineTab(index) => {
-            app.page.borrow_mut().mine_tab = *index;
-            let loaded = app.page.borrow().last_loaded.clone();
+            app.page.borrow_mut().set_mine_tab(*index);
+            let loaded = app.page.borrow().loaded();
             if let Some(loaded) = loaded
                 && matches!(loaded.as_ref(), Loaded::Profile(_))
             {
@@ -71,7 +62,8 @@ fn handle(app: &App, action: &Action) {
         Action::SelectFollowing(index) => {
             let mid = {
                 let page = app.page.borrow();
-                match page.last_loaded.as_deref() {
+                let loaded = page.loaded();
+                match loaded.as_deref() {
                     Some(Loaded::Following(users, _)) => {
                         users.get(*index).map(|user| user.mid.clone())
                     }
@@ -79,41 +71,35 @@ fn handle(app: &App, action: &Action) {
                 }
             };
             if let Some(mid) = mid {
-                {
-                    let mut page = app.page.borrow_mut();
-                    page.following_mid = Some(Rc::new(mid));
-                    page.following_page = 1;
-                }
+                app.page.borrow_mut().select_following(mid);
                 load::debounce_reload(app, Screen::List(Page::Following));
             }
         }
         Action::SelectFolder(media_id) => {
-            {
-                let mut page = app.page.borrow_mut();
-                page.favorite_media_id = Some(*media_id);
-                page.favorite_page = 1;
-            }
+            app.page.borrow_mut().select_folder(*media_id);
             load::debounce_reload(app, Screen::List(Page::Favorites));
         }
         Action::SelectThread(talker) => {
             let thread = {
                 let page = app.page.borrow();
-                match page.last_loaded.as_deref() {
+                let loaded = page.loaded();
+                let listed = match loaded.as_deref() {
                     Some(Loaded::Messages(threads)) => threads
                         .iter()
                         .find(|thread| thread.talker_id == *talker)
                         .map(crate::model::Thread::of),
                     _ => None,
-                }
-                .or_else(|| {
-                    page.message
-                        .as_ref()
+                };
+                listed.or_else(|| {
+                    let current = page.message();
+                    current
+                        .as_deref()
                         .filter(|thread| thread.talker == *talker)
-                        .map(|thread| (**thread).clone())
+                        .cloned()
                 })
             };
             if let Some(thread) = thread {
-                app.page.borrow_mut().message = Some(Rc::new(thread));
+                app.page.borrow_mut().select_thread(thread);
                 load::debounce_reload(app, Screen::List(Page::Messages));
             }
         }
@@ -141,34 +127,21 @@ fn handle(app: &App, action: &Action) {
         Action::PlaySelected => actions::media::play_selected(app),
         Action::QueuePlaylist => actions::media::queue_selected(app),
 
-        Action::SetDetailTab(tab) => app.detail.borrow_mut().tab = *tab,
+        Action::SetDetailTab(tab) => app.detail.borrow_mut().set_tab(*tab),
         Action::SetCommentSort { video, order } => {
-            app.detail.borrow_mut().comment_sort = *order;
+            app.detail.borrow_mut().set_comment_sort(*order);
             crate::app::load::video_extras::refresh_comments_current(app, video, order.is_latest());
         }
-        Action::SelectPart(cid) => {
-            let mut detail = app.detail.borrow_mut();
-            detail.part_cid = Some(*cid);
-            detail.position = std::time::Duration::ZERO;
-            detail.media = None;
-        }
-        Action::SetQuality(quality) => app.detail.borrow_mut().quality = *quality,
+        Action::SelectPart(cid) => app.detail.borrow_mut().select_part(*cid),
+        Action::SetQuality(quality) => app.detail.borrow_mut().set_quality(*quality),
         Action::PlaybackTick {
             cid,
             playing,
             position,
         } => actions::video::playback_tick(app, *cid, *playing, *position),
-        Action::PlaybackOpened(path) => {
-            let mut detail = app.detail.borrow_mut();
-            detail.media = Some(path.clone());
-            detail.playing = true;
-        }
-        Action::SetPlaying(playing) => app.detail.borrow_mut().playing = *playing,
-        Action::ClearPlayback => {
-            let mut detail = app.detail.borrow_mut();
-            detail.media = None;
-            detail.playing = false;
-        }
+        Action::PlaybackOpened(path) => app.detail.borrow_mut().playback_opened(path.clone()),
+        Action::SetPlaying(playing) => app.detail.borrow_mut().set_playing(*playing),
+        Action::ClearPlayback => app.detail.borrow_mut().clear_playback(),
         Action::ToggleLike { video } => actions::video::toggle_like(app, video),
         Action::Coin { video } => actions::video::coin(app, video),
         Action::ToggleFavorite { video } => actions::video::toggle_favorite(app, video),

@@ -20,7 +20,7 @@ fn history_draws_both_tabs_and_the_cards() {
 fn a_payload_draws_the_page_it_belongs_to() {
     let f = fixture();
     {
-        f.ctx.page.borrow_mut().screen = Screen::List(Page::Popular);
+        f.ctx.page.borrow_mut().enter(Screen::List(Page::Popular));
     }
     render(
         &f.ctx.view_context(),
@@ -36,7 +36,7 @@ fn a_payload_draws_the_page_it_belongs_to() {
 #[test]
 fn a_card_without_an_id_does_not_take_the_selection() {
     let f = fixture();
-    f.ctx.page.borrow_mut().screen = Screen::List(Page::Recommend);
+    f.ctx.page.borrow_mut().enter(Screen::List(Page::Recommend));
     render(
         &f.ctx.view_context(),
         &Loaded::Cards(vec![

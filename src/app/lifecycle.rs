@@ -3,7 +3,6 @@
 use super::App;
 use crate::app::load;
 use crate::model::page::Screen;
-use std::time::Duration;
 
 impl App {
     /// Drop the widgets that belong to a user homepage. The follow label is
@@ -18,8 +17,8 @@ impl App {
     pub(crate) fn leave_video(&self) {
         // Time spent reading the video should not age its cache entry: the
         // five minutes start when the page is left, not when it was fetched.
-        let video = if self.page.borrow().screen == Screen::Video {
-            self.detail.borrow().video.clone()
+        let video = if self.page.borrow().screen() == Screen::Video {
+            self.detail.borrow().video()
         } else {
             None
         };
@@ -28,20 +27,15 @@ impl App {
         }
         self.ui.detail.clear_video(&self.tui, &self.ui.hover);
         crate::playback::stop(&mut self.ui.detail.player.stream.borrow_mut());
-        {
-            let mut detail = self.detail.borrow_mut();
-            detail.media = None;
-            detail.playing = false;
-            detail.position = Duration::ZERO;
-        }
+        self.detail.borrow_mut().leave_video();
     }
 
     pub(crate) fn close_video(&self) {
-        let back = self.detail.borrow().back;
+        let back = self.detail.borrow().back();
         // Still on the video screen while leaving: that is what restarts its
         // cache TTL.
         self.leave_video();
-        self.page.borrow_mut().screen = back;
+        self.page.borrow_mut().enter(back);
         load::load(self);
     }
 }
