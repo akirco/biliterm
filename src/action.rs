@@ -6,7 +6,7 @@
 //! controller importing it from the view's state.
 
 use crate::model::Card;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::provider::{AuthorId, Capabilities, ContentId};
 use crate::model::view::{CommentSort, DetailTab};
 use crate::quality::Quality;
 use crate::settings::{BorderKind, NavPosition, StyleMode};
@@ -104,3 +104,53 @@ pub(crate) enum Action {
 
 // Keep the message small: every proxy send and queued action copies it.
 const _: () = assert!(std::mem::size_of::<Action>() <= 96);
+
+impl Action {
+    /// Whether the active provider can carry out this action. Every variant is
+    /// listed so adding a command forces a capability decision here.
+    pub(crate) fn is_allowed(&self, capabilities: &Capabilities) -> bool {
+        match self {
+            Action::SubmitSearch(_) | Action::ClearSearch => capabilities.search,
+            Action::SetHistoryTab(_) => capabilities.history,
+            Action::SetMessageTab(_) | Action::SelectThread(_) | Action::SendMessage { .. } => {
+                capabilities.messages
+            }
+            Action::SetMineTab(_) => capabilities.mine,
+            Action::SelectFollowing(_) | Action::Unfollow(_) => {
+                capabilities.following || capabilities.follow
+            }
+            Action::SelectFolder(_) => capabilities.favorites,
+            Action::LoadHot => capabilities.hot_search,
+            Action::SetCommentSort { .. } | Action::AddComment { .. } => capabilities.comments,
+            Action::ToggleLike { .. } => capabilities.like,
+            Action::Coin { .. } => capabilities.coin,
+            Action::ToggleFavorite { .. } => capabilities.favorite,
+            Action::ToggleFollow { .. } | Action::SetUserFollowing { .. } => capabilities.follow,
+            Action::AddToview { .. } => capabilities.watch_later,
+            Action::PlayExternal { .. } | Action::PlaySelected | Action::QueuePlaylist => {
+                capabilities.external_play
+            }
+            Action::OpenVideo(_)
+            | Action::CloseVideo
+            | Action::OpenUser(_)
+            | Action::CloseUser
+            | Action::OpenMessage { .. }
+            | Action::LoadPage
+            | Action::RefreshPage
+            | Action::GoTo(_)
+            | Action::SetDetailTab(_)
+            | Action::SelectPart(_)
+            | Action::SetQuality(_)
+            | Action::PlaybackTick { .. }
+            | Action::PlaybackOpened(_)
+            | Action::SetPlaying(_)
+            | Action::ClearPlayback
+            | Action::SetStyleMode(_)
+            | Action::SetTheme(_)
+            | Action::SetNavPosition(_)
+            | Action::SetTtl(_)
+            | Action::SetMpvBackground(_)
+            | Action::SetBorderStyle(_) => true,
+        }
+    }
+}

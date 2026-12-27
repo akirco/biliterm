@@ -14,40 +14,12 @@ pub(crate) fn install(app: &App) {
     tui.on_message(move |_cx, action: &Action| handle(&app, action));
 }
 
-/// Whether the active provider advertises the capability a command needs.
-fn allowed(app: &App, action: &Action) -> bool {
-    let capabilities = app.capabilities();
-    match action {
-        Action::SubmitSearch(_) | Action::ClearSearch => capabilities.search,
-        Action::SetHistoryTab(_) => capabilities.history,
-        Action::SetMessageTab(_) | Action::SelectThread(_) | Action::SendMessage { .. } => {
-            capabilities.messages
-        }
-        Action::SetMineTab(_) => capabilities.mine,
-        Action::SelectFollowing(_) | Action::Unfollow(_) => {
-            capabilities.following || capabilities.follow
-        }
-        Action::SelectFolder(_) => capabilities.favorites,
-        Action::LoadHot => capabilities.hot_search,
-        Action::SetCommentSort { .. } | Action::AddComment { .. } => capabilities.comments,
-        Action::ToggleLike { .. } => capabilities.like,
-        Action::Coin { .. } => capabilities.coin,
-        Action::ToggleFavorite { .. } => capabilities.favorite,
-        Action::ToggleFollow { .. } | Action::SetUserFollowing { .. } => capabilities.follow,
-        Action::AddToview { .. } => capabilities.watch_later,
-        Action::PlayExternal { .. } | Action::PlaySelected | Action::QueuePlaylist => {
-            capabilities.external_play
-        }
-        _ => true,
-    }
-}
-
 fn unsupported(app: &App) {
     crate::ui::components::toast::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
 }
 
 fn handle(app: &App, action: &Action) {
-    if !allowed(app, action) {
+    if !action.is_allowed(&app.capabilities()) {
         unsupported(app);
         return;
     }
