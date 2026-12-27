@@ -4,16 +4,17 @@
 //! page when it is fresh, and otherwise asks the provider and draws the answer.
 //! The page generation drops an answer for a screen the user already left.
 
+mod list;
 pub(crate) mod pane;
+mod user;
+mod video;
 pub(crate) mod video_extras;
 
 use crate::App;
 use crate::app::page::Generation;
-use crate::model::page::{Page, PageRequest, Screen};
-use crate::model::view::DetailLoad;
-use crate::model::{Loaded, VideoDetail};
+use crate::model::Loaded;
+use crate::model::page::{Page, Screen};
 use crate::ui::render;
-use crate::ui::render_video_detail;
 use opentui::prelude::*;
 use std::future::Future;
 use std::rc::Rc;
@@ -108,113 +109,9 @@ pub(crate) fn present(ctx: &App, loaded: &Rc<Loaded>) {
     let seed_video = matches!(loaded.as_ref(), Loaded::Video(detail) if detail.cid == 0);
     let view = ctx.view_context();
     render(&view, loaded);
-    load_side_pane(ctx);
+    pane::load_side_pane(ctx);
     if seed_video {
         video_extras::spawn_current(ctx);
-    }
-}
-
-/// Load the right pane of a split page after the page itself has been drawn.
-fn load_side_pane(app: &App) {
-    let Some(right) = app
-        .ui
-        .lists
-        .split_panels
-        .borrow()
-        .as_ref()
-        .map(|(_, right)| right.clone())
-    else {
-        return;
-    };
-    let screen = app.page.borrow().screen;
-    match screen {
-        Screen::List(Page::Following) => {
-            let (mid, name, sign, page) = {
-                let page_state = app.page.borrow();
-                let Some(Loaded::Following(users, _)) = page_state.last_loaded.as_deref() else {
-                    return;
-                };
-                let Some(mid) = page_state.following_mid.clone() else {
-                    return;
-                };
-                let Some(user) = users.iter().find(|user| user.mid == *mid) else {
-                    return;
-                };
-                (
-                    user.mid.clone(),
-                    user.name.clone(),
-                    user.sign.clone(),
-                    page_state.following_page.max(1),
-                )
-            };
-            let backend = app.provider();
-            let source = pane::Cards::User {
-                mid: mid.clone(),
-                page,
-            };
-            let mid_for_request = mid.clone();
-            pane::cards(
-                app,
-                &right,
-                &source,
-                async move { backend.user_videos(mid_for_request, page).await },
-                move |ctx, target, result| {
-                    crate::ui::fill_user_videos(ctx, target, &mid, &name, &sign, result);
-                },
-            );
-        }
-        Screen::List(Page::Favorites) => {
-            let (media_id, page) = {
-                let page_state = app.page.borrow();
-                let Some(Loaded::Favorites(folders)) = page_state.last_loaded.as_deref() else {
-                    return;
-                };
-                let Some(media_id) = page_state.favorite_media_id else {
-                    return;
-                };
-                if !folders.iter().any(|folder| folder.media_id == media_id) {
-                    return;
-                }
-                (media_id, page_state.favorite_page.max(1))
-            };
-            let backend = app.provider();
-            let source = pane::Cards::Folder { media_id, page };
-            pane::cards(
-                app,
-                &right,
-                &source,
-                async move { backend.folder_items(media_id, page).await },
-                move |ctx, target, result| {
-                    crate::ui::fill_folder_items(ctx, target, result);
-                },
-            );
-        }
-        Screen::List(Page::Messages) => {
-            let thread = {
-                let page_state = app.page.borrow();
-                if page_state.message_tab != 0 {
-                    return;
-                }
-                let Some(thread) = page_state.message.clone() else {
-                    return;
-                };
-                thread
-            };
-            let backend = app.provider();
-            let fill_thread = thread.clone();
-            let talker = thread.talker;
-            pane::thread(
-                app,
-                &right,
-                talker,
-                false,
-                async move { backend.messages(talker).await },
-                move |ctx, target, result| {
-                    crate::ui::fill_thread(ctx, target, &fill_thread, result);
-                },
-            );
-        }
-        _ => {}
     }
 }
 
@@ -263,156 +160,9 @@ fn load_inner(ctx: &App, force: bool) {
     let generation = ctx.page.borrow_mut().generation.next();
 
     ctx.ui.layout.content.clear();
-    if screen == Screen::Video {
-        ctx.ui.lists.active_grid.borrow_mut().take();
-        ctx.ui.lists.secondary.borrow_mut().take();
-        let seed = ctx.detail.borrow().seed.clone();
-        if let Some(seed) = seed {
-            // Opening the page stops its cache clock: the entry is touched
-            // before it is read, so the time spent watching does not age it and
-            // a reload in the middle of the video (the player opening, a tab
-            // switch) still finds it. An entry that has already expired is
-            // left alone, so a page opened much later fetches again.
-            if !force {
-                ctx.cache.touch_video(&seed.id);
-            }
-            // A cached detail for this video renders without a request.
-            if !force && let Some(detail) = ctx.cache.load_video(&seed.id) {
-                let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-                {
-                    let mut page_state = ctx.page.borrow_mut();
-                    page_state.last_loaded = Some(loaded.clone());
-                    page_state.last_loaded_page = None;
-                }
-                let detail = match loaded.as_ref() {
-                    Loaded::Video(detail) => detail.as_ref(),
-                    _ => unreachable!(),
-                };
-                // A cached entry without a cid is one whose info call failed
-                // the last time: treat it as a seed and try again.
-                let load = if detail.cid == 0 {
-                    DetailLoad::Seed
-                } else {
-                    DetailLoad::Full
-                };
-                render_video_detail(&ctx.view_context(), detail, load);
-                if load == DetailLoad::Seed {
-                    video_extras::spawn_current(ctx);
-                }
-                return;
-            }
-            let detail = VideoDetail::from_card(&seed);
-            // A forced refresh drops the cached detail.
-            if force {
-                ctx.cache.remove_video(&seed.id);
-            }
-            let loaded = Rc::new(Loaded::Video(Box::new(detail)));
-            {
-                let mut page_state = ctx.page.borrow_mut();
-                page_state.last_loaded = Some(loaded.clone());
-                page_state.last_loaded_page = None;
-            }
-            let detail = match loaded.as_ref() {
-                Loaded::Video(detail) => detail.as_ref(),
-                _ => unreachable!(),
-            };
-            render_video_detail(&ctx.view_context(), detail, DetailLoad::Seed);
-            video_extras::spawn_current(ctx);
-            return;
-        }
-        ctx.ui
-            .layout
-            .content
-            .add(&Text::new(&ctx.tui, "缺少视频数据").fg(ctx.tui.theme().muted));
-        return;
+    match screen {
+        Screen::Video => video::load(ctx, force),
+        Screen::User => user::load(ctx, force, generation),
+        Screen::List(_) => list::load(ctx, force, generation, screen, page_no, keyword, tab),
     }
-
-    if screen == Screen::User {
-        let Some(mid) = ctx.page.borrow().user_mid.clone() else {
-            return;
-        };
-        // A cached homepage for this user renders without a request.
-        if !force && let Some(loaded) = ctx.cache.load_homepage(&mid) {
-            present(ctx, &Rc::new(loaded));
-            return;
-        }
-
-        show_loading(ctx);
-
-        let backend = ctx.provider();
-        let cache = ctx.cache.clone();
-        let author_for_request = mid.clone();
-        let author_for_cache = mid;
-        let future = async move {
-            let result = backend.user(author_for_request).await;
-            // The write happens on the async thread, not on the UI thread.
-            if let Ok(loaded @ Loaded::Profile(_)) = &result {
-                cache.store_homepage(&author_for_cache, loaded);
-            }
-            result
-        };
-        spawn_answer(ctx, generation, future, |done, result| match result {
-            Ok(loaded) => present(done, &Rc::new(loaded)),
-            Err(error) => show_error(done, &error.to_string()),
-        });
-        return;
-    }
-
-    let Some(page) = screen.list() else {
-        return;
-    };
-    if !ctx.capabilities().supports_page(page) {
-        ctx.ui.layout.content.clear();
-        ctx.ui
-            .layout
-            .content
-            .add(&Text::new(&ctx.tui, "当前数据源不支持该页面").fg(ctx.tui.theme().muted));
-        return;
-    }
-    let request = PageRequest {
-        page,
-        page_no,
-        keyword,
-        tab,
-    };
-
-    // A cached page is read back from disk, so switching the sidebar does not
-    // fetch again and does not keep every visited page in memory.
-    if !force && let Some(loaded) = ctx.cache.load_page(&request) {
-        present(ctx, &Rc::new(loaded));
-        return;
-    }
-
-    show_loading(ctx);
-
-    let store_request = request;
-    let fetch_backend = ctx.provider();
-    let cache = ctx.cache.clone();
-    let future = async move {
-        let result = fetch_backend
-            .page(page, page_no, store_request.keyword.clone(), tab)
-            .await;
-        // The write happens on the async thread, not on the UI thread.
-        if let Ok(loaded) = &result {
-            cache.store_page(&store_request, loaded);
-        }
-        result
-    };
-    spawn_answer(ctx, generation, future, move |done, result| {
-        // A page-numbered list that comes back empty past the first page means
-        // the user walked off the end. Step back one page instead of stranding
-        // them on a blank screen. The recursion stops at page 1.
-        if page_no > 1
-            && matches!(page, Page::Popular | Page::Search | Page::Following)
-            && matches!(&result, Ok(Loaded::Cards(cards)) if cards.is_empty())
-        {
-            done.page.borrow_mut().page_no = page_no - 1;
-            load_inner(done, false);
-            return;
-        }
-        match result {
-            Ok(loaded) => present(done, &Rc::new(loaded)),
-            Err(error) => show_error(done, &error.to_string()),
-        }
-    });
 }

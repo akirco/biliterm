@@ -8,8 +8,9 @@
 use crate::App;
 use crate::api::ApiError;
 use crate::cache::Cache;
+use crate::model::page::{Page, Screen};
 use crate::model::provider::AuthorId;
-use crate::model::{Card, MessageLine};
+use crate::model::{Card, Loaded, MessageLine};
 use crate::ui::ViewContext;
 use opentui::prelude::View;
 use std::future::Future;
@@ -121,4 +122,108 @@ pub(crate) fn thread<Fut, F>(
         lines
     };
     fill_async(app, target, skip_cache, read, write, fetch, fill);
+}
+
+/// Load the right pane of a split page after the page itself has been drawn.
+pub(super) fn load_side_pane(app: &App) {
+    let Some(right) = app
+        .ui
+        .lists
+        .split_panels
+        .borrow()
+        .as_ref()
+        .map(|(_, right)| right.clone())
+    else {
+        return;
+    };
+    let screen = app.page.borrow().screen;
+    match screen {
+        Screen::List(Page::Following) => {
+            let (mid, name, sign, page) = {
+                let page_state = app.page.borrow();
+                let Some(Loaded::Following(users, _)) = page_state.last_loaded.as_deref() else {
+                    return;
+                };
+                let Some(mid) = page_state.following_mid.clone() else {
+                    return;
+                };
+                let Some(user) = users.iter().find(|user| user.mid == *mid) else {
+                    return;
+                };
+                (
+                    user.mid.clone(),
+                    user.name.clone(),
+                    user.sign.clone(),
+                    page_state.following_page.max(1),
+                )
+            };
+            let backend = app.provider();
+            let source = Cards::User {
+                mid: mid.clone(),
+                page,
+            };
+            let mid_for_request = mid.clone();
+            cards(
+                app,
+                &right,
+                &source,
+                async move { backend.user_videos(mid_for_request, page).await },
+                move |ctx, target, result| {
+                    crate::ui::fill_user_videos(ctx, target, &mid, &name, &sign, result);
+                },
+            );
+        }
+        Screen::List(Page::Favorites) => {
+            let (media_id, page) = {
+                let page_state = app.page.borrow();
+                let Some(Loaded::Favorites(folders)) = page_state.last_loaded.as_deref() else {
+                    return;
+                };
+                let Some(media_id) = page_state.favorite_media_id else {
+                    return;
+                };
+                if !folders.iter().any(|folder| folder.media_id == media_id) {
+                    return;
+                }
+                (media_id, page_state.favorite_page.max(1))
+            };
+            let backend = app.provider();
+            let source = Cards::Folder { media_id, page };
+            cards(
+                app,
+                &right,
+                &source,
+                async move { backend.folder_items(media_id, page).await },
+                move |ctx, target, result| {
+                    crate::ui::fill_folder_items(ctx, target, result);
+                },
+            );
+        }
+        Screen::List(Page::Messages) => {
+            let thread = {
+                let page_state = app.page.borrow();
+                if page_state.message_tab != 0 {
+                    return;
+                }
+                let Some(thread) = page_state.message.clone() else {
+                    return;
+                };
+                thread
+            };
+            let backend = app.provider();
+            let fill_thread = thread.clone();
+            let talker = thread.talker;
+            self::thread(
+                app,
+                &right,
+                talker,
+                false,
+                async move { backend.messages(talker).await },
+                move |ctx, target, result| {
+                    crate::ui::fill_thread(ctx, target, &fill_thread, result);
+                },
+            );
+        }
+        _ => {}
+    }
 }
