@@ -12,12 +12,74 @@ ROOT = Path("src")
 FAILURES = []
 
 
+def skip_item(text: str, start: int) -> int:
+    """Return the offset just past the Rust item that starts at `start`.
+
+    `#[cfg(test)]` can sit on a module or function with a braced body, or on a
+    single `use` statement. Skipping one item rather than the rest of the file
+    keeps production code that comes after a test-only item under the boundary
+    check too.
+    """
+    index = start
+    depth = 0
+    while index < len(text):
+        ch = text[index]
+        if ch == "/" and text.startswith("//", index):
+            newline = text.find("\n", index)
+            index = len(text) if newline == -1 else newline
+            continue
+        if ch == '"':
+            index = skip_string(text, index + 1, '"')
+            continue
+        if ch == "'":
+            # A char literal closes after one char (or an escape); a lifetime
+            # does not, so only skip real literals.
+            if index + 1 < len(text) and text[index + 1] == "\\":
+                index = skip_string(text, index + 2, "'")
+                continue
+            if index + 2 < len(text) and text[index + 2] == "'":
+                index += 3
+                continue
+        if ch == "{":
+            depth += 1
+        elif ch == "}":
+            if depth == 0:
+                return index + 1
+            depth -= 1
+            if depth == 0:
+                return index + 1
+        elif ch == ";" and depth == 0:
+            return index + 1
+        index += 1
+    return len(text)
+
+
+def skip_string(text: str, start: int, quote: str) -> int:
+    index = start
+    while index < len(text):
+        if text[index] == "\\":
+            index += 2
+        elif text[index] == quote:
+            return index + 1
+        else:
+            index += 1
+    return len(text)
+
+
 def production(path: Path) -> str:
-    lines = path.read_text().splitlines()
-    for index, line in enumerate(lines):
-        if line.strip() == "#[cfg(test)]":
-            return "\n".join(lines[:index])
-    return "\n".join(lines)
+    text = path.read_text()
+    out: list[str] = []
+    cursor = 0
+    while True:
+        marker = text.find("#[cfg(test)]", cursor)
+        if marker == -1:
+            out.append(text[cursor:])
+            break
+        out.append(text[cursor:marker])
+        end = skip_item(text, marker + len("#[cfg(test)]"))
+        out.append("\n" * text.count("\n", marker, end))
+        cursor = end
+    return "".join(out)
 
 
 def check(path: Path, patterns: list[str], reason: str) -> None:
