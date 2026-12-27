@@ -17,7 +17,9 @@ on the bottom of each cover.
   scripts/fetch-opentui.sh
   ```
   The script extracts it into `vendor/opentui-native`; `.cargo/config.toml` points
-  `OPENTUI_LIB_DIR` at that directory.
+  `OPENTUI_LIB_DIR` at that directory. Run it from a Unix shell; on Windows use Git Bash. It
+  selects the host archive on Linux, macOS, and Windows; set `OPENTUI_TARGET` (for example
+  `windows-x64`) to fetch another target's archive.
 - Optional: a Nerd Font for the footer icons.
 
 ## Login
