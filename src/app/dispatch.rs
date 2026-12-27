@@ -124,8 +124,8 @@ fn handle(app: &App, action: &Action) {
         }
         Action::Unfollow(author) => actions::following::unfollow(app, author.clone()),
         Action::SendMessage { talker, text } => actions::messages::send(app, *talker, text),
-        Action::PlaySelected => actions::media::play_selected(app),
-        Action::QueuePlaylist => actions::media::queue_selected(app),
+        Action::PlaySelected => actions::external::play_selected(app),
+        Action::QueuePlaylist => actions::external::queue_selected(app),
 
         Action::SetDetailTab(tab) => app.detail.borrow_mut().set_tab(*tab),
         Action::SetCommentSort { video, order } => {
@@ -160,7 +160,7 @@ fn handle(app: &App, action: &Action) {
             cid,
             quality,
             title,
-        } => actions::media::play_external(app, video.as_ref().clone(), *cid, *quality, title),
+        } => actions::external::play_external(app, video.as_ref().clone(), *cid, *quality, title),
 
         Action::SetStyleMode(mode) => app.apply_style_mode(*mode),
         Action::SetTheme(index) => app.apply_theme(*index),

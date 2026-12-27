@@ -1,13 +1,13 @@
-mod actions;
 mod comments;
+mod controls;
 mod info;
 mod parts;
 mod player;
 mod slots;
 mod tabs;
 
-pub(crate) use actions::paint_flag;
 pub(crate) use comments::fill_video_comments;
+pub(crate) use controls::paint_flag;
 pub(crate) use info::fill_video_info;
 pub(crate) use slots::Detail;
 
@@ -135,7 +135,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
         cid: cid_cell,
         position: position_cell,
     };
-    let top = actions::top_bar(&page_ctx);
+    let top = controls::top_bar(&page_ctx);
     let frame = detail::build(app, theme, &top, ctx.ui.prefs.border());
     let cover_box = &frame.cover_box;
 
@@ -156,7 +156,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
         // theme changes and loads, and the handler must not pile up.
         player::watch(&page_ctx);
     }
-    player.actions.add(&actions::buttons(&page_ctx));
+    player.actions.add(&controls::buttons(&page_ctx));
     cover_box.add(&player.row);
 
     tabs::build(&page_ctx, &comments_box, &frame.side);

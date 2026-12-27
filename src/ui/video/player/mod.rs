@@ -75,7 +75,7 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
     } else {
         theme.highlight_bg
     };
-    let play_button = super::actions::hover_button(play_button, hover_color, &ui.hover);
+    let play_button = super::controls::hover_button(play_button, hover_color, &ui.hover);
     let known_length = ui.detail.player.known_length.clone();
     known_length.set(detail.duration);
     let player_row = View::new(app).row().gap(1).height(1);
