@@ -15,7 +15,7 @@ pub(crate) fn install(app: &App) {
 }
 
 fn unsupported(app: &App) {
-    crate::ui::components::toast::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
+    crate::ui::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
 }
 
 fn handle(app: &App, action: &Action) {
@@ -120,7 +120,7 @@ fn handle(app: &App, action: &Action) {
         Action::LoadHot => {
             if let Some(words) = app.load_hot_searches() {
                 let view = app.view_context();
-                crate::ui::pages::search::fill_hot(&view, words);
+                crate::ui::fill_hot(&view, words);
                 return;
             }
             let backend = app.provider();
@@ -132,7 +132,7 @@ fn handle(app: &App, action: &Action) {
                 {
                     base.remember_hot_searches(&words);
                     let view = base.view_context();
-                    crate::ui::pages::search::fill_hot(&view, words);
+                    crate::ui::fill_hot(&view, words);
                 }
             });
         }
@@ -177,7 +177,7 @@ fn handle(app: &App, action: &Action) {
         }
         Action::SetUserFollowing { author, following } => {
             actions::profile::set_following(app, author.clone(), *following, |base, value| {
-                crate::ui::pages::profile::paint_follow_label(&base.ui, base.tui.theme(), value);
+                crate::ui::paint_follow_label(&base.ui, base.tui.theme(), value);
             });
         }
         Action::AddToview { video } => actions::video::add_toview(app, video),

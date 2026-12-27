@@ -7,8 +7,8 @@ use crate::App;
 use crate::action::Action;
 use crate::app::login;
 use crate::model::page::{Page, Screen};
-use crate::ui::components::Nav;
-use crate::ui::dialogs::{help, login as login_dialog};
+use crate::ui::Nav;
+use crate::ui::{help, login_dialog};
 use keys::{BINDINGS, Keys};
 use opentui::prelude::SelectAction;
 use std::cell::Cell;
@@ -64,10 +64,8 @@ pub(crate) fn install(ctx: &App, nav: &Nav) {
                 cx.stop_propagation();
             } else if (key.matches("down")
                 && hot_search
-                && crate::ui::pages::move_hot(&ctx.view_context(), 1))
-                || (key.matches("up")
-                    && hot_search
-                    && crate::ui::pages::move_hot(&ctx.view_context(), -1))
+                && crate::ui::move_hot(&ctx.view_context(), 1))
+                || (key.matches("up") && hot_search && crate::ui::move_hot(&ctx.view_context(), -1))
             {
                 cx.prevent_default();
                 cx.stop_propagation();
@@ -172,7 +170,7 @@ mod tests {
     use crate::api::{BiliProvider, Provider};
     use crate::settings::StyleMode;
     use crate::theme;
-    use crate::ui::layouts::build;
+    use crate::ui::build;
     use bili::BiliClient;
     use opentui::prelude::BorderStyle;
     use opentui::testing::TestApp;

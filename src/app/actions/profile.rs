@@ -2,7 +2,7 @@
 
 use crate::App;
 use crate::model::provider::AuthorId;
-use crate::ui::components::toast::notify_toast;
+use crate::ui::notify_toast;
 use std::rc::Rc;
 
 /// Toggle following a user and run `done` so the view can repaint its label

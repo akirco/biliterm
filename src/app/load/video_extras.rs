@@ -12,7 +12,7 @@ use crate::model::VideoDetail;
 use crate::model::page::Screen;
 use crate::model::provider::ContentId;
 use crate::model::view::Flag;
-use crate::ui::video::{fill_video_comments, fill_video_info, paint_flag};
+use crate::ui::{fill_video_comments, fill_video_info, paint_flag};
 use opentui::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -172,7 +172,7 @@ fn fetch_into(
         };
         app_ctx.store_video_detail(detail);
         if rebuild_parts && detail.parts.len() > 1 {
-            crate::ui::pages::render(&app_ctx.view_context(), &loaded);
+            crate::ui::render(&app_ctx.view_context(), &loaded);
         }
     });
 }

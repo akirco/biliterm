@@ -10,7 +10,7 @@ use crate::api::ApiError;
 use crate::cache::Cache;
 use crate::model::provider::AuthorId;
 use crate::model::{Card, MessageLine};
-use crate::ui::context::ViewContext;
+use crate::ui::ViewContext;
 use opentui::prelude::View;
 use std::future::Future;
 use std::sync::Arc;

@@ -1,7 +1,8 @@
 //! The view layer: the layouts, the pages, the components, and their styling.
 //!
 //! `ui` never calls the controller: anything a view wants done goes out as an
-//! [`action::Action`] on the layout's proxy.
+//! [`action::Action`] on the layout's proxy. Everything outside `ui` goes
+//! through the [`facade`] surface so the view's internal modules stay private.
 
 use crate::model::page::Page;
 use crate::model::provider::Capabilities;
@@ -29,14 +30,16 @@ pub(crate) fn nav_entries(capabilities: Capabilities) -> Vec<NavEntry> {
         .collect()
 }
 
-pub(crate) mod components;
-pub(crate) mod context;
-pub(crate) mod dialogs;
+mod components;
+mod context;
+mod dialogs;
 mod dims;
+mod facade;
 mod format;
-pub(crate) mod layouts;
-pub(crate) mod pages;
-pub(crate) mod state;
-pub(crate) mod style;
-pub(crate) mod video;
-pub(crate) use video::render_video_detail;
+mod layouts;
+mod pages;
+mod state;
+mod style;
+mod video;
+
+pub(crate) use facade::*;

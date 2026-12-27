@@ -36,8 +36,8 @@ pub fn run() -> opentui::Result<()> {
         .unwrap_or(0);
     let tui = Tui::new(AppOptions::default().with_theme(palettes[theme_index].theme(style_mode)))?;
     let theme = tui.theme();
-    let border = crate::ui::style::border_style_of(settings.border);
-    let ui = crate::ui::layouts::build(&tui, theme, style_mode, border);
+    let border = crate::ui::border_style_of(settings.border);
+    let ui = crate::ui::build(&tui, theme, style_mode, border);
     // The one place the real provider is built. Pages only see the trait, so
     // a test can hand them a fake instead.
     let provider: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));

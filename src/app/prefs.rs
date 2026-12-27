@@ -43,7 +43,7 @@ impl App {
     /// come through here; only the settings row records the choice.
     pub(crate) fn set_nav_position(&self, position: NavPosition) {
         self.ui.prefs.nav_position.set(position);
-        crate::ui::layouts::place_sidebar(&self.tui, &self.ui, position);
+        crate::ui::place_sidebar(&self.tui, &self.ui, position);
     }
 
     /// Move the sidebar and remember the place, so the next launch opens with
@@ -71,7 +71,7 @@ impl App {
             style_mode: self.ui.prefs.style_mode.get(),
             nav_position: self.ui.prefs.nav_saved.get(),
             theme,
-            border: crate::ui::style::border_kind(self.ui.prefs.border.get()),
+            border: crate::ui::border_kind(self.ui.prefs.border.get()),
             cache_ttl_minutes: self.ui.prefs.ttl_minutes.get(),
             mpv_background: self.ui.prefs.mpv_background.get(),
         });
@@ -81,7 +81,7 @@ impl App {
     /// the page is drawn again from the remembered payload.
     fn repaint(&self, palette: crate::theme::Palette, mode: crate::settings::StyleMode) {
         let view = self.view_context();
-        if !crate::ui::layouts::restyle(&view, palette, mode) {
+        if !crate::ui::restyle(&view, palette, mode) {
             let loaded = self.page.borrow().last_loaded.clone();
             if let Some(loaded) = loaded {
                 crate::app::load::present(self, &loaded);
@@ -160,10 +160,7 @@ impl App {
 
     /// Apply and save the border style.
     pub(crate) fn apply_border(&self, kind: crate::settings::BorderKind) {
-        self.ui
-            .prefs
-            .border
-            .set(crate::ui::style::border_style_of(kind));
+        self.ui.prefs.border.set(crate::ui::border_style_of(kind));
         let palettes = crate::theme::palettes();
         self.repaint(
             palettes[self.ui.prefs.theme_index.get()],

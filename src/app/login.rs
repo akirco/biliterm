@@ -11,8 +11,8 @@ use crate::action::Action;
 use crate::api::{LoginPoll, Provider};
 use crate::cache::Cache;
 use crate::model::page::Page;
-use crate::ui::components::toast::notify;
-use crate::ui::dialogs::login as dialog;
+use crate::ui::login_dialog as dialog;
+use crate::ui::notify;
 use opentui::prelude::*;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -79,7 +79,7 @@ pub(crate) fn ensure(app: &App, target: Option<Page>) -> bool {
         return true;
     }
     if !app.capabilities().login_qr {
-        crate::ui::components::toast::notify(&app.tui, &app.ui, "当前数据源不支持扫码登录");
+        crate::ui::notify(&app.tui, &app.ui, "当前数据源不支持扫码登录");
         return false;
     }
     prompt(app, target);

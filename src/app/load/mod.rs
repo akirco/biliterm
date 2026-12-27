@@ -12,7 +12,7 @@ use crate::app::page::Generation;
 use crate::model::page::{Page, PageRequest, Screen};
 use crate::model::view::DetailLoad;
 use crate::model::{Loaded, VideoDetail};
-use crate::ui::pages::render;
+use crate::ui::render;
 use crate::ui::render_video_detail;
 use opentui::prelude::*;
 use std::future::Future;
@@ -159,9 +159,7 @@ fn load_side_pane(app: &App) {
                 &source,
                 async move { backend.user_videos(mid_for_request, page).await },
                 move |ctx, target, result| {
-                    crate::ui::pages::following::fill_user_videos(
-                        ctx, target, &mid, &name, &sign, result,
-                    );
+                    crate::ui::fill_user_videos(ctx, target, &mid, &name, &sign, result);
                 },
             );
         }
@@ -187,7 +185,7 @@ fn load_side_pane(app: &App) {
                 &source,
                 async move { backend.folder_items(media_id, page).await },
                 move |ctx, target, result| {
-                    crate::ui::pages::favorites::fill_folder_items(ctx, target, result);
+                    crate::ui::fill_folder_items(ctx, target, result);
                 },
             );
         }
@@ -212,7 +210,7 @@ fn load_side_pane(app: &App) {
                 false,
                 async move { backend.messages(talker).await },
                 move |ctx, target, result| {
-                    crate::ui::pages::messages::fill_thread(ctx, target, &fill_thread, result);
+                    crate::ui::fill_thread(ctx, target, &fill_thread, result);
                 },
             );
         }

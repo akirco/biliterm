@@ -8,7 +8,7 @@ use crate::App;
 use crate::action::Action;
 use crate::app::load::refetch;
 use crate::model::page::{Page, Screen};
-use crate::ui::dialogs::help;
+use crate::ui::help;
 use opentui::prelude::*;
 
 /// What a page key does.
@@ -114,14 +114,14 @@ fn hot_search_open(keys: &Keys) -> bool {
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if hot_search_open(keys) && crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), -1) {
+    if hot_search_open(keys) && crate::ui::turn_hot_page(&keys.ctx.view_context(), -1) {
         return;
     }
     keys.ctx.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if hot_search_open(keys) && crate::ui::pages::turn_hot_page(&keys.ctx.view_context(), 1) {
+    if hot_search_open(keys) && crate::ui::turn_hot_page(&keys.ctx.view_context(), 1) {
         return;
     }
     keys.ctx.change_page(1);

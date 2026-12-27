@@ -5,7 +5,7 @@ use crate::App;
 use crate::model::Loaded;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::model::view::{Flag, VideoActions};
-use crate::ui::components::toast::notify_toast;
+use crate::ui::notify_toast;
 use std::time::{Duration, Instant};
 
 /// How often the watch progress is reported while playing.
@@ -31,7 +31,7 @@ fn known_actions(base: &App, video: &ContentId) -> VideoActions {
 
 fn finish_toggle(base: &App, video: &ContentId, flag: Flag, value: bool, message: &str) {
     base.record_video_action(video, flag, value);
-    crate::ui::video::paint_flag(&base.ui, base.tui.theme(), flag, value);
+    crate::ui::paint_flag(&base.ui, base.tui.theme(), flag, value);
     notify_toast(&base.tui, &base.ui.toast, message);
     crate::app::load::video_extras::refresh(base);
 }
