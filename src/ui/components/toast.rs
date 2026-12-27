@@ -1,8 +1,18 @@
 //! The transient notice in the top right corner.
 
-use crate::ui::state::{Toast, Ui};
+use crate::ui::state::Ui;
 use opentui::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::time::Duration;
+
+/// The toast floating in the top right corner.
+#[derive(Clone)]
+pub(crate) struct Toast {
+    pub view: View,
+    pub text: Text,
+    pub timer: Rc<RefCell<Option<TimerId>>>,
+}
 
 /// How long a notice stays on screen.
 const TOAST_LIFETIME: Duration = Duration::from_millis(3600);

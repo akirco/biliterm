@@ -9,10 +9,15 @@ use crate::settings::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::Nav;
+use crate::ui::components::toast::Toast;
 use crate::ui::context::ViewContext;
+use crate::ui::dialogs::Dialogs;
 use crate::ui::dialogs::{help, login};
-use crate::ui::state::{Detail, Dialogs, Layout, List, Prefs, Toast, Ui};
+use crate::ui::pages::{HotList, List};
+use crate::ui::prefs::Prefs;
+use crate::ui::state::Ui;
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
+use crate::ui::video::Detail;
 use opentui::prelude::App as Tui;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -20,6 +25,18 @@ use std::rc::Rc;
 
 /// Width of the sidebar rail.
 const SIDEBAR_WIDTH: f32 = 14.0;
+
+/// The sidebar, the content panel it frames, and the measurements they share.
+#[derive(Clone)]
+pub(crate) struct Layout {
+    pub nav: Nav,
+    pub side_panel: View,
+    /// The column that holds the content; swapping it with the sidebar is how
+    /// the nav moves to the right.
+    pub main_panel: View,
+    pub content: View,
+    pub viewport_width: Rc<Cell<u32>>,
+}
 
 pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: BorderStyle) -> Ui {
     app.root().row();
@@ -81,7 +98,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
         },
         hover: Rc::new(RefCell::new(Vec::new())),
-        hot: Rc::new(RefCell::new(crate::ui::state::HotList::default())),
+        hot: Rc::new(RefCell::new(HotList::default())),
         search_input: Rc::new(RefCell::new(None)),
         actions: app.proxy(),
     }

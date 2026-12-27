@@ -38,6 +38,7 @@ mod facade;
 mod format;
 mod layouts;
 mod pages;
+mod prefs;
 mod state;
 mod style;
 mod video;

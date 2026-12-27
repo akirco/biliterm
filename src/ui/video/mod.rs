@@ -3,11 +3,13 @@ mod comments;
 mod info;
 mod parts;
 mod player;
+mod slots;
 mod tabs;
 
 pub(crate) use actions::paint_flag;
 pub(crate) use comments::fill_video_comments;
 pub(crate) use info::fill_video_info;
+pub(crate) use slots::Detail;
 
 use crate::action::Action;
 use crate::model::VideoDetail;

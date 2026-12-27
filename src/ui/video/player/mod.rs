@@ -7,7 +7,7 @@ mod playback;
 use super::DetailCtx;
 use crate::action::Action;
 use crate::theme::ThemeExt;
-use crate::ui::state::DetailHook;
+use crate::ui::video::slots::DetailHook;
 use bar::{Bar, BarCache, bar_width, clock_label, update_player};
 use opentui::prelude::*;
 use playback::{open_stream, toggle};

@@ -10,6 +10,16 @@ use opentui::prelude::*;
 pub(crate) mod help;
 pub(crate) mod login;
 
+use help::HelpUi;
+use login::LoginUi;
+
+/// The modal dialogs, built once and hidden until needed.
+#[derive(Clone)]
+pub(crate) struct Dialogs {
+    pub login: LoginUi,
+    pub help: HelpUi,
+}
+
 /// The three pieces a dialog draws on: the overlay that owns the mask and the
 /// panel, the bordered panel, and the padded inner box that carries the fill.
 pub(crate) struct Frame {

@@ -5,9 +5,21 @@
 
 use super::{Frame, frame};
 use crate::ui::dims::LOGIN_WIDTH;
-use crate::ui::state::{LoginUi, Ui};
+use crate::ui::state::Ui;
 use crate::ui::style::{overlay_fill, style_dialog_panel};
 use opentui::prelude::*;
+
+/// The QR login dialog: a centered panel over the page, hidden by default.
+#[derive(Clone)]
+pub(crate) struct LoginUi {
+    pub overlay: View,
+    pub panel: View,
+    /// The fill of the panel; the border ring around it stays transparent.
+    pub inner: View,
+    pub qr: Text,
+    pub status: Text,
+    pub hint: Text,
+}
 
 /// Build the dialog once at startup; it stays hidden until it is needed.
 pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginUi {

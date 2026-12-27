@@ -4,11 +4,22 @@
 //! styles the rows.
 
 use crate::ui::dims::HELP_WIDTH;
-use crate::ui::state::{HelpUi, Ui};
+use crate::ui::state::Ui;
 use crate::ui::style::{overlay_fill, style_dialog_panel};
 use opentui::prelude::*;
 
 use super::{Frame, frame};
+
+/// The shortcut dialog: a centered panel over the page, hidden by default.
+#[derive(Clone)]
+pub(crate) struct HelpUi {
+    pub overlay: View,
+    pub panel: View,
+    /// The fill of the panel; the border ring around it stays transparent.
+    pub inner: View,
+    /// The key rows, rebuilt when the theme changes.
+    pub body: View,
+}
 
 /// The keys the dialog lists, in the order they are shown.
 const SHORTCUTS: &[(&str, &str)] = &[

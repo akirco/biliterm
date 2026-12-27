@@ -5,12 +5,45 @@ use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
-use crate::ui::state::HotList;
 use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
+
+/// The trending queries of the search page: every word fetched, the page of
+/// them on screen, and the select drawing it. Up/Down and the pointer move the
+/// highlight; n/p turn the page.
+#[derive(Clone, Default)]
+pub(crate) struct HotList {
+    /// The select the page of queries is drawn in, so a page turn can replace
+    /// its options without rebuilding the page.
+    pub list: Option<Select>,
+    /// The `热搜 x/y` heading, renamed when the page turns.
+    pub head: Option<Text>,
+    /// Every keyword fetched; the API has no offset, so paging is local.
+    pub words: Vec<String>,
+    /// 1-based page of `words` on screen.
+    pub page: usize,
+    /// The highlighted keyword, for Enter on an empty search field.
+    pub picked: Option<String>,
+    /// Whether the view has already asked the controller to fetch the list.
+    pub requested: bool,
+}
+
+impl HotList {
+    pub(crate) fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    pub(crate) fn pages(&self, size: usize) -> usize {
+        if self.words.is_empty() {
+            0
+        } else {
+            self.words.len().div_ceil(size)
+        }
+    }
+}
 
 pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Option<&str>) {
     let theme = ctx.tui.theme();

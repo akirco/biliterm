@@ -13,7 +13,7 @@ use history::render_history;
 use messages::{render_messages, render_notices};
 use profile::{render_profile, render_user};
 use search::render_search;
-pub(crate) use search::{move_hot, turn_hot_page};
+pub(crate) use search::{HotList, move_hot, turn_hot_page};
 
 use crate::action::Action;
 use crate::model::page::{Page, Screen};
@@ -24,7 +24,25 @@ use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;
 use crate::ui::render_video_detail;
 use opentui::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::sync::Arc;
+
+/// The lists mounted in the panes; whichever is active answers Enter.
+#[derive(Clone, Default)]
+pub(crate) struct List {
+    pub active_grid: Rc<RefCell<Option<Grid>>>,
+    /// The side list of a two-pane page (followed users, favorite folders).
+    pub secondary: Rc<RefCell<Option<Select>>>,
+    /// The two panels of a split page: the side list and the content pane.
+    /// A style switch reframes them in place; redrawing the page instead would
+    /// refetch the pane and drop its selection.
+    pub split_panels: Rc<RefCell<Option<(View, View)>>>,
+    pub profile_panel: Rc<RefCell<Option<View>>>,
+    /// The side lists' shared debounce timer (关注 / 收藏夹 / 消息): wheel
+    /// scrolling moves the selection faster than the right pane should reload.
+    pub list_timer: Rc<RefCell<Option<TimerId>>>,
+}
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
 /// then the cards. An empty list is a muted message, an error a red one. The
