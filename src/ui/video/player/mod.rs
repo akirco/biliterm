@@ -11,7 +11,7 @@ use crate::ui::video::slots::DetailHook;
 use bar::{Bar, BarCache, bar_width, clock_label, update_player};
 use opentui::prelude::*;
 use playback::{open_stream, toggle};
-use std::cell::{Cell, RefCell};
+use std::cell::RefCell;
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -21,8 +21,6 @@ pub(super) struct Player {
     /// The part picker (分P), only for a video with more than one part.
     pub actions: View,
     pub status: Text,
-    /// The length the bar draws with; the background fetch updates it.
-    pub known_length: Rc<Cell<u64>>,
 }
 
 /// Builds the progress bar, the play button, the quality picker and the
@@ -95,7 +93,7 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
         let video_watch = video_view.clone();
         let row_watch = player_row.clone();
         let play_watch = play_button.clone();
-        let length_watch = known_length.clone();
+        let length_watch = known_length;
         let stream_watch = ui.detail.player.stream.clone();
         let cid_cell = ctx.cid.clone();
         let position_watch = ctx.position.clone();
@@ -220,7 +218,6 @@ pub(super) fn build(ctx: &DetailCtx<'_>) -> Player {
         row: player_row,
         actions,
         status,
-        known_length,
     }
 }
 

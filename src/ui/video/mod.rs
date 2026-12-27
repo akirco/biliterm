@@ -14,7 +14,7 @@ pub(crate) use slots::Detail;
 use crate::action::Action;
 use crate::model::VideoDetail;
 use crate::model::provider::{AuthorId, ContentId};
-use crate::model::view::{DetailLoad, VideoActions};
+use crate::model::view::VideoActions;
 use crate::quality::QualityCell;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::detail;
@@ -51,7 +51,7 @@ impl Deref for DetailCtx<'_> {
     }
 }
 
-pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load: DetailLoad) {
+pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
     let app = &ctx.tui;
     let ui = &ctx.ui;
 
@@ -208,12 +208,8 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail, load:
     // The tabs have already pointed the arrow keys at the pane they show.
     ui.layout.content.add(&frame.outer);
 
-    // A detail that came back from the disk cache already carries the cid and
-    // the comments; only a detail seeded from a card still needs the
-    // background fetch. The caller says which one it handed over.
     // A detail seeded from a card still needs the background fetch; the
     // controller starts it after this render returns.
-    let _ = (load, &player.known_length);
 }
 
 #[cfg(test)]

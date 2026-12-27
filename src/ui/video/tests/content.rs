@@ -9,7 +9,7 @@ fn the_comments_tab_draws_the_comments() {
     ctx.detail
         .borrow_mut()
         .set_tab(crate::model::view::DetailTab::Comments);
-    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail());
     let screen = app.render().text();
     assert!(
         screen.contains("顶"),
@@ -26,7 +26,7 @@ fn the_comments_tab_draws_the_comments() {
 #[test]
 fn a_render_stores_the_panes_the_live_refresh_patches() {
     let (app, ctx) = fixture();
-    render_video_detail(&ctx.view_context(), &detail(), DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail());
     app.render();
     assert!(
         ctx.ui.detail.content.info_col.borrow().is_some(),
@@ -57,7 +57,7 @@ fn a_multi_part_video_lists_the_parts() {
             duration: 90,
         },
     ];
-    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail);
     let screen = app.render().text();
     println!("{screen}");
     assert!(screen.contains("P1 第一段"), "{screen}");
@@ -75,7 +75,7 @@ fn a_single_part_video_lists_no_parts() {
         cid: 2,
         duration: 60,
     }];
-    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail);
     let screen = app.render().text();
     assert!(!screen.contains("唯一的段"), "{screen}");
 }
@@ -94,7 +94,7 @@ fn a_hundred_parts_are_listed_under_the_info() {
             duration: 60,
         })
         .collect();
-    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail);
     let screen = app.render().text();
     assert!(screen.contains("分P"), "the list needs a heading: {screen}");
     assert!(screen.contains("P1 "), "the first part should be there");
@@ -123,7 +123,7 @@ fn the_playing_part_has_a_highlight_background() {
             duration: 90,
         },
     ];
-    render_video_detail(&ctx.view_context(), &detail, DetailLoad::Full);
+    render_video_detail(&ctx.view_context(), &detail);
     let capture = app.render();
 
     let (x, y) = find_part(&capture, "1").expect("P1");

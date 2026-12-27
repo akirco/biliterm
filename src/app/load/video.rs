@@ -5,7 +5,6 @@ use super::video_extras;
 use crate::App;
 use crate::model::Loaded;
 use crate::model::VideoDetail;
-use crate::model::view::DetailLoad;
 use crate::ui::render_video_detail;
 use std::rc::Rc;
 
@@ -31,13 +30,8 @@ pub(super) fn load(ctx: &App, force: bool) {
             };
             // A cached entry without a cid is one whose info call failed
             // the last time: treat it as a seed and try again.
-            let load = if detail.cid == 0 {
-                DetailLoad::Seed
-            } else {
-                DetailLoad::Full
-            };
-            render_video_detail(&ctx.view_context(), detail, load);
-            if load == DetailLoad::Seed {
+            render_video_detail(&ctx.view_context(), detail);
+            if detail.cid == 0 {
                 video_extras::spawn_current(ctx);
             }
             return;
@@ -53,7 +47,7 @@ pub(super) fn load(ctx: &App, force: bool) {
             Loaded::Video(detail) => detail.as_ref(),
             _ => unreachable!(),
         };
-        render_video_detail(&ctx.view_context(), detail, DetailLoad::Seed);
+        render_video_detail(&ctx.view_context(), detail);
         video_extras::spawn_current(ctx);
         return;
     }

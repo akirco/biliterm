@@ -23,7 +23,6 @@ pub(crate) use common::{List, fill_side_cards, fill_side_results, main_grid};
 
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
-use crate::model::view::DetailLoad;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::render_video_detail;
@@ -80,14 +79,7 @@ pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
 
     match screen {
         Screen::Video => match loaded {
-            Loaded::Video(detail) => {
-                let load = if detail.cid == 0 {
-                    DetailLoad::Seed
-                } else {
-                    DetailLoad::Full
-                };
-                render_video_detail(ctx, detail, load);
-            }
+            Loaded::Video(detail) => render_video_detail(ctx, detail),
             other => mismatch(Screen::Video, other),
         },
         Screen::List(page) => render_list(ctx, page, loaded),

@@ -78,14 +78,6 @@ impl CommentSort {
     }
 }
 
-/// Whether a detail page already carries everything, or is a card seed that
-/// still needs the video info and the comments.
-#[derive(Clone, Copy, PartialEq, Eq, Debug)]
-pub enum DetailLoad {
-    Seed,
-    Full,
-}
-
 /// Read-only snapshot of the list/page state a view renders.
 #[derive(Clone, Debug)]
 pub(crate) struct PageView {
