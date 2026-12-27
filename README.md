@@ -53,9 +53,11 @@ cargo run
 
 ## Releases
 
-The source lives here, private. Pushing a `v*` tag builds the release binary and publishes it to
-the public [biliterm-beta-releases](https://github.com/akirco/biliterm-beta-releases) repository
-(`.github/workflows/release.yml`); the manual run takes a tag name instead. Publishing needs the
+The source lives here, private. Pushing a `v*` tag builds release binaries for Linux, macOS, and
+Windows and publishes them to the public
+[biliterm-beta-releases](https://github.com/akirco/biliterm-beta-releases) repository
+(`.github/workflows/release.yml`); the manual run takes a tag name instead. Each asset is named
+`biliterm-<tag>-<target>.tar.gz` on Unix and `.zip` on Windows. Publishing needs the
 `RELEASES_TOKEN` secret, a token that can write the public repository's contents — `GITHUB_TOKEN`
 only reaches this one.
 
