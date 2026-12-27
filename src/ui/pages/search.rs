@@ -4,6 +4,7 @@ use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
 use crate::ui::pages::main_grid;
+use crate::ui::state::Ui;
 use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;
@@ -17,17 +18,17 @@ use std::sync::Arc;
 pub(crate) struct HotList {
     /// The select the page of queries is drawn in, so a page turn can replace
     /// its options without rebuilding the page.
-    pub list: Option<Select>,
+    list: Option<Select>,
     /// The `热搜 x/y` heading, renamed when the page turns.
-    pub head: Option<Text>,
+    head: Option<Text>,
     /// Every keyword fetched; the API has no offset, so paging is local.
-    pub words: Vec<String>,
+    words: Vec<String>,
     /// 1-based page of `words` on screen.
-    pub page: usize,
+    page: usize,
     /// The highlighted keyword, for Enter on an empty search field.
-    pub picked: Option<String>,
+    picked: Option<String>,
     /// Whether the view has already asked the controller to fetch the list.
-    pub requested: bool,
+    requested: bool,
 }
 
 impl HotList {
@@ -35,12 +36,24 @@ impl HotList {
         *self = Self::default();
     }
 
-    pub(crate) fn pages(&self, size: usize) -> usize {
+    fn picked(&self) -> Option<String> {
+        self.picked.clone()
+    }
+
+    fn pages(&self, size: usize) -> usize {
         if self.words.is_empty() {
             0
         } else {
             self.words.len().div_ceil(size)
         }
+    }
+}
+
+impl Ui {
+    /// The keyword the trending list has highlighted, for Enter on an empty
+    /// search field.
+    pub(crate) fn hot_picked(&self) -> Option<String> {
+        self.hot.borrow().picked()
     }
 }
 

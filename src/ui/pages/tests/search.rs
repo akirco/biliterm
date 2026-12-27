@@ -185,7 +185,7 @@ fn the_hot_list_highlights_and_enters_the_picked_query() {
     // Down moves the highlight to the second row...
     f.app.press("down");
     assert_eq!(
-        f.ctx.ui.hot.borrow().picked.as_deref(),
+        f.ctx.ui.hot_picked().as_deref(),
         Some("乙热搜"),
         "Down should move the highlight"
     );
@@ -243,7 +243,7 @@ fn the_hot_list_pages_with_n_and_p() {
     assert!(screen.contains("热搜 2/2"), "{screen}");
     assert!(screen.contains("26. 词26"), "{screen}");
     assert_eq!(
-        f.ctx.ui.hot.borrow().picked.as_deref(),
+        f.ctx.ui.hot_picked().as_deref(),
         Some("词26"),
         "the first row of the new page is picked"
     );

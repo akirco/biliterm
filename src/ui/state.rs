@@ -182,10 +182,6 @@ impl Ui {
             .is_some_and(|input| input.is_focused())
     }
 
-    pub(crate) fn hot_picked(&self) -> Option<String> {
-        self.hot.borrow().picked.clone()
-    }
-
     /// Replace the side lists' debounce timer slot and return the old one.
     pub(crate) fn replace_list_timer(&self, timer: Option<TimerId>) -> Option<TimerId> {
         self.lists.list_timer.replace(timer)
