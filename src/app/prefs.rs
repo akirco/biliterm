@@ -153,48 +153,6 @@ impl App {
         }
     }
 
-    /// Toggle the detail page's play action when one is mounted.
-    pub(crate) fn toggle_playback(&self) {
-        self.ui.toggle_play();
-    }
-
-    /// Redraw the current card page after the terminal width changed, without
-    /// fetching again.
-    pub(crate) fn layout_changed(&self, width: u32) {
-        self.ui.set_viewport_width(width);
-        let loaded = {
-            let page_state = self.page.borrow();
-            if page_state.screen() == crate::model::page::Screen::User {
-                let Some(loaded) = page_state.loaded() else {
-                    return;
-                };
-                loaded
-            } else {
-                let Some(page) = page_state.screen().list() else {
-                    return;
-                };
-                if !matches!(
-                    page,
-                    Page::Recommend
-                        | Page::Popular
-                        | Page::Search
-                        | Page::History
-                        | Page::Following
-                        | Page::Favorites
-                        | Page::Mine
-                ) || page_state.loaded_page() != Some(page)
-                {
-                    return;
-                }
-                let Some(loaded) = page_state.loaded() else {
-                    return;
-                };
-                loaded
-            }
-        };
-        crate::app::load::present(self, &loaded);
-    }
-
     /// Change the mpv background choice and start the idle player when it is
     /// switched on.
     pub(crate) fn set_mpv_background(&self, enabled: bool) {

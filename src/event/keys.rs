@@ -126,7 +126,7 @@ fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
 
 fn space(_cx: &mut Cx<'_>, keys: &Keys) {
     if keys.ctx.screen() == Screen::Video {
-        keys.ctx.toggle_playback();
+        keys.ctx.ui.toggle_play();
         return;
     }
     let _ = keys.ctx.ui.actions().send(Action::PlaySelected);

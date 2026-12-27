@@ -113,3 +113,40 @@ fn load_inner(ctx: &App, force: bool) {
         Screen::List(_) => list::load(ctx, force, generation, screen, page_no, keyword, tab),
     }
 }
+
+/// Redraw the current card page after the terminal width changed, without
+/// fetching again.
+pub(crate) fn layout_changed(ctx: &App, width: u32) {
+    ctx.ui.set_viewport_width(width);
+    let loaded = {
+        let page_state = ctx.page.borrow();
+        if page_state.screen() == Screen::User {
+            let Some(loaded) = page_state.loaded() else {
+                return;
+            };
+            loaded
+        } else {
+            let Some(page) = page_state.screen().list() else {
+                return;
+            };
+            if !matches!(
+                page,
+                Page::Recommend
+                    | Page::Popular
+                    | Page::Search
+                    | Page::History
+                    | Page::Following
+                    | Page::Favorites
+                    | Page::Mine
+            ) || page_state.loaded_page() != Some(page)
+            {
+                return;
+            }
+            let Some(loaded) = page_state.loaded() else {
+                return;
+            };
+            loaded
+        }
+    };
+    present(ctx, &loaded);
+}

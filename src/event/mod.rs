@@ -5,6 +5,7 @@ mod keys;
 
 use crate::App;
 use crate::action::Action;
+use crate::app::load;
 use crate::app::login;
 use crate::model::page::Screen;
 use crate::ui::{help, login_dialog};
@@ -120,7 +121,7 @@ pub(crate) fn install(ctx: &App) {
             if previous == width {
                 return;
             }
-            ctx.layout_changed(width);
+            load::layout_changed(&ctx, width);
         });
     }
 }
