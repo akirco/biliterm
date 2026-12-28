@@ -33,6 +33,7 @@ impl App {
         // and the download stop with the page. A user homepage has a widget
         // slot of its own to drop.
         let current = self.page.borrow().screen();
+        self.ui.clear_grid_position();
         if current == Screen::Video {
             self.leave_video();
         } else if current == Screen::User {
@@ -53,14 +54,20 @@ impl App {
     }
 
     pub(crate) fn open_video(&self, card: Card) {
+        let current = self.page.borrow().screen();
+        // Remember where the list was scrolled so closing the video returns
+        // to the same place instead of the top.
+        if current != Screen::Video {
+            self.ui.save_grid_position(current);
+        }
         // Another video is another file: the old player and download go away,
         // and what was already fetched stays on disk for the next visit.
-        if self.page.borrow().screen() == Screen::User {
+        if current == Screen::User {
             self.leave_user();
         }
         self.leave_video();
         // The screen the page was opened from: a list, or a user homepage.
-        let back = match self.page.borrow().screen() {
+        let back = match current {
             Screen::Video => self.detail.borrow().back(),
             screen => screen,
         };

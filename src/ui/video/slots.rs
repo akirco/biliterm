@@ -4,6 +4,7 @@
 use crate::model::provider::ContentId;
 use crate::playback::Stream;
 use crate::ui::components::toast::Toast;
+use crate::ui::layouts::Grid;
 use crate::ui::state::Ui;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -51,6 +52,8 @@ pub(crate) struct ActionSlots {
     /// The follow button's label, so the relation answer can repaint it
     /// without rebuilding the page.
     pub follow_label: Rc<RefCell<Option<Text>>>,
+    /// The autoplay toggle's label, repainted when it is clicked.
+    pub autoplay_label: Rc<RefCell<Option<Text>>>,
 }
 
 /// The scrollable content panes of the current render, so an action can patch
@@ -61,6 +64,10 @@ pub(crate) struct ContentSlots {
     /// The info column and the comment list of the current render.
     pub info_col: Rc<RefCell<Option<View>>>,
     pub comments_box: Rc<RefCell<Option<View>>>,
+    /// The related pane and its grid: the background extras refill both, and
+    /// the grid is the active one while the 相关 tab is showing.
+    pub related_panel: Rc<RefCell<Option<View>>>,
+    pub related_grid: Rc<RefCell<Option<Grid>>>,
     /// The comment field of the current render. Escape checks whether it has
     /// the focus before it closes the page.
     pub comment_input: Rc<RefCell<Option<Input>>>,
@@ -100,9 +107,12 @@ impl DetailSlots {
         self.actions.coin_label.borrow_mut().take();
         self.actions.favorite_label.borrow_mut().take();
         self.actions.follow_label.borrow_mut().take();
+        self.actions.autoplay_label.borrow_mut().take();
         self.content.scroll.borrow_mut().take();
         self.content.info_col.borrow_mut().take();
         self.content.comments_box.borrow_mut().take();
+        self.content.related_panel.borrow_mut().take();
+        self.content.related_grid.borrow_mut().take();
         self.content.comment_input.borrow_mut().take();
         hover.borrow_mut().clear();
     }
@@ -173,6 +183,11 @@ impl Ui {
     /// The comment list pane of the current render, for an order change.
     pub(crate) fn comments_box(&self) -> Option<View> {
         self.detail.content.comments_box.borrow().clone()
+    }
+
+    /// The related pane of the current render, for the background extras.
+    pub(crate) fn related_panel(&self) -> Option<View> {
+        self.detail.content.related_panel.borrow().clone()
     }
 
     /// The player's clock and cid cells for a seeded detail page.

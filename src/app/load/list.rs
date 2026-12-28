@@ -25,6 +25,12 @@ pub(super) fn load(
         show_content_notice(&app.tui, &app.ui, "当前数据源不支持该页面");
         return;
     }
+    // The download page is local state, not a provider request.
+    if page == Page::Download {
+        let cards = app.downloads.borrow().cards();
+        present(app, &Rc::new(Loaded::Cards(cards)));
+        return;
+    }
     let request = PageRequest {
         page,
         page_no,

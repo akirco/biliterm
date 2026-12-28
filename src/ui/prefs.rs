@@ -20,6 +20,8 @@ pub(crate) struct Prefs {
     ttl_minutes: Rc<Cell<u32>>,
     /// Start mpv in the background (IPC) instead of one-shot commands.
     mpv_background: Rc<Cell<bool>>,
+    /// How many downloads run at the same time.
+    download_parallel: Rc<Cell<u8>>,
 }
 
 impl Prefs {
@@ -32,6 +34,7 @@ impl Prefs {
             border: Rc::new(Cell::new(border)),
             ttl_minutes: Rc::new(Cell::new(crate::settings::DEFAULT_TTL_MINUTES)),
             mpv_background: Rc::new(Cell::new(crate::settings::DEFAULT_MPV_BACKGROUND)),
+            download_parallel: Rc::new(Cell::new(crate::settings::DEFAULT_DOWNLOAD_PARALLEL)),
         }
     }
 
@@ -89,5 +92,13 @@ impl Prefs {
 
     pub(crate) fn set_mpv_background(&self, enabled: bool) {
         self.mpv_background.set(enabled);
+    }
+
+    pub(crate) fn download_parallel(&self) -> u8 {
+        self.download_parallel.get()
+    }
+
+    pub(crate) fn set_download_parallel(&self, count: u8) {
+        self.download_parallel.set(count);
     }
 }

@@ -41,6 +41,7 @@ impl App {
             border: crate::ui::border_kind(self.ui.prefs().border()),
             cache_ttl_minutes: self.ui.prefs().ttl_minutes(),
             mpv_background: self.ui.prefs().mpv_background(),
+            download_parallel: self.ui.prefs().download_parallel(),
         });
     }
 
@@ -117,6 +118,19 @@ impl App {
     /// Apply and save the external-player mode.
     pub(crate) fn apply_mpv_background(&self, enabled: bool) {
         self.set_mpv_background(enabled);
+        let palettes = crate::theme::palettes();
+        self.repaint(
+            palettes[self.ui.prefs().theme_index()],
+            self.ui.prefs().style_mode(),
+        );
+        self.save_settings();
+    }
+
+    /// Apply and save the download concurrency, starting more work right away
+    /// when the limit was raised.
+    pub(crate) fn apply_download_parallel(&self, count: u8) {
+        self.ui.prefs().set_download_parallel(count);
+        self.pump_downloads();
         let palettes = crate::theme::palettes();
         self.repaint(
             palettes[self.ui.prefs().theme_index()],

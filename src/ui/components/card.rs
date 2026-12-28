@@ -3,10 +3,10 @@
 use crate::action::Action;
 use crate::model::Card;
 use crate::theme::ThemeExt;
+use crate::ui::components::{Cover, Tooltip, attach_tooltip};
 use crate::ui::context::Images;
 use crate::ui::format::{clip_cells, count, duration};
 use crate::ui::sizes::CARD_HEIGHT;
-use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -18,6 +18,7 @@ use std::sync::Arc;
 pub(crate) struct VideoCard {
     pub(crate) view: View,
     pub(crate) card: Arc<Card>,
+    cover: Cover,
     title_label: Text,
     author_label: Text,
     play_label: Text,
@@ -35,6 +36,7 @@ impl VideoCard {
         percent: f32,
         title_cells: usize,
         hover: &Rc<RefCell<Vec<View>>>,
+        tooltip: &Tooltip,
     ) -> Self {
         let view = View::new(app)
             .width(Length::percent(percent))
@@ -46,24 +48,18 @@ impl VideoCard {
         } else {
             view.bg(theme.surface).padding_y(1);
         }
-        let image = ImageView::new(app).height(7).fit(ImageFit::Cover);
+        let cover = Cover::new(app, images, card.cover.clone());
+        let image = cover.view().height(7);
         view.add(&image);
-        if !card.cover.is_empty() {
-            let url = card.cover.clone();
-            let image = image;
-            images.load(url, move |result| {
-                if let Ok(bytes) = result {
-                    let _ = image.load(&bytes);
-                }
-            });
-        }
 
-        let title_label = Text::new(app, clip_cells(&card.title, title_cells))
+        let title = clip_cells(&card.title, title_cells);
+        let title_label = Text::new(app, title.clone())
             .bold()
             .fg(theme.foreground)
             .wrap(WrapMode::None)
             .truncate(true);
         view.add(&title_label);
+        attach_tooltip(&title_label, card.title.clone(), &title, tooltip);
         let author_label = Text::new(app, format!("@{}", card.author))
             .fg(theme.muted)
             .wrap(WrapMode::None)
@@ -129,6 +125,7 @@ impl VideoCard {
         Self {
             view,
             card,
+            cover,
             title_label,
             author_label,
             play_label,
@@ -138,6 +135,10 @@ impl VideoCard {
 
     pub(crate) fn set_width(&self, percent: f32) {
         self.view.width(Length::percent(percent));
+    }
+
+    pub(crate) fn set_cover_visible(&self, visible: bool) {
+        self.cover.set_visible(visible);
     }
 
     pub(crate) fn set_theme(&self, theme: Theme, border: BorderStyle) {
@@ -206,6 +207,7 @@ mod tests {
             play: Some(1),
             duration: 60,
         };
+        let tooltip = Tooltip::new(&app, theme, BorderStyle::Single);
         let view = VideoCard::new(
             &app,
             &images,
@@ -215,6 +217,7 @@ mod tests {
             100.0,
             20,
             &slot,
+            &tooltip,
         );
         app.root().add(&view.view);
         // Hovering the card repaints it through the grid's state handler; the

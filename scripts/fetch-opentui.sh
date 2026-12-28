@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-version="0.9.17"
+version="0.9.19"
 if [ -n "${OPENTUI_TARGET:-}" ]; then
   target="$OPENTUI_TARGET"
 else

@@ -147,6 +147,7 @@ impl Cache {
             Page::Following => format!("following-{}", request.page_no),
             Page::Favorites => format!("favorites-{}", request.page_no),
             Page::Messages => "messages".to_string(),
+            Page::Download => "download".to_string(),
             Page::Mine => "mine".to_string(),
         }
     }
@@ -286,7 +287,6 @@ impl Cache {
         self.write_entry(key, &page);
     }
 
-    #[cfg(test)]
     pub(crate) fn remove_cards(&self, key: &str) {
         self.remove_key(key);
     }

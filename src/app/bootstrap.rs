@@ -44,6 +44,7 @@ pub fn run() -> opentui::Result<()> {
     let providers = Rc::new(Providers::new(vec![provider], Source::Bilibili));
 
     let app = App::new(&tui, &client, providers, &ui);
+    app.restore_downloads();
     // Drop entries that are past their TTL before the first page is loaded.
     app.cache.prune();
     app.ui.prefs().set_theme_index(theme_index);
@@ -53,6 +54,13 @@ pub fn run() -> opentui::Result<()> {
     app.ui.prefs().set_ttl_minutes(ttl_minutes);
     app.cache.set_ttl(u64::from(ttl_minutes) * 60);
     app.ui.prefs().set_mpv_background(settings.mpv_background);
+    let parallel =
+        if crate::settings::DOWNLOAD_PARALLEL_CHOICES.contains(&settings.download_parallel) {
+            settings.download_parallel
+        } else {
+            crate::settings::DEFAULT_DOWNLOAD_PARALLEL
+        };
+    app.ui.prefs().set_download_parallel(parallel);
     event::install(&app);
     login::install(&app);
 

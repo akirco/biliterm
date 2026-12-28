@@ -3,6 +3,7 @@
 //! Entry point: `render` dispatches the loaded payload to the page module that
 //! owns the screen. Shared pane and grid helpers live in [`shared`].
 
+pub(crate) mod download;
 pub(crate) mod favorites;
 pub(crate) mod following;
 pub(crate) mod history;
@@ -11,6 +12,7 @@ pub(crate) mod profile;
 pub(crate) mod search;
 mod shared;
 
+use download::render_downloads;
 use favorites::render_favorites;
 use following::render_following;
 use history::render_history;
@@ -38,6 +40,7 @@ pub(crate) fn clear_content(ui: &Ui) {
 pub(crate) fn clear_list_slots(ui: &Ui) {
     ui.lists.active_grid.borrow_mut().take();
     ui.lists.secondary.borrow_mut().take();
+    ui.lists.notice_scroll.borrow_mut().take();
 }
 
 /// Show the loading placeholder in the content pane.
@@ -70,12 +73,17 @@ pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
     // handlers hold a \`Weak\` to this slot, so dropping the entries is what
     // lets the old page's views be freed.
     ctx.ui.hover.borrow_mut().clear();
+    ctx.ui.tooltip.hide_all();
     ctx.ui.trending.borrow_mut().clear();
     ctx.ui.search_input.borrow_mut().take();
     ctx.ui.lists.active_grid.borrow_mut().take();
     ctx.ui.lists.secondary.borrow_mut().take();
+    ctx.ui.lists.notice_scroll.borrow_mut().take();
     ctx.ui.lists.split_panels.borrow_mut().take();
     ctx.ui.lists.profile_panel.borrow_mut().take();
+    if let Some(timer) = ctx.ui.lists.download_timer.borrow_mut().take() {
+        ctx.tui.cancel_timer(timer);
+    }
 
     match screen {
         Screen::Video => match loaded {
@@ -105,6 +113,7 @@ fn render_list(ctx: &ViewContext, page: Page, loaded: &Loaded) {
         (Page::Mine, Loaded::Profile(profile)) => render_mine(ctx, profile),
         (Page::Search, Loaded::Cards(cards)) => render_search(ctx, cards, None),
         (Page::History, Loaded::Cards(cards)) => render_history(ctx, cards, None),
+        (Page::Download, Loaded::Cards(cards)) => render_downloads(ctx, cards),
         // A notice stands in for whatever the page would have drawn, so an
         // empty list is enough for the two pages that take one.
         (Page::Search, Loaded::Notice(note)) => render_search(ctx, &[], Some(note)),

@@ -44,6 +44,10 @@ fn handle(app: &App, action: &Action) {
             app.page.borrow_mut().set_history_tab(*index);
             load::load(app);
         }
+        Action::SetDownloadTab(index) => {
+            app.page.borrow_mut().set_download_tab(*index);
+            load::load(app);
+        }
         Action::SetMessageTab(index) => {
             app.page.borrow_mut().set_message_tab(*index);
             load::load(app);
@@ -126,6 +130,11 @@ fn handle(app: &App, action: &Action) {
         Action::SendMessage { talker, text } => actions::messages::send(app, *talker, text),
         Action::PlaySelected => actions::external::play_selected(app),
         Action::QueuePlaylist => actions::external::queue_selected(app),
+        Action::AddDownload(card) => actions::download::add(app, card),
+        Action::AddDownloads(cards) => actions::download::add_all(app, cards),
+        Action::CancelDownload(id) => actions::download::cancel(app, id),
+        Action::DeleteDownload(id) => actions::delete::download(app, id),
+        Action::DeleteSelected => actions::delete::selected(app),
 
         Action::SetDetailTab(tab) => app.detail.borrow_mut().set_tab(*tab),
         Action::SetCommentSort { video, order } => {
@@ -141,6 +150,10 @@ fn handle(app: &App, action: &Action) {
         } => actions::video::playback_tick(app, *cid, *playing, *position),
         Action::PlaybackOpened(path) => app.detail.borrow_mut().playback_opened(path.clone()),
         Action::SetPlaying(playing) => app.detail.borrow_mut().set_playing(*playing),
+        Action::PlaybackEnded => actions::video::playback_ended(app),
+        Action::SetAutoplay(enabled) => app.detail.borrow_mut().set_autoplay_related(*enabled),
+        Action::SetVolume(volume) => app.detail.borrow_mut().set_volume(*volume),
+        Action::SetMuted(muted) => app.detail.borrow_mut().set_muted(*muted),
         Action::ClearPlayback => app.detail.borrow_mut().clear_playback(),
         Action::ToggleLike { video } => actions::video::toggle_like(app, video),
         Action::Coin { video } => actions::video::coin(app, video),
@@ -167,6 +180,7 @@ fn handle(app: &App, action: &Action) {
         Action::SetNavPosition(position) => app.apply_nav_position(*position),
         Action::SetTtl(minutes) => app.apply_ttl(*minutes),
         Action::SetMpvBackground(enabled) => app.apply_mpv_background(*enabled),
+        Action::SetDownloadParallel(count) => app.apply_download_parallel(*count),
         Action::SetBorderStyle(kind) => app.apply_border(*kind),
     }
 }

@@ -88,6 +88,35 @@ pub(super) fn open_stream(
     });
 }
 
+/// Open a file already on disk (a download or a streaming cache hit) without
+/// asking the network for it.
+fn open_local(
+    app: &App,
+    view: &VideoView,
+    handles: &PlaybackHandles,
+    path: &std::path::Path,
+    start_position: Duration,
+) -> bool {
+    match view.open(path) {
+        Ok(info) => {
+            let start = start_position.min(info.duration);
+            if start > Duration::ZERO {
+                view.seek(start);
+            }
+            view.play();
+            let _ = handles
+                .actions
+                .send(Action::PlaybackOpened(path.to_path_buf()));
+            let _ = handles.actions.send(Action::LoadPage);
+            true
+        }
+        Err(error) => {
+            notify_toast(app, &handles.toast, &format!("播放失败：{error}"));
+            false
+        }
+    }
+}
+
 /// The play/pause toggle. It also reopens the player at the current position
 /// when a quality change swapped the file under it.
 pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
@@ -132,6 +161,13 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
             Some(stream) => stream,
             None => {
                 playback.stop(&mut handles.stream.borrow_mut());
+                // A downloaded or cached copy plays straight from disk; only
+                // a video with no local file goes through the network stream.
+                if let Some(path) = crate::playback::local(&id, cid.get(), wanted.qn())
+                    && open_local(&tui, &video, &handles, &path, start_position)
+                {
+                    return;
+                }
                 let stream = playback.start(id.clone(), cid.get(), wanted.qn());
                 *handles.stream.borrow_mut() = Some(stream.clone());
                 stream

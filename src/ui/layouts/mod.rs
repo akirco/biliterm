@@ -10,6 +10,6 @@ pub(crate) mod grid;
 pub(crate) mod root;
 pub(crate) mod split;
 
-pub(crate) use grid::Grid;
+pub(crate) use grid::{Grid, GridPosition};
 pub(crate) use root::{build, place_sidebar, restyle};
 pub(crate) use split::{results_view, split_page};

@@ -55,6 +55,9 @@ pub(crate) trait Provider: Send + Sync {
     fn video_extras(&self, _id: ContentId, _latest: bool) -> Answer<VideoPayload> {
         unsupported("视频详情")
     }
+    fn video_card(&self, _id: ContentId) -> Answer<Card> {
+        unsupported("视频信息")
+    }
     fn comments(&self, _id: ContentId, _latest: bool) -> Answer<Vec<VideoComment>> {
         unsupported("评论")
     }
@@ -86,6 +89,15 @@ pub(crate) trait Provider: Send + Sync {
     }
     fn toview_add(&self, _id: ContentId) -> Answer<()> {
         unsupported("稍后再看")
+    }
+    fn delete_history(&self, _id: ContentId) -> Answer<()> {
+        unsupported("删除历史")
+    }
+    fn delete_toview(&self, _id: ContentId) -> Answer<()> {
+        unsupported("删除稍后再看")
+    }
+    fn delete_favorite(&self, _media_id: i64, _id: ContentId) -> Answer<()> {
+        unsupported("删除收藏")
     }
     fn report_history(&self, _id: ContentId, _cid: i64, _seconds: i64) -> Answer<()> {
         unsupported("历史记录")
@@ -202,6 +214,15 @@ impl Provider for BiliProvider {
         })
     }
 
+    fn video_card(&self, id: ContentId) -> Answer<Card> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let (bvid, _aid) = bili_video(&id)?;
+            super::ensure_device(&client).await;
+            super::video::fetch_video_card(&client, &bvid).await
+        })
+    }
+
     fn comments(&self, id: ContentId, latest: bool) -> Answer<Vec<VideoComment>> {
         let client = self.client.clone();
         Box::pin(async move {
@@ -275,6 +296,33 @@ impl Provider for BiliProvider {
             let (bvid, _aid) = bili_video(&id)?;
             super::ensure_device(&client).await;
             super::actions::toview_add(&client, &bvid).await
+        })
+    }
+
+    fn delete_history(&self, id: ContentId) -> Answer<()> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let (_bvid, aid) = bili_video(&id)?;
+            super::ensure_device(&client).await;
+            super::actions::delete_history(&client, aid).await
+        })
+    }
+
+    fn delete_toview(&self, id: ContentId) -> Answer<()> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let (_bvid, aid) = bili_video(&id)?;
+            super::ensure_device(&client).await;
+            super::actions::delete_toview(&client, aid).await
+        })
+    }
+
+    fn delete_favorite(&self, media_id: i64, id: ContentId) -> Answer<()> {
+        let client = self.client.clone();
+        Box::pin(async move {
+            let (_bvid, aid) = bili_video(&id)?;
+            super::ensure_device(&client).await;
+            super::actions::delete_favorite(&client, media_id, aid).await
         })
     }
 

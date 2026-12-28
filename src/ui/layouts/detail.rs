@@ -27,6 +27,7 @@ pub(crate) struct DetailSide {
     pub info_scroll: ScrollBox,
     pub comments_panel: View,
     pub comments_scroll: ScrollBox,
+    pub related_panel: View,
     pub comment_box: View,
     pub comment_slot: View,
 }
@@ -76,11 +77,15 @@ pub(crate) fn build(app: &App, theme: Theme, top: &View, border: BorderStyle) ->
     let comments_panel = View::new(app).grow(1.0).column();
     let comments_scroll = scroll(app);
 
+    // Related pane: a single-column card grid, which brings its own scroll.
+    let related_panel = View::new(app).grow(1.0).column();
+
     let (comment_box, comment_slot) = crate::ui::style::input_box(app, theme, None, border);
 
     side_panel.add(&tab_bar);
     side_panel.add(&info_box);
     side_panel.add(&comments_panel);
+    side_panel.add(&related_panel);
     side_panel.add(&comment_box);
 
     top_row.add(&cover_box).add(&side);
@@ -97,6 +102,7 @@ pub(crate) fn build(app: &App, theme: Theme, top: &View, border: BorderStyle) ->
             info_scroll,
             comments_panel,
             comments_scroll,
+            related_panel,
             comment_box,
             comment_slot,
         },

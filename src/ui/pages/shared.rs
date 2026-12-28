@@ -3,8 +3,9 @@
 
 use crate::action::Action;
 use crate::model::Card;
+use crate::model::page::Screen;
 use crate::ui::context::ViewContext;
-use crate::ui::layouts::Grid;
+use crate::ui::layouts::{Grid, GridPosition};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
@@ -16,6 +17,11 @@ pub(crate) struct List {
     pub active_grid: Rc<RefCell<Option<Grid>>>,
     /// The side list of a two-pane page (followed users, favorite folders).
     pub secondary: Rc<RefCell<Option<Select>>>,
+    /// The notification tabs' scroll area: replies and @ mentions wrap, so
+    /// Up/Down scroll it instead of moving a selection.
+    pub notice_scroll: Rc<RefCell<Option<ScrollBox>>>,
+    /// The download page's progress timer, cancelled when the page is left.
+    pub download_timer: Rc<RefCell<Option<TimerId>>>,
     /// The two panels of a split page: the side list and the content pane.
     /// A style switch reframes them in place; redrawing the page instead would
     /// refetch the pane and drop its selection.
@@ -24,6 +30,9 @@ pub(crate) struct List {
     /// The side lists' shared debounce timer (关注 / 收藏夹 / 消息): wheel
     /// scrolling moves the selection faster than the right pane should reload.
     pub list_timer: Rc<RefCell<Option<TimerId>>>,
+    /// Where the active grid was left when a video was opened, so returning
+    /// to the list puts the viewport and selection back.
+    pub saved_grid: Rc<RefCell<Option<(Screen, GridPosition)>>>,
 }
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
@@ -67,6 +76,7 @@ pub(crate) fn fill_side_results(
                     grid.lock_columns();
                 }
                 *ctx.ui.lists.active_grid.borrow_mut() = grid;
+                ctx.ui.restore_grid_position(ctx.page.screen);
             }
         }
         Err(error) => {
@@ -93,6 +103,7 @@ pub(crate) fn grid_in_pane(
         columns,
         viewport_width,
         &ctx.ui.hover,
+        &ctx.ui.tooltip,
     );
     if let Some(grid) = &grid {
         let actions = ctx.actions.clone();

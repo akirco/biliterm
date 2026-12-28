@@ -26,15 +26,20 @@ pub(super) const BINDINGS: &[(&str, Handler)] = &[
     ("n", next_page),
     ("l", next_page),
     ("enter", open_selected),
+    ("d", download_selected),
+    ("shift+d", download_all),
     ("ctrl+space", queue_playlist),
     ("space", space),
     ("z", toggle_sidebar),
     ("r", refresh),
+    ("shift+r", delete_selected),
     ("/", search),
     ("t", next_theme),
     ("b", toggle_style),
     ("left", grid_left),
     ("right", grid_right),
+    ("g", scroll_top),
+    ("shift+g", scroll_bottom),
 ];
 
 /// The app a key acts on, cloned once per press so the actions do not each
@@ -98,12 +103,20 @@ fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
     {
         return;
     }
+    // On the download page n/p scroll the list by a viewport instead of
+    // turning an API page.
+    if keys.app.screen() == Screen::List(Page::Download) && keys.app.ui.page_grid(false) {
+        return;
+    }
     keys.app.change_page(-1);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
     if keys.app.trending_search_open() && crate::ui::turn_trending_page(&keys.app.view_context(), 1)
     {
+        return;
+    }
+    if keys.app.screen() == Screen::List(Page::Download) && keys.app.ui.page_grid(true) {
         return;
     }
     keys.app.change_page(1);
@@ -121,6 +134,21 @@ fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     if let Some(card) = keys.app.ui.selected_card() {
         keys.app.open_video(card);
     }
+}
+
+fn download_selected(_cx: &mut Cx<'_>, keys: &Keys) {
+    if let Some(card) = keys.app.ui.selected_card() {
+        let _ = keys
+            .app
+            .ui
+            .actions()
+            .send(Action::AddDownload(Box::new(card)));
+    }
+}
+
+fn download_all(_cx: &mut Cx<'_>, keys: &Keys) {
+    let cards = keys.app.ui.active_cards();
+    let _ = keys.app.ui.actions().send(Action::AddDownloads(cards));
 }
 
 fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -143,7 +171,19 @@ fn toggle_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
 }
 
 fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
+    // The 已下载 tab has no server page to refresh; `r` deletes the selected
+    // downloaded file and its record, like `Shift+R`.
+    let downloaded = keys.app.screen() == Screen::List(Page::Download)
+        && keys.app.page.borrow().download_tab() == 1;
+    if downloaded {
+        let _ = keys.app.ui.actions().send(Action::DeleteSelected);
+        return;
+    }
     refetch(&keys.app);
+}
+
+fn delete_selected(_cx: &mut Cx<'_>, keys: &Keys) {
+    let _ = keys.app.ui.actions().send(Action::DeleteSelected);
 }
 
 fn search(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -164,4 +204,12 @@ fn grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
 
 fn grid_right(_cx: &mut Cx<'_>, keys: &Keys) {
     let _ = keys.app.ui.move_grid_horizontal(true);
+}
+
+fn scroll_top(_cx: &mut Cx<'_>, keys: &Keys) {
+    let _ = keys.app.ui.scroll_top();
+}
+
+fn scroll_bottom(_cx: &mut Cx<'_>, keys: &Keys) {
+    let _ = keys.app.ui.scroll_bottom();
 }

@@ -83,6 +83,7 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
         .select(selected_index);
     left.add(&list);
     list.focus();
+    *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
 
     let entries: Vec<i64> = extra
         .iter()
@@ -116,8 +117,9 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
 }
 
 /// Draw one of the notification tabs (回复与@ / 收到喜欢 / 新增粉丝) as a
-/// selectable list inside a card: a framed panel in border mode, a filled
-/// surface block in borderless mode.
+/// scrollable list inside a card: a framed panel in border mode, a filled
+/// surface block in borderless mode. Reply text wraps instead of being cut at
+/// the panel edge.
 pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
     let theme = ctx.tui.theme();
     message_tabs(ctx);
@@ -125,43 +127,43 @@ pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
         add_notice(&ctx.tui, &ctx.ui.layout.content, theme, "暂无消息");
         return;
     }
-    let options: Vec<(String, String)> = items
-        .iter()
-        .map(|item| {
-            let mut name = format!(
-                "@{} {}",
-                crate::ui::format::clip(&item.who, 16),
-                item.action
-            );
-            if item.time > 0 {
-                let _ = write!(name, "  {}", crate::ui::format::date_time(item.time));
-            }
-            let mut description = item.detail.clone();
-            if !item.title.is_empty() {
-                if !description.is_empty() {
-                    description.push_str("  ");
-                }
-                let _ = write!(description, "（{}）", item.title);
-            }
-            (name, description)
-        })
-        .collect();
     let card = crate::ui::style::panel(&ctx.tui, theme, ctx.ui.prefs.border())
         .grow(1.0)
         .padding(1)
         .column();
-    let list = Select::new(&ctx.tui)
-        .options(options)
-        .show_description(true)
-        .show_indicator(false)
-        .show_scroll_indicator(true)
-        .item_spacing(1)
-        .colors(theme.foreground, Color::TRANSPARENT)
-        .selected_colors(theme.highlight_fg, crate::ui::style::hover_colors(theme).0)
-        .description_colors(theme.muted, theme.foreground)
-        .grow(1.0);
-    card.add(&list);
+    let scroll = ScrollBox::new(&ctx.tui).grow(1.0).scrollbars(true);
+    let list = View::new(&ctx.tui).column().gap(1);
+    for item in items {
+        let entry = View::new(&ctx.tui).column();
+        let mut header = format!(
+            "@{} {}",
+            crate::ui::format::clip(&item.who, 16),
+            item.action
+        );
+        if item.time > 0 {
+            let _ = write!(header, "  {}", crate::ui::format::date_time(item.time));
+        }
+        entry.add(&Text::new(&ctx.tui, header).fg(theme.foreground));
+        let mut description = item.detail.clone();
+        if !item.title.is_empty() {
+            if !description.is_empty() {
+                description.push_str("  ");
+            }
+            let _ = write!(description, "（{}）", item.title);
+        }
+        if !description.is_empty() {
+            entry.add(
+                &Text::new(&ctx.tui, description)
+                    .fg(theme.muted)
+                    .wrap(WrapMode::Word),
+            );
+        }
+        list.add(&entry);
+    }
+    scroll.add(&list);
+    card.add(&scroll);
     ctx.ui.layout.content.add(&card);
+    *ctx.ui.lists.notice_scroll.borrow_mut() = Some(scroll);
 }
 
 /// Fill the thread pane once the controller has fetched one conversation.

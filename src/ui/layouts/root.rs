@@ -9,6 +9,7 @@ use crate::settings::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::Nav;
+use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::context::ViewContext;
 use crate::ui::dialogs::Dialogs;
@@ -68,6 +69,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
     toast.add(&toast_text);
     toast.visible(false);
     app.root().add(&toast);
+    let tooltip = Tooltip::new(app, theme, border);
 
     Ui {
         layout: Layout {
@@ -88,6 +90,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             text: toast_text,
             timer: Rc::new(RefCell::new(None)),
         },
+        tooltip,
         prefs: Prefs::new(style_mode, border),
         hover: Rc::new(RefCell::new(Vec::new())),
         trending: Rc::new(RefCell::new(TrendingList::default())),
@@ -148,6 +151,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
     style_outer_panel(&ctx.ui.layout.side_panel, theme);
     style_outer_panel(&ctx.ui.layout.content, theme);
     style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme, border);
+    ctx.ui.tooltip.style(theme, border);
     ctx.ui.layout.nav.set_theme(theme, border);
     login::style(&ctx.ui, theme);
     help::style(&ctx.tui, &ctx.ui, theme);
@@ -167,6 +171,16 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
 
     if let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref() {
         grid.set_theme(theme, border);
+        // On the video page the active grid is only the 相关 pane: the player,
+        // its buttons, and the side panel are built around it, so the page
+        // itself has to be drawn again to pick up the new theme. The download
+        // page's outer panel is rebuilt the same way.
+        let redraw_page = ctx.ui.detail.content.related_panel.borrow().is_some()
+            || ctx.page.screen
+                == crate::model::page::Screen::List(crate::model::page::Page::Download);
+        if redraw_page {
+            return false;
+        }
         return true;
     }
     false

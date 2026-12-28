@@ -75,6 +75,28 @@ pub(crate) async fn toview_add(client: &BiliClient, bvid: &str) -> Result<(), Ap
     ok(&response, "稍后再看")
 }
 
+pub(crate) async fn delete_history(client: &BiliClient, aid: i64) -> Result<(), ApiError> {
+    let response = client.history().delete(aid).await?;
+    ok(&response, "删除历史")
+}
+
+pub(crate) async fn delete_toview(client: &BiliClient, aid: i64) -> Result<(), ApiError> {
+    let response = client.history().toview_del(Some(aid), None).await?;
+    ok(&response, "删除稍后再看")
+}
+
+pub(crate) async fn delete_favorite(
+    client: &BiliClient,
+    media_id: i64,
+    aid: i64,
+) -> Result<(), ApiError> {
+    let response = client
+        .fav()
+        .resource_deal(aid, 2, None, Some(&media_id.to_string()))
+        .await?;
+    ok(&response, "删除收藏")
+}
+
 pub(crate) async fn report_history(
     client: &BiliClient,
     aid: i64,

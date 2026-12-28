@@ -6,8 +6,10 @@
 //!
 //! - `$XDG_CONFIG_HOME/biliterm/cookies.json` — the login cookie jar (0600)
 //! - `$XDG_CONFIG_HOME/biliterm/settings.json` — the startup choices (0600)
+//! - `$XDG_CONFIG_HOME/biliterm/downloads.json` — the download queue (0600)
 //! - `$XDG_CACHE_HOME/biliterm/pages/*.json` — the page cache
-//! - `$XDG_CACHE_HOME/biliterm/videos/` — partial downloads (0700)
+//! - `$XDG_CACHE_HOME/biliterm/videos/` — the streaming cache (0700)
+//! - `~/Downloads/biliterm/` — downloaded videos
 //! - `$XDG_RUNTIME_DIR/biliterm/` — the external player's socket and playlist
 
 use std::path::{Path, PathBuf};
@@ -62,6 +64,11 @@ pub fn settings_path() -> Option<PathBuf> {
     config_dir().map(|dir| dir.join("settings.json"))
 }
 
+/// The download queue, kept across restarts.
+pub fn downloads_path() -> Option<PathBuf> {
+    config_dir().map(|dir| dir.join("downloads.json"))
+}
+
 /// The page cache directory.
 pub fn cache_dir() -> Option<PathBuf> {
     cache_root().map(|dir| dir.join("biliterm").join("pages"))
@@ -86,7 +93,7 @@ pub fn run_dir() -> PathBuf {
     }
 }
 
-/// `$XDG_CACHE_HOME/biliterm/videos`: the partial downloads the player reads.
+/// `$XDG_CACHE_HOME/biliterm/videos`: the streaming cache the player reads.
 ///
 /// A private directory rather than the shared temp dir, because the file name
 /// comes from the bvid: in a world-writable `/tmp` another user could create it
@@ -98,6 +105,15 @@ pub fn video_dir() -> PathBuf {
         // comes from the bvid) cannot be pre-created by another user.
         .unwrap_or_else(|| {
             std::env::temp_dir().join(format!("biliterm-videos-{}", std::process::id()))
+        })
+}
+
+/// `~/Downloads/biliterm`: the default folder downloaded videos are saved to.
+pub fn download_dir() -> PathBuf {
+    home()
+        .map(|home| home.join("Downloads").join("biliterm"))
+        .unwrap_or_else(|| {
+            std::env::temp_dir().join(format!("biliterm-downloads-{}", std::process::id()))
         })
 }
 
@@ -162,6 +178,16 @@ mod tests {
     }
 
     #[test]
+    fn downloads_sit_next_to_the_cookie_jar() {
+        let path = downloads_path().expect("a home directory is set");
+        assert!(
+            path.ends_with(Path::new("biliterm").join("downloads.json")),
+            "{path:?}"
+        );
+        assert_eq!(path.parent(), config_dir().as_deref());
+    }
+
+    #[test]
     fn cache_pages_sit_in_the_cache_directory() {
         let path = cache_dir().expect("a home directory is set");
         assert!(
@@ -175,6 +201,15 @@ mod tests {
         let dir = video_dir();
         assert!(
             dir.ends_with(Path::new("biliterm").join("videos")),
+            "{dir:?}"
+        );
+    }
+
+    #[test]
+    fn downloads_sit_under_the_users_downloads_folder() {
+        let dir = download_dir();
+        assert!(
+            dir.ends_with(Path::new("Downloads").join("biliterm")),
             "{dir:?}"
         );
     }

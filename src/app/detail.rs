@@ -20,7 +20,8 @@ pub struct DetailState {
     comment_sort: CommentSort,
     video: Option<ContentId>,
     /// The rendition the player should fetch. Kept across re-renders, so a
-    /// theme change or an action button does not drop the user back to 480P.
+    /// theme change or an action button does not drop the user back to the
+    /// default quality.
     quality: Quality,
     /// The part (分P) the user picked, as its cid. Kept across re-renders so a
     /// theme change draws the same part; None is the first one.
@@ -38,6 +39,13 @@ pub struct DetailState {
     position: Duration,
     /// Which of the action buttons were already used, by content id.
     actions: Rc<HashMap<ContentId, VideoActions>>,
+    /// Whether a finished video should continue with the first related one.
+    /// Off by default and kept across videos until the user changes it.
+    autoplay_related: bool,
+    /// Player audio gain, 0.0 to 1.0. Kept across re-renders and videos.
+    volume: f32,
+    /// Whether the player audio is muted.
+    muted: bool,
     /// The last watch-history heartbeat and whether playback was active then.
     last_report: Option<Instant>,
     reported_playing: bool,
@@ -57,6 +65,9 @@ impl Default for DetailState {
             playing: false,
             position: Duration::ZERO,
             actions: Rc::new(HashMap::new()),
+            autoplay_related: false,
+            volume: 1.0,
+            muted: false,
             last_report: None,
             reported_playing: false,
         }
@@ -74,6 +85,9 @@ impl DetailState {
             media: self.media.clone(),
             playing: self.playing,
             position: self.position,
+            autoplay: self.autoplay_related,
+            volume: self.volume,
+            muted: self.muted,
             actions: self.actions.clone(),
         }
     }
@@ -108,6 +122,22 @@ impl DetailState {
 
     pub(crate) fn set_quality(&mut self, quality: Quality) {
         self.quality = quality;
+    }
+
+    pub(crate) fn autoplay_related(&self) -> bool {
+        self.autoplay_related
+    }
+
+    pub(crate) fn set_autoplay_related(&mut self, enabled: bool) {
+        self.autoplay_related = enabled;
+    }
+
+    pub(crate) fn set_volume(&mut self, volume: f32) {
+        self.volume = volume.clamp(0.0, 1.0);
+    }
+
+    pub(crate) fn set_muted(&mut self, muted: bool) {
+        self.muted = muted;
     }
 
     /// Open a video on the detail page, returning to `back` when it closes.

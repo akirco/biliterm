@@ -9,15 +9,16 @@ pub enum Page {
     Search,
     History,
     Favorites,
+    Download,
     Mine,
 }
 
 impl Page {
     /// 推荐 and 热门 are the only public pages. The video detail page is
     /// reachable from both, so it opens without an account too; only the
-    /// actions that write to the account are gated.
+    /// actions that write to the account are gated. 下载 lists local files.
     pub fn needs_login(self) -> bool {
-        !matches!(self, Self::Recommend | Self::Popular)
+        !matches!(self, Self::Recommend | Self::Popular | Self::Download)
     }
 }
 

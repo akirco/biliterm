@@ -74,6 +74,8 @@ pub(crate) fn present(app: &App, loaded: &Rc<Loaded>) {
     let view = app.view_context();
     render(&view, loaded);
     pane::load_side_pane(app);
+    let screen = app.page.borrow().screen();
+    app.ui.restore_grid_position(screen);
     if seed_video {
         video_extras::spawn_current(app);
     }
@@ -95,6 +97,7 @@ fn load_inner(app: &App, force: bool) {
         let page_state = app.page.borrow();
         let tab = match page_state.screen() {
             Screen::List(Page::Messages) => page_state.message_tab(),
+            Screen::List(Page::Download) => page_state.download_tab(),
             _ => page_state.history_tab(),
         };
         (
@@ -137,6 +140,7 @@ pub(crate) fn layout_changed(app: &App, width: u32) {
                     | Page::History
                     | Page::Following
                     | Page::Favorites
+                    | Page::Download
                     | Page::Mine
             ) || page_state.loaded_page() != Some(page)
             {

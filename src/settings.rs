@@ -73,6 +73,23 @@ pub const DEFAULT_TTL_MINUTES: u32 = 60;
 /// means every play starts a one-shot mpv that exits when the video ends.
 pub const DEFAULT_MPV_BACKGROUND: bool = true;
 
+/// How many downloads run at once. The settings row cycles these.
+pub const DOWNLOAD_PARALLEL_CHOICES: [u8; 4] = [1, 3, 5, 7];
+
+/// What a first run starts with: three at a time.
+pub const DEFAULT_DOWNLOAD_PARALLEL: u8 = 3;
+
+/// The choice after `count` around [`DOWNLOAD_PARALLEL_CHOICES`].
+pub fn next_download_parallel(count: u8) -> u8 {
+    match DOWNLOAD_PARALLEL_CHOICES
+        .iter()
+        .position(|choice| *choice == count)
+    {
+        Some(index) => DOWNLOAD_PARALLEL_CHOICES[(index + 1) % DOWNLOAD_PARALLEL_CHOICES.len()],
+        None => DOWNLOAD_PARALLEL_CHOICES[0],
+    }
+}
+
 /// The choice after `minutes` around [`TTL_CHOICES`]. A value that is not one
 /// of the choices (a hand-edited file) starts the cycle at the first.
 pub fn next_ttl(minutes: u32) -> u32 {
@@ -99,6 +116,9 @@ pub struct Settings {
     /// Start mpv once in the background (IPC) instead of one-shot commands.
     #[serde(default = "default_mpv_background")]
     pub mpv_background: bool,
+    /// How many downloads run at the same time.
+    #[serde(default = "default_download_parallel")]
+    pub download_parallel: u8,
 }
 
 /// The field's serde default, kept next to [`DEFAULT_TTL_MINUTES`].
@@ -110,6 +130,10 @@ fn default_mpv_background() -> bool {
     DEFAULT_MPV_BACKGROUND
 }
 
+fn default_download_parallel() -> u8 {
+    DEFAULT_DOWNLOAD_PARALLEL
+}
+
 impl Default for Settings {
     fn default() -> Self {
         Self {
@@ -119,6 +143,7 @@ impl Default for Settings {
             border: BorderKind::default(),
             cache_ttl_minutes: DEFAULT_TTL_MINUTES,
             mpv_background: DEFAULT_MPV_BACKGROUND,
+            download_parallel: DEFAULT_DOWNLOAD_PARALLEL,
         }
     }
 }
@@ -128,6 +153,10 @@ pub fn load() -> Settings {
     let Some(path) = paths::settings_path() else {
         return Settings::default();
     };
+    load_from(&path)
+}
+
+fn load_from(path: &std::path::Path) -> Settings {
     let Ok(bytes) = std::fs::read(path) else {
         return Settings::default();
     };
@@ -136,18 +165,25 @@ pub fn load() -> Settings {
 
 /// Write the settings, replacing the file. A failure is silent: the choice
 /// still applies to this session, and the next launch falls back to the
-/// previous file.
+/// previous file. Tests keep their choices in memory so a run never writes
+/// over the real file.
 pub fn save(settings: &Settings) {
-    let Some(path) = paths::settings_path() else {
-        return;
-    };
+    #[cfg(not(test))]
+    if let Some(path) = paths::settings_path() {
+        save_to(&path, settings);
+    }
+    #[cfg(test)]
+    let _ = settings;
+}
+
+fn save_to(path: &std::path::Path, settings: &Settings) {
     let Ok(data) = serde_json::to_vec_pretty(settings) else {
         return;
     };
     if let Some(parent) = path.parent() {
         let _ = paths::ensure_private_dir(parent);
     }
-    let _ = paths::write_private(&path, &data);
+    let _ = paths::write_private(path, &data);
 }
 
 #[cfg(test)]
@@ -163,6 +199,7 @@ mod tests {
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60);
         assert!(settings.mpv_background);
+        assert_eq!(settings.download_parallel, 3);
     }
 
     #[test]
@@ -175,6 +212,38 @@ mod tests {
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60, "the old file has no TTL");
         assert!(settings.mpv_background, "the old file has no mpv setting");
+        assert_eq!(
+            settings.download_parallel, 3,
+            "the old file has no parallel setting"
+        );
+    }
+
+    /// The file written by save_to is read back by load_from with the same
+    /// choices; save() itself is a no-op in tests so the real file is safe.
+    #[test]
+    fn saved_settings_load_back_from_disk() {
+        let path =
+            std::env::temp_dir().join(format!("biliterm-settings-{}.json", std::process::id()));
+        let _ = std::fs::remove_file(&path);
+        let settings = Settings {
+            style_mode: StyleMode::Filled,
+            nav_position: NavPosition::Top,
+            theme: "Nord".to_string(),
+            border: BorderKind::Heavy,
+            cache_ttl_minutes: 15,
+            mpv_background: false,
+            download_parallel: 7,
+        };
+        save_to(&path, &settings);
+        let back = load_from(&path);
+        assert_eq!(back.style_mode, StyleMode::Filled);
+        assert_eq!(back.nav_position, NavPosition::Top);
+        assert_eq!(back.theme, "Nord");
+        assert_eq!(back.border, BorderKind::Heavy);
+        assert_eq!(back.cache_ttl_minutes, 15);
+        assert!(!back.mpv_background);
+        assert_eq!(back.download_parallel, 7);
+        let _ = std::fs::remove_file(&path);
     }
 
     #[test]
@@ -186,6 +255,7 @@ mod tests {
             border: BorderKind::Rounded,
             cache_ttl_minutes: 120,
             mpv_background: false,
+            download_parallel: 5,
         };
         let json = serde_json::to_string(&settings).expect("serialize");
         let back: Settings = serde_json::from_str(&json).expect("deserialize");
@@ -195,6 +265,23 @@ mod tests {
         assert_eq!(back.border, BorderKind::Rounded);
         assert_eq!(back.cache_ttl_minutes, 120);
         assert!(!back.mpv_background);
+        assert_eq!(back.download_parallel, 5);
+    }
+
+    #[test]
+    fn the_download_parallelism_cycles_through_its_choices() {
+        let mut count = DOWNLOAD_PARALLEL_CHOICES[0];
+        let mut seen = vec![count];
+        for _ in 0..DOWNLOAD_PARALLEL_CHOICES.len() - 1 {
+            count = next_download_parallel(count);
+            seen.push(count);
+        }
+        assert_eq!(seen, DOWNLOAD_PARALLEL_CHOICES.to_vec());
+        assert_eq!(
+            next_download_parallel(DOWNLOAD_PARALLEL_CHOICES[3]),
+            DOWNLOAD_PARALLEL_CHOICES[0]
+        );
+        assert_eq!(next_download_parallel(4), DOWNLOAD_PARALLEL_CHOICES[0]);
     }
 
     /// The cache lifetime row walks its choices and wraps; an unknown value

@@ -133,11 +133,18 @@ pub struct VideoDetail {
     /// Every part of a multi-part video; one or none for a single-part video.
     #[serde(default)]
     pub parts: Vec<VideoPart>,
+    /// Bilibili's AI-generated content notice from `argue_info.argue_msg`, such
+    /// as "含AI生成内容"; empty for videos without one.
+    #[serde(default)]
+    pub ai_notice: String,
     /// Whether the signed-in user already follows the author. Cached with the
     /// detail, so coming back to a video does not show 关注 again.
     #[serde(default)]
     pub following: bool,
     pub comments: Arc<Vec<VideoComment>>,
+    /// Videos related to this one, shown on the 相关 tab.
+    #[serde(default)]
+    pub related: Vec<Arc<Card>>,
 }
 
 impl VideoDetail {
@@ -161,8 +168,10 @@ impl VideoDetail {
             duration: card.duration,
             pubdate: 0,
             parts: Vec::new(),
+            ai_notice: String::new(),
             following: false,
             comments: Arc::new(Vec::new()),
+            related: Vec::new(),
         }
     }
 }

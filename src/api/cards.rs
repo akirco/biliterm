@@ -8,7 +8,7 @@ use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;
 use bili::user::UserVideoItem;
-use bili::video::{VideoHotItem, VideoRcmdItem};
+use bili::video::{VideoHotItem, VideoRcmdItem, VideoRecommendItem};
 use serde::Deserialize;
 
 pub(crate) async fn fetch_search(
@@ -135,6 +135,43 @@ pub(super) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
     })
 }
 
+/// A related video under the detail page's 相关 tab. Entries without a bvid
+/// cannot be opened, so they are dropped like the ad and live entries of the
+/// recommendation feed.
+pub(super) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
+    if item.bvid.is_empty() {
+        return None;
+    }
+    let author = item
+        .owner
+        .as_ref()
+        .map(|owner| clean(&owner.name))
+        .or_else(|| item.author.as_deref().map(clean))
+        .filter(|name| !name.is_empty())
+        .unwrap_or_else(|| "未知 UP".to_string());
+    let author_id = item
+        .owner
+        .as_ref()
+        .map(|owner| owner.mid.0)
+        .or_else(|| item.mid.as_ref().map(|mid| mid.0))
+        .unwrap_or(0);
+    let play = item
+        .stat
+        .as_ref()
+        .map(|stat| stat.view)
+        .or(item.play)
+        .filter(|play| *play >= 0);
+    Some(Card {
+        id: ContentId::bilibili(item.bvid.clone(), item.aid),
+        author_id: AuthorId::bilibili(author_id),
+        title: clean(&item.title),
+        author,
+        cover: normalize_pic(&item.pic),
+        play,
+        duration: item.duration.max(0) as u64,
+    })
+}
+
 fn card_search(item: &SearchVideo) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
@@ -228,6 +265,29 @@ mod tests {
         );
         assert!(card.cover.contains("@480w"), "the cover is downsized");
         assert_eq!(card.author, "一个很长很长很长很长很长的作者名");
+    }
+
+    #[test]
+    fn a_related_video_becomes_a_card() {
+        let item: VideoRecommendItem = from_json(serde_json::json!({
+            "aid": 7,
+            "bvid": "BV1xx411c7mD",
+            "title": "<b>相关</b>",
+            "pic": "//i0.hdslb.com/cover.jpg",
+            "duration": 754,
+            "owner": {"mid": 42, "name": "作者"},
+            "stat": {"view": 12345},
+        }));
+        let card = card_related(&item).expect("a video with a bvid is kept");
+        assert_eq!(card.id, ContentId::bilibili("BV1xx411c7mD", 7));
+        assert_eq!(card.author_id, AuthorId::bilibili(42));
+        assert_eq!(card.title, "相关");
+        assert_eq!(card.author, "作者");
+        assert_eq!(card.play, Some(12345));
+        assert_eq!(card.duration, 754);
+
+        let no_bvid: VideoRecommendItem = from_json(serde_json::json!({"aid": 7, "title": "t"}));
+        assert!(card_related(&no_bvid).is_none());
     }
 
     #[test]

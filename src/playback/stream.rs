@@ -57,6 +57,9 @@ pub(crate) struct Stream {
     pub(super) complete: AtomicBool,
     /// Set when the stream is replaced, so the old download stops early.
     pub(super) cancel: AtomicBool,
+    /// Set when the downloaded file is being deleted, so the task removes the
+    /// partial file when it stops instead of leaving it behind.
+    pub(super) discard: AtomicBool,
     pub(super) error: Mutex<Option<String>>,
 }
 
@@ -96,11 +99,34 @@ impl Stream {
         self.cancel.store(true, Ordering::Relaxed);
     }
 
+    /// Ask the download to stop and delete what it wrote.
+    pub(crate) fn discard(&self) {
+        self.discard.store(true, Ordering::Relaxed);
+        self.cancel.store(true, Ordering::Relaxed);
+    }
+
+    #[cfg(test)]
+    pub(crate) fn test_stream(done: u64, total: u64) -> Stream {
+        Stream {
+            id: ContentId::bilibili("BV1xx411c7mD", 1),
+            cid: 1,
+            quality: 64,
+            path: PathBuf::from("test.mp4"),
+            marker: PathBuf::from("test.mp4.done"),
+            done: AtomicU64::new(done),
+            total: AtomicU64::new(total),
+            complete: AtomicBool::new(false),
+            cancel: AtomicBool::new(false),
+            discard: AtomicBool::new(false),
+            error: Mutex::new(None),
+        }
+    }
+
     pub(crate) fn failed(&self) -> Option<String> {
         self.error.lock().ok().and_then(|error| error.clone())
     }
 
-    pub(super) fn fail(&self, message: impl Into<String>) {
+    pub(crate) fn fail(&self, message: impl Into<String>) {
         if let Ok(mut error) = self.error.lock() {
             *error = Some(message.into());
         }
@@ -122,6 +148,7 @@ mod tests {
             total: AtomicU64::new(total),
             complete: AtomicBool::new(complete),
             cancel: AtomicBool::new(false),
+            discard: AtomicBool::new(false),
             error: Mutex::new(None),
         }
     }

@@ -91,6 +91,7 @@ pub(crate) async fn fetch_page(
         Page::History => pages::history(client, tab).await,
         Page::Following => pages::following(client, page_no).await,
         Page::Favorites => pages::favorites(client).await,
+        Page::Download => Ok(Loaded::Cards(Vec::new())),
         Page::Mine => pages::mine(client).await,
         Page::Messages => pages::messages(client, tab).await,
     }

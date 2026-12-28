@@ -76,6 +76,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
         theme.highlight_bg
     };
     let play_button = super::controls::hover_button(play_button, hover_color, &ui.hover);
+    crate::ui::components::attach_tip(&play_button, "播放/暂停", &ui.tooltip);
     let known_length = ui.detail.player.known_length.clone();
     known_length.set(detail.duration);
     let player_row = View::new(app).row().gap(1).height(1);
@@ -165,6 +166,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
         Color::TRANSPARENT,
         &ui.hover,
     );
+    crate::ui::components::attach_tip(&quality_box, "切换清晰度", &ui.tooltip);
     *ui.detail.player.quality_label.borrow_mut() = Some(quality_label.clone());
     {
         let restart_hook = restart_hook.clone();
@@ -273,7 +275,7 @@ pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
                 if let Some(status) = &status {
                     status.visible(false);
                 }
-                let _ = handles.actions.send(Action::SetPlaying(false));
+                let _ = handles.actions.send(Action::PlaybackEnded);
             }
         }
         VideoEvent::Error(error) => {

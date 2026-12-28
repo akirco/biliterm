@@ -36,7 +36,9 @@ fn detail() -> VideoDetail {
         // A fixed publish time; the pane shows its date.
         pubdate: 1_700_000_000,
         parts: Vec::new(),
+        ai_notice: String::new(),
         following: false,
+        related: Vec::new(),
         comments: std::sync::Arc::new(vec![VideoComment {
             author: "某人".to_string(),
             text: "顶".to_string(),

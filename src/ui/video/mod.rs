@@ -3,12 +3,14 @@ mod controls;
 mod info;
 mod parts;
 mod player;
+mod related;
 mod slots;
 mod tabs;
 
 pub(crate) use comments::fill_video_comments;
 pub(crate) use controls::paint_flag;
 pub(crate) use info::fill_video_info;
+pub(crate) use related::fill_video_related;
 pub(crate) use slots::DetailSlots;
 
 use crate::action::Action;
@@ -101,7 +103,8 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
                 .grow(1.0)
                 .fit(ImageFit::Contain)
                 .audio(true)
-                .muted(false);
+                .muted(ctx.detail.muted)
+                .volume(ctx.detail.volume);
             *ui.detail.player.video.borrow_mut() = Some(player.clone());
             player
         }
@@ -165,6 +168,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
     // screen.
     *ui.detail.content.info_col.borrow_mut() = Some(frame.side.info_col.clone());
     *ui.detail.content.comments_box.borrow_mut() = Some(comments_box);
+    *ui.detail.content.related_panel.borrow_mut() = Some(frame.side.related_panel.clone());
     cover_box.add(&player.actions);
     cover_box.add(&player.status);
 

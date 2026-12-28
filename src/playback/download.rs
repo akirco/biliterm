@@ -15,8 +15,7 @@ use std::sync::{Arc, Mutex};
 /// file instead of resuming bytes that belong to another part or rendition.
 /// The content id is filtered to ASCII alphanumerics first, so it can never escape
 /// the download directory.
-fn paths(id: &ContentId, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
-    let dir = paths::video_dir();
+fn file_paths(dir: &std::path::Path, id: &ContentId, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
     let safe: String = id
         .display()
         .chars()
@@ -26,6 +25,138 @@ fn paths(id: &ContentId, cid: i64, quality: u8) -> (PathBuf, PathBuf) {
     let path = dir.join(&name);
     let marker = dir.join(format!("{name}.done"));
     (path, marker)
+}
+
+fn prefix(id: &ContentId) -> String {
+    let safe: String = id
+        .display()
+        .chars()
+        .filter(char::is_ascii_alphanumeric)
+        .collect();
+    format!("{}-{safe}-", id.source().key())
+}
+
+/// Find an existing file for `id` in `dir`: the exact part and quality first,
+/// then a file for the same part, then any other file of the video.
+fn find_in(dir: &std::path::Path, id: &ContentId, cid: i64, quality: u8) -> Option<PathBuf> {
+    let (exact, _) = file_paths(dir, id, cid, quality);
+    if exact.is_file() {
+        return Some(exact);
+    }
+    let prefix = prefix(id);
+    let part = format!("-p{cid}-");
+    let mut same_part = None;
+    let mut fallback = None;
+    let entries = std::fs::read_dir(dir).ok()?;
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        if !name.starts_with(&prefix) || !name.ends_with(".mp4") {
+            continue;
+        }
+        let path = entry.path();
+        if !path.is_file() {
+            continue;
+        }
+        if cid > 0 && name.contains(&part) {
+            same_part = Some(path);
+        } else if fallback.is_none() {
+            fallback = Some(path);
+        }
+    }
+    same_part.or(fallback)
+}
+
+/// The video a saved file name belongs to, from
+/// `{source}-{safe}-p{cid}-q{quality}.mp4`.
+fn saved_id(name: &str) -> Option<ContentId> {
+    let stem = name.strip_suffix(".mp4")?;
+    let (source, rest) = stem.split_once('-')?;
+    let (safe, _) = rest.split_once("-p")?;
+    if safe.is_empty() {
+        return None;
+    }
+    match source {
+        "bilibili" => Some(ContentId::bilibili(safe, 0)),
+        "youtube" => Some(ContentId::youtube(safe)),
+        _ => None,
+    }
+}
+
+/// The distinct videos that already have a file in `dir`.
+pub(crate) fn saved(dir: &std::path::Path) -> Vec<ContentId> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<ContentId> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let Some(id) = saved_id(&name.to_string_lossy()) else {
+            continue;
+        };
+        if !ids.iter().any(|seen| seen.display() == id.display()) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// The distinct videos whose download finished in `dir`: a `.done` marker
+/// exists beside the file, so a partial download is not counted.
+pub(crate) fn completed(dir: &std::path::Path) -> Vec<ContentId> {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return Vec::new();
+    };
+    let mut ids: Vec<ContentId> = Vec::new();
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        let name = name.to_string_lossy();
+        let Some(video) = name.strip_suffix(".mp4.done") else {
+            continue;
+        };
+        let Some(id) = saved_id(&format!("{video}.mp4")) else {
+            continue;
+        };
+        if !ids.iter().any(|seen| seen.display() == id.display()) {
+            ids.push(id);
+        }
+    }
+    ids
+}
+
+/// A downloaded or cached file for `id`: the user's download folder first,
+/// then the streaming cache.
+pub(crate) fn local(id: &ContentId, cid: i64, quality: u8) -> Option<PathBuf> {
+    find_in(&paths::download_dir(), id, cid, quality)
+        .or_else(|| find_in(&paths::video_dir(), id, cid, quality))
+}
+
+/// Delete every file saved for `id` in the download folder.
+pub(crate) fn remove_saved(id: &ContentId) {
+    let dir = paths::download_dir();
+    let prefix = prefix(id);
+    let Ok(entries) = std::fs::read_dir(&dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let name = entry.file_name();
+        if name.to_string_lossy().starts_with(&prefix) {
+            let _ = std::fs::remove_file(entry.path());
+        }
+    }
+}
+
+/// Stop a download task if it was told to stop, removing its file when the
+/// stop was a deletion.
+fn stopped(stream: &Stream) -> bool {
+    if !stream.cancel.load(Ordering::Relaxed) {
+        return false;
+    }
+    if stream.discard.load(Ordering::Relaxed) {
+        let _ = std::fs::remove_file(&stream.path);
+        let _ = std::fs::remove_file(&stream.marker);
+    }
+    true
 }
 
 /// Stop the download behind `slot` and forget it. Whatever landed on disk is
@@ -87,7 +218,51 @@ pub(crate) fn start(
     cid: i64,
     quality: u8,
 ) -> Arc<Stream> {
-    let (path, marker) = paths(&id, cid, quality);
+    spawn(
+        app,
+        client,
+        provider,
+        &paths::video_dir(),
+        id,
+        cid,
+        quality,
+        true,
+    )
+}
+
+/// Download a queued video into the user's download folder.
+pub(crate) fn start_save(
+    app: &App,
+    client: &BiliClient,
+    provider: Arc<dyn Provider>,
+    id: ContentId,
+    cid: i64,
+    quality: u8,
+) -> Arc<Stream> {
+    spawn(
+        app,
+        client,
+        provider,
+        &paths::download_dir(),
+        id,
+        cid,
+        quality,
+        false,
+    )
+}
+
+#[allow(clippy::too_many_arguments)]
+fn spawn(
+    app: &App,
+    client: &BiliClient,
+    provider: Arc<dyn Provider>,
+    dir: &std::path::Path,
+    id: ContentId,
+    cid: i64,
+    quality: u8,
+    prune_dir: bool,
+) -> Arc<Stream> {
+    let (path, marker) = file_paths(dir, &id, cid, quality);
     let stream = Arc::new(Stream {
         id,
         cid,
@@ -98,15 +273,12 @@ pub(crate) fn start(
         total: AtomicU64::new(0),
         complete: AtomicBool::new(false),
         cancel: AtomicBool::new(false),
+        discard: AtomicBool::new(false),
         error: Mutex::new(None),
     });
-    // Without the directory there is nowhere to write: fail here instead of
-    // spawning a download that can only fail at its first write.
-    if let Err(error) = paths::ensure_private_dir(&paths::video_dir()) {
-        stream.fail(format!("无法创建下载目录：{error}"));
-        return stream;
+    if prune_dir {
+        prune(&path);
     }
-    prune(&path);
 
     if marker.exists() && path.exists() {
         let size = std::fs::metadata(&path).map(|meta| meta.len()).unwrap_or(0);
@@ -137,8 +309,13 @@ async fn download(
         Ok(value) => value,
         Err(error) => return stream.fail(error),
     };
-    if stream.cancel.load(Ordering::Relaxed) {
+    if stopped(stream) {
         return;
+    }
+    if let Some(dir) = stream.path.parent()
+        && let Err(error) = paths::ensure_private_dir(dir)
+    {
+        return stream.fail(format!("无法创建下载目录：{error}"));
     }
 
     let offset = stream.done.load(Ordering::Relaxed);
@@ -184,7 +361,7 @@ async fn download(
 
     let mut done = start;
     loop {
-        if stream.cancel.load(Ordering::Relaxed) {
+        if stopped(stream) {
             return;
         }
         match response.chunk().await {
@@ -221,28 +398,62 @@ mod tests {
 
     #[test]
     fn each_quality_gets_its_own_file() {
-        let (low, low_marker) = paths(&ContentId::bilibili("BV1xx411c7mD", 1), 1, 32);
-        let (high, high_marker) = paths(&ContentId::bilibili("BV1xx411c7mD", 1), 1, 80);
+        let dir = paths::video_dir();
+        let (low, low_marker) = file_paths(&dir, &ContentId::bilibili("BV1xx411c7mD", 1), 1, 32);
+        let (high, high_marker) = file_paths(&dir, &ContentId::bilibili("BV1xx411c7mD", 1), 1, 80);
         assert_ne!(low, high, "a quality change must not resume the old bytes");
         assert_ne!(low_marker, high_marker);
         assert!(low.to_string_lossy().contains("BV1xx411c7mD"));
         assert!(low.to_string_lossy().contains("q32"));
         assert_eq!(
             low.parent(),
-            Some(paths::video_dir().as_path()),
+            Some(dir.as_path()),
             "in the private download dir"
         );
     }
 
     #[test]
     fn a_bvid_cannot_escape_the_download_dir() {
-        let (path, _) = paths(&ContentId::bilibili("../../evil", 1), 1, 32);
+        let dir = paths::video_dir();
+        let (path, _) = file_paths(&dir, &ContentId::bilibili("../../evil", 1), 1, 32);
         assert_eq!(
             path.parent(),
-            Some(paths::video_dir().as_path()),
+            Some(dir.as_path()),
             "the file must stay in the private download dir"
         );
         assert!(!path.to_string_lossy().contains(".."));
+    }
+
+    #[test]
+    fn a_local_file_is_found_for_its_video() {
+        let dir = std::env::temp_dir().join(format!("biliterm-find-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let id = ContentId::bilibili("BV1xx411c7mD", 1);
+        let (path, _) = file_paths(&dir, &id, 0, 32);
+        std::fs::write(&path, b"video").expect("write video");
+        assert_eq!(
+            find_in(&dir, &id, 2, 64),
+            Some(path),
+            "a file saved for the video should be found even from another part/quality"
+        );
+        let _ = std::fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn saved_files_are_recognised_by_their_video() {
+        let dir = std::env::temp_dir().join(format!("biliterm-saved-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).expect("temp dir");
+        let id = ContentId::bilibili("BV1xx411c7mD", 1);
+        let (path, _) = file_paths(&dir, &id, 1, 80);
+        std::fs::write(&path, b"video").expect("write video");
+        let (other, _) = file_paths(&dir, &id, 2, 80);
+        std::fs::write(&other, b"video").expect("write second part");
+        let ids = saved(&dir);
+        assert_eq!(ids.len(), 1);
+        assert_eq!(ids[0].display(), "BV1xx411c7mD");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 
     #[test]
@@ -257,6 +468,7 @@ mod tests {
             total: AtomicU64::new(0),
             complete: AtomicBool::new(false),
             cancel: AtomicBool::new(false),
+            discard: AtomicBool::new(false),
             error: Mutex::new(None),
         }));
         let handle = slot.clone().unwrap();

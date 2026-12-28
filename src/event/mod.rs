@@ -149,6 +149,179 @@ mod tests {
         assert_eq!(keys.len(), total, "a key would never reach its action");
     }
 
+    /// A provider that answers from memory without touching the network.
+    struct Offline;
+
+    impl Provider for Offline {
+        fn page(
+            &self,
+            _page: crate::model::page::Page,
+            _page_no: u32,
+            _keyword: String,
+            _tab: usize,
+        ) -> crate::api::Answer<crate::model::Loaded> {
+            Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
+                String::new(),
+            ))))
+        }
+
+        fn user(
+            &self,
+            _author: crate::model::provider::AuthorId,
+        ) -> crate::api::Answer<crate::model::Loaded> {
+            Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
+                String::new(),
+            ))))
+        }
+
+        fn user_videos(
+            &self,
+            _author: crate::model::provider::AuthorId,
+            _page: u32,
+        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+            Box::pin(std::future::ready(Ok(Vec::new())))
+        }
+
+        fn folder_items(
+            &self,
+            _media_id: i64,
+            _page: u32,
+        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+            Box::pin(std::future::ready(Ok(Vec::new())))
+        }
+
+        fn messages(&self, _talker: i64) -> crate::api::Answer<Vec<crate::model::MessageLine>> {
+            Box::pin(std::future::ready(Ok(Vec::new())))
+        }
+    }
+
+    /// `d` adds the selected card to the download queue, once.
+    #[test]
+    fn d_adds_the_selected_card_to_the_download_queue() {
+        let tui = TestApp::new(120, 34);
+        let theme = theme::palettes()[0].theme(StyleMode::Border);
+        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let client = BiliClient::builder().build().expect("client");
+        let backend: Arc<dyn Provider> = Arc::new(Offline);
+        let app = App::new(
+            &tui,
+            &client,
+            std::rc::Rc::new(crate::api::Providers::single(backend)),
+            &ui,
+        );
+        install(&app);
+        app.page
+            .borrow_mut()
+            .enter(Screen::List(crate::model::page::Page::Recommend));
+        let card = crate::model::Card {
+            id: crate::model::provider::ContentId::bilibili("BV1xx411c7mD", 1),
+            author_id: crate::model::provider::AuthorId::bilibili(2),
+            title: "下载的视频".to_string(),
+            author: "作者".to_string(),
+            cover: String::new(),
+            play: Some(1),
+            duration: 60,
+        };
+        crate::ui::render(
+            &app.view_context(),
+            &crate::model::Loaded::Cards(vec![Arc::new(card)]),
+        );
+        tui.render();
+        tui.feed(b"d");
+        assert_eq!(app.downloads.borrow().cards().len(), 1);
+        tui.feed(b"d");
+        assert_eq!(
+            app.downloads.borrow().cards().len(),
+            1,
+            "the same video is queued only once"
+        );
+    }
+
+    /// `Shift+D` queues every card of the list currently on screen.
+    #[test]
+    fn shift_d_downloads_the_whole_current_list() {
+        let tui = TestApp::new(120, 34);
+        let theme = theme::palettes()[0].theme(StyleMode::Border);
+        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let client = BiliClient::builder().build().expect("client");
+        let backend: Arc<dyn Provider> = Arc::new(Offline);
+        let app = App::new(
+            &tui,
+            &client,
+            std::rc::Rc::new(crate::api::Providers::single(backend)),
+            &ui,
+        );
+        install(&app);
+        app.page
+            .borrow_mut()
+            .enter(Screen::List(crate::model::page::Page::Recommend));
+        let card = |bvid: &str| crate::model::Card {
+            id: crate::model::provider::ContentId::bilibili(bvid, 1),
+            author_id: crate::model::provider::AuthorId::bilibili(2),
+            title: bvid.to_string(),
+            author: "作者".to_string(),
+            cover: String::new(),
+            play: Some(1),
+            duration: 60,
+        };
+        crate::ui::render(
+            &app.view_context(),
+            &crate::model::Loaded::Cards(vec![
+                Arc::new(card("BV1")),
+                Arc::new(card("BV2")),
+                Arc::new(card("BV3")),
+            ]),
+        );
+        tui.render();
+        tui.press("shift+d");
+        assert_eq!(app.downloads.borrow().cards().len(), 3);
+    }
+
+    /// `Shift+R` on the download page removes the selected local item and redraws.
+    #[test]
+    fn shift_r_deletes_the_selected_download() {
+        let tui = TestApp::new(120, 34);
+        let theme = theme::palettes()[0].theme(StyleMode::Border);
+        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let client = BiliClient::builder().build().expect("client");
+        let backend: Arc<dyn Provider> = Arc::new(Offline);
+        let app = App::new(
+            &tui,
+            &client,
+            std::rc::Rc::new(crate::api::Providers::single(backend)),
+            &ui,
+        );
+        install(&app);
+        app.page
+            .borrow_mut()
+            .enter(Screen::List(crate::model::page::Page::Download));
+        let card = crate::model::Card {
+            id: crate::model::provider::ContentId::bilibili("BVtestdelete", 1),
+            author_id: crate::model::provider::AuthorId::bilibili(2),
+            title: "要删掉的下载".to_string(),
+            author: "作者".to_string(),
+            cover: String::new(),
+            play: Some(1),
+            duration: 60,
+        };
+        {
+            let mut queue = app.downloads.borrow_mut();
+            queue.add(card);
+            queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+        }
+        crate::ui::render(
+            &app.view_context(),
+            &crate::model::Loaded::Cards(app.downloads.borrow().cards()),
+        );
+        tui.render();
+        assert!(tui.render().text().contains("要删掉的下载"));
+        tui.press("shift+r");
+        assert!(app.downloads.borrow().cards().is_empty());
+        let screen = tui.render().text();
+        assert!(!screen.contains("要删掉的下载"), "{screen}");
+        assert!(screen.contains("没有正在下载的视频"), "{screen}");
+    }
+
     #[test]
     fn question_mark_opens_the_help_dialog_and_escape_closes_it() {
         let tui = TestApp::new(120, 40);

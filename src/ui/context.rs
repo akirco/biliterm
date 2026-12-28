@@ -5,6 +5,7 @@
 //! [`Action`]s; the controller updates state and asks the view to draw again.
 
 use crate::action::Action;
+use crate::model::Card;
 use crate::model::provider::{Capabilities, ContentId};
 use crate::model::view::{DetailView, PageView, Viewer};
 use crate::playback::Stream;
@@ -68,6 +69,20 @@ impl PlaybackService {
     }
 }
 
+/// One download currently being saved, for the 下载 page's progress bar.
+#[derive(Clone)]
+pub(crate) struct ActiveDownload {
+    pub card: Arc<Card>,
+    pub stream: Arc<Stream>,
+}
+
+/// The download queue state the view can read.
+#[derive(Clone, Default)]
+pub(crate) struct DownloadView {
+    pub active: Vec<ActiveDownload>,
+    pub downloaded: Vec<Arc<Card>>,
+}
+
 /// What every render pass and widget handler receives.
 #[derive(Clone)]
 pub(crate) struct ViewContext {
@@ -75,6 +90,7 @@ pub(crate) struct ViewContext {
     pub ui: Ui,
     pub page: PageView,
     pub detail: DetailView,
+    pub downloads: DownloadView,
     pub viewer: Viewer,
     pub capabilities: Capabilities,
     pub actions: AppProxy,

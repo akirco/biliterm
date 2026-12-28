@@ -128,6 +128,7 @@ pub(crate) struct Capabilities {
     pub search: bool,
     pub history: bool,
     pub favorites: bool,
+    pub download: bool,
     pub mine: bool,
     pub like: bool,
     pub coin: bool,
@@ -135,6 +136,7 @@ pub(crate) struct Capabilities {
     pub follow: bool,
     pub watch_later: bool,
     pub comments: bool,
+    pub related: bool,
     pub trending_search: bool,
     pub external_play: bool,
     pub history_report: bool,
@@ -152,6 +154,7 @@ impl Capabilities {
             search: true,
             history: true,
             favorites: true,
+            download: true,
             mine: true,
             like: true,
             coin: true,
@@ -159,6 +162,7 @@ impl Capabilities {
             follow: true,
             watch_later: true,
             comments: true,
+            related: true,
             trending_search: true,
             external_play: true,
             history_report: true,
@@ -177,6 +181,7 @@ impl Capabilities {
             search: false,
             history: false,
             favorites: false,
+            download: false,
             mine: false,
             like: false,
             coin: false,
@@ -184,6 +189,7 @@ impl Capabilities {
             follow: false,
             watch_later: false,
             comments: false,
+            related: false,
             trending_search: false,
             external_play: false,
             history_report: false,
@@ -200,6 +206,7 @@ impl Capabilities {
             Page::Search => self.search,
             Page::History => self.history,
             Page::Favorites => self.favorites,
+            Page::Download => self.download,
             Page::Mine => self.mine,
         }
     }
@@ -220,6 +227,7 @@ mod tests {
             Page::Search,
             Page::History,
             Page::Favorites,
+            Page::Download,
             Page::Mine,
         ] {
             assert!(capabilities.supports_page(page));

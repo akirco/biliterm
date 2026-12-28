@@ -26,6 +26,10 @@ pub(super) fn render_settings(ctx: &ViewContext) {
         panel.add(&Text::new(app, "mpv 后台").bold().fg(theme.accent));
         panel.add(&mpv_row(ctx, theme));
     }
+    if ctx.capabilities.download {
+        panel.add(&Text::new(app, "并行下载").bold().fg(theme.accent));
+        panel.add(&parallel_row(ctx, theme));
+    }
     panel.add(&Text::new(app, "边框样式").bold().fg(theme.accent));
     panel.add(&border_row(ctx, theme));
     panel.add(&Text::new(app, "主题").bold().fg(theme.accent));
@@ -34,6 +38,7 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     // The cards need more rows than some terminals have, so the panel scrolls.
     let scroll = ScrollBox::new(app).grow(1.0).scrollbars(true);
     scroll.add(&panel);
+    *ctx.ui.lists.notice_scroll.borrow_mut() = Some(scroll.clone());
     ctx.ui.layout.content.add(&scroll);
 }
 
@@ -117,6 +122,23 @@ fn mpv_row(ctx: &ViewContext, theme: Theme) -> View {
     let actions = ctx.actions.clone();
     row.on_click(move |_cx, _event| {
         let _ = actions.send(Action::SetMpvBackground(!current));
+    });
+    row
+}
+
+/// The download concurrency row: 1, 3, 5, or 7 at a time.
+fn parallel_row(ctx: &ViewContext, theme: Theme) -> View {
+    let app = &ctx.tui;
+    let current = ctx.ui.prefs.download_parallel();
+    let row = View::new(app).row().padding_x(1);
+    row.add(&Text::new(app, format!("{current} 个")).fg(theme.foreground));
+    let (hover, _) = crate::ui::style::hover_colors(theme);
+    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
+
+    let actions = ctx.actions.clone();
+    let next = crate::settings::next_download_parallel(current);
+    row.on_click(move |_cx, _event| {
+        let _ = actions.send(Action::SetDownloadParallel(next));
     });
     row
 }

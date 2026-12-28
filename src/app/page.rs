@@ -35,6 +35,8 @@ pub struct PageState {
     page_no: u32,
     keyword: Rc<str>,
     history_tab: usize,
+    /// The 下载 page's tab: 0 下载中, 1 已下载.
+    download_tab: usize,
     /// The 消息 page's tab: 0 私信, 1 回复与@, 2 收到喜欢, 3 新增粉丝.
     message_tab: usize,
     /// The 我的 page's tab: 0 for the profile, 1 for the settings.
@@ -66,6 +68,7 @@ impl Default for PageState {
             page_no: 1,
             keyword: Rc::from(""),
             history_tab: 0,
+            download_tab: 0,
             message_tab: 0,
             mine_tab: 0,
             generation: Generation::default(),
@@ -91,6 +94,7 @@ impl PageState {
             page_no: self.page_no,
             keyword: self.keyword.clone(),
             history_tab: self.history_tab,
+            download_tab: self.download_tab,
             message_tab: self.message_tab,
             mine_tab: self.mine_tab,
             following_mid: self.following_mid.clone(),
@@ -119,6 +123,10 @@ impl PageState {
 
     pub(crate) fn history_tab(&self) -> usize {
         self.history_tab
+    }
+
+    pub(crate) fn download_tab(&self) -> usize {
+        self.download_tab
     }
 
     pub(crate) fn message_tab(&self) -> usize {
@@ -176,6 +184,9 @@ impl PageState {
     pub(crate) fn enter_page(&mut self, page: Page) {
         self.screen = Screen::List(page);
         self.page_no = 1;
+        if page == Page::Download {
+            self.download_tab = 0;
+        }
     }
 
     pub(crate) fn set_page_no(&mut self, page_no: u32) {
@@ -196,6 +207,10 @@ impl PageState {
 
     pub(crate) fn set_history_tab(&mut self, index: usize) {
         self.history_tab = index;
+    }
+
+    pub(crate) fn set_download_tab(&mut self, index: usize) {
+        self.download_tab = index;
     }
 
     pub(crate) fn set_message_tab(&mut self, index: usize) {

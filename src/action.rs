@@ -32,6 +32,7 @@ pub(crate) enum Action {
     SubmitSearch(String),
     ClearSearch,
     SetHistoryTab(usize),
+    SetDownloadTab(usize),
     SetMessageTab(usize),
     SetMineTab(usize),
     SelectFollowing(usize),
@@ -45,6 +46,11 @@ pub(crate) enum Action {
     },
     PlaySelected,
     QueuePlaylist,
+    AddDownload(Box<Card>),
+    AddDownloads(Vec<Card>),
+    CancelDownload(ContentId),
+    DeleteDownload(ContentId),
+    DeleteSelected,
 
     // Video detail.
     SetDetailTab(DetailTab),
@@ -61,6 +67,10 @@ pub(crate) enum Action {
     },
     PlaybackOpened(std::path::PathBuf),
     SetPlaying(bool),
+    PlaybackEnded,
+    SetAutoplay(bool),
+    SetVolume(f32),
+    SetMuted(bool),
     ClearPlayback,
     ToggleLike {
         video: Arc<ContentId>,
@@ -99,6 +109,7 @@ pub(crate) enum Action {
     SetNavPosition(NavPosition),
     SetTtl(u32),
     SetMpvBackground(bool),
+    SetDownloadParallel(u8),
     SetBorderStyle(BorderKind),
 }
 
@@ -112,6 +123,7 @@ impl Action {
         match self {
             Action::SubmitSearch(_) | Action::ClearSearch => capabilities.search,
             Action::SetHistoryTab(_) => capabilities.history,
+            Action::SetDownloadTab(_) => capabilities.download,
             Action::SetMessageTab(_) | Action::SelectThread(_) | Action::SendMessage { .. } => {
                 capabilities.messages
             }
@@ -127,6 +139,13 @@ impl Action {
             Action::ToggleFavorite { .. } => capabilities.favorite,
             Action::ToggleFollow { .. } | Action::SetUserFollowing { .. } => capabilities.follow,
             Action::AddToview { .. } => capabilities.watch_later,
+            Action::AddDownload(_)
+            | Action::AddDownloads(_)
+            | Action::CancelDownload(_)
+            | Action::DeleteDownload(_) => capabilities.download,
+            Action::DeleteSelected => {
+                capabilities.history || capabilities.favorites || capabilities.download
+            }
             Action::PlayExternal { .. } | Action::PlaySelected | Action::QueuePlaylist => {
                 capabilities.external_play
             }
@@ -144,12 +163,17 @@ impl Action {
             | Action::PlaybackTick { .. }
             | Action::PlaybackOpened(_)
             | Action::SetPlaying(_)
+            | Action::PlaybackEnded
+            | Action::SetAutoplay(_)
+            | Action::SetVolume(_)
+            | Action::SetMuted(_)
             | Action::ClearPlayback
             | Action::SetStyleMode(_)
             | Action::SetTheme(_)
             | Action::SetNavPosition(_)
             | Action::SetTtl(_)
             | Action::SetMpvBackground(_)
+            | Action::SetDownloadParallel(_)
             | Action::SetBorderStyle(_) => true,
         }
     }

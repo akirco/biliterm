@@ -59,6 +59,7 @@ pub enum DetailTab {
     #[default]
     Info,
     Comments,
+    Related,
 }
 
 /// How the comments are ordered.
@@ -85,6 +86,7 @@ pub(crate) struct PageView {
     pub page_no: u32,
     pub keyword: Rc<str>,
     pub history_tab: usize,
+    pub download_tab: usize,
     pub message_tab: usize,
     pub mine_tab: usize,
     pub following_mid: Option<Rc<AuthorId>>,
@@ -107,6 +109,7 @@ impl Default for PageView {
             page_no: 1,
             keyword: Rc::from(""),
             history_tab: 0,
+            download_tab: 0,
             message_tab: 0,
             mine_tab: 0,
             following_mid: None,
@@ -127,6 +130,9 @@ pub(crate) struct DetailView {
     pub media: Option<PathBuf>,
     pub playing: bool,
     pub position: Duration,
+    pub autoplay: bool,
+    pub volume: f32,
+    pub muted: bool,
     pub actions: Rc<HashMap<ContentId, VideoActions>>,
 }
 
@@ -140,6 +146,9 @@ impl Default for DetailView {
             media: None,
             playing: false,
             position: Duration::ZERO,
+            autoplay: false,
+            volume: 1.0,
+            muted: false,
             actions: Rc::new(HashMap::new()),
         }
     }

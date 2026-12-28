@@ -17,6 +17,6 @@ mod download;
 mod stream;
 mod wait;
 
-pub(crate) use download::{start, stop};
+pub(crate) use download::{completed, local, remove_saved, saved, start, start_save, stop};
 pub(crate) use stream::Stream;
-pub(crate) use wait::when_more;
+pub(crate) use wait::{when_complete, when_more};

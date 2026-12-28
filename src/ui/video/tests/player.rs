@@ -1,7 +1,20 @@
 use super::*;
 use crate::api::Answer;
+use crate::model::page::Page;
 use crate::model::view::Flag;
 use crate::model::{Card, Loaded, MessageLine};
+
+/// The first cell of `symbol` in the frame.
+fn find_cell(capture: &opentui::native::Capture, symbol: &str) -> Option<(u32, u32)> {
+    for y in 0..capture.height {
+        for x in 0..capture.width {
+            if capture.cell(x, y).is_some_and(|cell| cell.symbol == symbol) {
+                return Some((x, y));
+            }
+        }
+    }
+    None
+}
 
 /// Record every action button as already used for the test video.
 fn remember_all_actions(ctx: &App) {
@@ -52,7 +65,7 @@ fn the_player_row_shows_a_track_and_the_length_before_playing() {
         .expect("bar row");
     let buttons = lines
         .iter()
-        .position(|line| line.contains("480P"))
+        .position(|line| line.contains("1080P"))
         .expect("quality row");
     assert_eq!(buttons, bar + 2, "one blank row between bar and buttons");
 }
@@ -67,6 +80,131 @@ fn the_action_row_has_a_watch_later_button() {
         capture.cells.iter().any(|cell| cell.symbol == "\u{f017}"),
         "the watch-later clock should be in the action row"
     );
+}
+
+/// The autoplay toggle starts off and flips its switch glyph and state when
+/// clicked.
+#[test]
+fn the_autoplay_toggle_starts_off_and_switches_on_when_clicked() {
+    let (app, ctx) = fixture();
+    render_video_detail(&ctx.view_context(), &detail());
+    let capture = app.render();
+    let off = "\u{f204}";
+    let on = "\u{f205}";
+    let (x, y) = find_cell(&capture, off).expect("the autoplay toggle should be off by default");
+    assert!(find_cell(&capture, on).is_none(), "{:?}", capture.text());
+    assert!(!ctx.detail.borrow().autoplay_related());
+
+    app.click(x as u16, y as u16);
+    app.advance(Duration::ZERO);
+    assert!(ctx.detail.borrow().autoplay_related());
+    let capture = app.render();
+    assert!(find_cell(&capture, on).is_some());
+    assert!(find_cell(&capture, off).is_none());
+
+    let (x, y) = find_cell(&capture, on).expect("the autoplay toggle should be on");
+    app.click(x as u16, y as u16);
+    app.advance(Duration::ZERO);
+    assert!(!ctx.detail.borrow().autoplay_related());
+}
+
+/// The volume button toggles mute on click, and the wheel over it changes
+/// the gain in 10% steps while the tooltip follows along.
+#[test]
+fn the_volume_button_mutes_on_click_and_turns_with_the_wheel() {
+    let (app, ctx) = fixture();
+    render_video_detail(&ctx.view_context(), &detail());
+    let capture = app.render();
+    let (x, y) = find_cell(&capture, "\u{f028}").expect("full volume icon");
+    assert_eq!(ctx.detail.borrow().view().volume, 1.0);
+    assert!(!ctx.detail.borrow().view().muted);
+
+    app.click(x as u16, y as u16);
+    app.advance(Duration::ZERO);
+    assert!(ctx.detail.borrow().view().muted);
+    let capture = app.render();
+    assert!(find_cell(&capture, "\u{f026}").is_some(), "muted icon");
+    assert!(find_cell(&capture, "\u{f028}").is_none());
+
+    let (x, y) = find_cell(&capture, "\u{f026}").expect("muted icon");
+    app.click(x as u16, y as u16);
+    app.advance(Duration::ZERO);
+    assert!(!ctx.detail.borrow().view().muted);
+
+    // The pointer is over the button: the wheel steps the gain, and the tip
+    // shows the new value.
+    app.hover(x as u16, y as u16);
+    app.scroll(x as u16, y as u16, false);
+    app.advance(Duration::ZERO);
+    assert_eq!(
+        ctx.detail.borrow().view().volume,
+        1.0,
+        "the gain caps at 100%"
+    );
+    app.scroll(x as u16, y as u16, true);
+    app.advance(Duration::ZERO);
+    assert!((ctx.detail.borrow().view().volume - 0.9).abs() < 1e-4);
+    let screen = app.render().text();
+    assert!(
+        screen.contains("音量：90%"),
+        "the tooltip should follow the wheel: {screen}"
+    );
+    for _ in 0..5 {
+        app.scroll(x as u16, y as u16, true);
+        app.advance(Duration::ZERO);
+    }
+    assert!((ctx.detail.borrow().view().volume - 0.4).abs() < 1e-4);
+    let capture = app.render();
+    assert!(find_cell(&capture, "\u{f027}").is_some(), "low volume icon");
+}
+
+/// A finished video opens the next related video when autoplay is on, and
+/// stays put when it is off.
+#[test]
+fn autoplay_opens_the_next_related_video_only_when_enabled() {
+    let (app, ctx, _) = restricted_fixture();
+    let current = Card {
+        id: ContentId::bilibili("BVcurrent", 1),
+        author_id: AuthorId::bilibili(3),
+        title: "当前视频".to_string(),
+        author: "作者".to_string(),
+        cover: String::new(),
+        play: Some(1),
+        duration: 60,
+    };
+    let next = Card {
+        id: ContentId::bilibili("BVnext", 1),
+        author_id: AuthorId::bilibili(3),
+        title: "下一相关".to_string(),
+        author: "作者".to_string(),
+        cover: String::new(),
+        play: Some(1),
+        duration: 60,
+    };
+    let mut detail = detail();
+    detail.id = current.id.clone();
+    detail.related = vec![Arc::new(next.clone())];
+    ctx.detail
+        .borrow_mut()
+        .open_video(current.clone(), Screen::List(Page::Recommend));
+    ctx.page
+        .borrow_mut()
+        .remember_loaded(std::rc::Rc::new(Loaded::Video(Box::new(detail))));
+
+    assert!(!ctx.detail.borrow().autoplay_related());
+    crate::app::actions::video::playback_ended(&ctx);
+    assert_eq!(
+        ctx.detail.borrow().video(),
+        Some(current.id),
+        "autoplay is off by default"
+    );
+
+    ctx.detail.borrow_mut().set_autoplay_related(true);
+    crate::app::actions::video::playback_ended(&ctx);
+    assert_eq!(ctx.detail.borrow().video(), Some(next.id));
+    let screen = app.render().text();
+    // The id stays visible even when the failed stream toast covers the title.
+    assert!(screen.contains("BVnext"), "{screen}");
 }
 
 /// The relation travels with the detail, so a page that was opened from the
@@ -153,7 +291,7 @@ fn the_quality_picker_answers_the_pointer() {
                         .unwrap_or_default(),
                 );
             }
-            if let Some(at) = line.find("480P") {
+            if let Some(at) = line.find("1080P") {
                 found = Some((at as u32, y));
                 break;
             }

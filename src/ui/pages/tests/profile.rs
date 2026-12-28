@@ -1,6 +1,46 @@
 use super::*;
 
 #[test]
+fn g_and_shift_g_jump_the_settings_scroll() {
+    let f = fixture();
+    crate::event::install(&f.ctx);
+    f.ctx.page.borrow_mut().enter(Screen::List(Page::Mine));
+    f.ctx.page.borrow_mut().set_mine_tab(1);
+    render_mine(
+        &f.ctx.view_context(),
+        &Profile {
+            name: "测试用户".to_string(),
+            uid: AuthorId::bilibili(42),
+            level: 6,
+            coins: 12.5,
+            sign: "签名".to_string(),
+            videos: Vec::new(),
+            following: None,
+        },
+    );
+    f.app.render();
+    let scroll = f
+        .ctx
+        .ui
+        .lists
+        .notice_scroll
+        .borrow()
+        .clone()
+        .expect("settings scroll");
+    scroll.scroll_to(0.0, 20.0);
+    f.app.render();
+    f.app.press("g");
+    f.app.render();
+    assert_eq!(scroll.scroll_position().1, 0.0);
+    f.app.press("shift+g");
+    f.app.render();
+    assert!(
+        scroll.scroll_position().1 > 0.0,
+        "G scrolls the settings to the bottom"
+    );
+}
+
+#[test]
 fn profile_shows_the_fields_it_was_handed() {
     let f = fixture();
     render_mine(
@@ -171,6 +211,8 @@ fn the_profile_page_switches_to_the_settings_tab() {
     assert!(screen.contains("左侧"), "{screen}");
     assert!(screen.contains("缓存时长"), "{screen}");
     assert!(screen.contains("1 小时"), "{screen}");
+    assert!(screen.contains("并行下载"), "{screen}");
+    assert!(screen.contains("3 个"), "{screen}");
     assert!(screen.contains("边框样式"), "{screen}");
     assert!(screen.contains("主题"), "{screen}");
     assert!(

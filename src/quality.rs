@@ -32,7 +32,7 @@ impl QualityCell {
 }
 
 impl Quality {
-    pub(crate) const DEFAULT: Self = Self::P480;
+    pub(crate) const DEFAULT: Self = Self::P1080;
 
     /// The `qn` value the API expects.
     pub(crate) fn qn(self) -> u8 {

@@ -51,3 +51,20 @@ pub(crate) fn when_more(
         callback,
     );
 }
+
+/// Run `callback` on the UI thread once the stream finishes or fails. The
+/// flag is `true` when the whole file is on disk.
+pub(crate) fn when_complete(
+    app: &App,
+    stream: &Arc<Stream>,
+    callback: impl FnOnce(&mut Cx<'_>, bool) + 'static,
+) {
+    let watched = stream.clone();
+    let future = async move {
+        while !watched.is_complete() && watched.failed().is_none() {
+            tokio::time::sleep(POLL).await;
+        }
+        watched.is_complete()
+    };
+    let _ = app.spawn(future, move |cx, complete| callback(cx, complete));
+}

@@ -16,6 +16,7 @@ mod bootstrap;
 mod cache;
 pub(crate) mod detail;
 pub(crate) mod dispatch;
+pub(crate) mod download;
 mod lifecycle;
 pub(crate) mod load;
 pub(crate) mod login;
@@ -27,6 +28,7 @@ pub use bootstrap::run;
 
 use crate::api::{Provider, Providers};
 use crate::app::detail::DetailState;
+use crate::app::download::DownloadQueue;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::cache::Cache;
@@ -47,14 +49,15 @@ use std::sync::Arc;
 pub(crate) struct AppInner {
     /// The OpenTUI application: the window and the view tree.
     pub tui: Tui,
-    /// Only the test-only `with_provider` rebuild needs the client handle.
-    #[cfg(test)]
+    /// The client the queued downloads use; the test-only provider rebuild
+    /// shares it too.
     pub client: BiliClient,
     pub providers: Rc<Providers>,
     pub cache: Arc<Cache>,
     pub page: Rc<RefCell<PageState>>,
     pub detail: Rc<RefCell<DetailState>>,
     pub login: Rc<RefCell<LoginState>>,
+    pub downloads: Rc<RefCell<DownloadQueue>>,
     pub ui: Ui,
     /// The view-facing services are built once and shared by every render pass
     /// and widget handler.
@@ -109,13 +112,13 @@ impl App {
         let provider = providers.provider();
         let app = Self(Rc::new(AppInner {
             tui: tui.clone(),
-            #[cfg(test)]
             client: client.clone(),
             providers,
             cache: Arc::new(Cache::open()),
             page: Rc::new(RefCell::new(PageState::default())),
             detail: Rc::new(RefCell::new(DetailState::default())),
             login: Rc::new(RefCell::new(LoginState::default())),
+            downloads: Rc::new(RefCell::new(DownloadQueue::default())),
             ui: ui.clone(),
             images: images_service(tui, provider.clone()),
             playback: playback_service(tui, client, provider),
@@ -148,6 +151,7 @@ impl App {
             page: self.page.clone(),
             detail: self.detail.clone(),
             login: self.login.clone(),
+            downloads: self.downloads.clone(),
             ui: self.ui.clone(),
             images: images_service(&self.tui, provider.clone()),
             playback: playback_service(&self.tui, &self.client, provider),
@@ -172,6 +176,7 @@ impl App {
             ui: self.ui.clone(),
             page: self.page.borrow().view(),
             detail: self.detail.borrow().view(),
+            downloads: self.downloads.borrow().view(),
             viewer,
             capabilities: self.capabilities(),
             actions: self.ui.actions(),

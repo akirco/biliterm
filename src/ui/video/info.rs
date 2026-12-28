@@ -2,6 +2,7 @@
 
 use crate::action::Action;
 use crate::model::VideoDetail;
+use crate::ui::components::{Tooltip, attach_tooltip};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::fmt::Write as _;
@@ -12,14 +13,17 @@ pub(crate) fn fill_video_info(
     app: &App,
     detail: &VideoDetail,
     hover: &Rc<RefCell<Vec<View>>>,
+    tooltip: &Tooltip,
 ) {
     let theme = app.theme();
     info_box.clear();
-    info_box.add(
-        &Text::new(app, detail.title.clone())
-            .bold()
-            .fg(theme.foreground),
-    );
+    let title = Text::new(app, detail.title.clone())
+        .bold()
+        .fg(theme.foreground)
+        .wrap(WrapMode::None)
+        .truncate(true);
+    attach_tooltip(&title, detail.title.clone(), &detail.title, tooltip);
+    info_box.add(&title);
     let author = Text::new(
         app,
         format!("@{}", crate::ui::format::clip(&detail.author, 16)),
@@ -48,6 +52,14 @@ pub(crate) fn fill_video_info(
         let _ = write!(id, " · {}", crate::ui::format::date_time(detail.pubdate));
     }
     info_box.add(&Text::new(app, id).fg(theme.muted));
+    if !detail.ai_notice.is_empty() {
+        info_box.add(
+            &Text::new(app, detail.ai_notice.clone())
+                .bold()
+                .fg(theme.accent)
+                .wrap(WrapMode::Word),
+        );
+    }
     // Two counters to a line: the pane is narrow, and one long line would
     // wrap the last counter onto a line of its own.
     info_box.add(

@@ -11,7 +11,7 @@ use crate::model::provider::Capabilities;
 pub(crate) type NavEntry = (Page, &'static str, &'static str);
 
 /// Every sidebar entry in the order it is shown, before capability filtering.
-pub(crate) const NAV: [NavEntry; 8] = [
+pub(crate) const NAV: [NavEntry; 9] = [
     (Page::Recommend, "\u{f015}", "推荐"),
     (Page::Popular, "\u{f06d}", "热门"),
     (Page::Following, "\u{f004}", "关注"),
@@ -19,6 +19,7 @@ pub(crate) const NAV: [NavEntry; 8] = [
     (Page::Search, "\u{f002}", "搜索"),
     (Page::History, "\u{f1da}", "历史"),
     (Page::Favorites, "\u{f005}", "收藏"),
+    (Page::Download, "\u{f019}", "下载"),
     (Page::Mine, "\u{f007}", "我的"),
 ];
 

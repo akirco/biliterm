@@ -5,7 +5,9 @@
 //! directly.
 
 pub(crate) use super::components::toast::{notify, notify_toast};
-pub(crate) use super::context::{Images, PlaybackService, ViewContext};
+pub(crate) use super::context::{
+    ActiveDownload, DownloadView, Images, PlaybackService, ViewContext,
+};
 pub(crate) use super::dialogs::{help, login as login_dialog};
 pub(crate) use super::layouts::{build, place_sidebar, restyle};
 pub(crate) use super::pages::favorites::fill_folder_items;
@@ -20,5 +22,5 @@ pub(crate) use super::pages::{
 pub(crate) use super::state::Ui;
 pub(crate) use super::style::{border_kind, border_style_of};
 pub(crate) use super::video::{
-    fill_video_comments, fill_video_info, paint_flag, render_video_detail,
+    fill_video_comments, fill_video_info, fill_video_related, paint_flag, render_video_detail,
 };

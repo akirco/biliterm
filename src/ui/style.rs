@@ -134,6 +134,26 @@ pub(crate) fn style_toast(view: &View, text: &Text, theme: Theme, border: Border
     text.fg(theme.foreground);
 }
 
+/// The tooltip is a compact floating label: a frame where the page has
+/// borders, a bare block where it does not, always on an opaque fill so the
+/// text behind it does not bleed through. Both modes occupy the same box; only
+/// the frame differs, so the border mode's padding moves into the bare block.
+pub(crate) fn style_tooltip(view: &View, text: &Text, theme: Theme, border: BorderStyle) {
+    if !theme.filled() {
+        view.border(border)
+            .border_color(theme.border)
+            .bg(overlay_fill(theme))
+            .padding_x(1)
+            .padding_y(0);
+    } else {
+        view.border_sides(Sides::NONE)
+            .bg(overlay_fill(theme))
+            .padding_x(2)
+            .padding_y(1);
+    }
+    text.fg(theme.foreground);
+}
+
 /// Vertical gap between stacked blocks: borderless mode needs it because
 /// the blocks have no borders to separate them.
 pub(crate) fn stack_gap(theme: Theme) -> u32 {

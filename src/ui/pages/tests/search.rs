@@ -115,7 +115,7 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
         .active_grid
         .borrow()
         .as_ref()
-        .and_then(|grid| grid.selected_card().cloned())
+        .and_then(|grid| grid.selected_card())
         .expect("a selected card");
     assert_eq!(
         selected.id.display(),

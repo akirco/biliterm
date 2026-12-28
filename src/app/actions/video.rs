@@ -185,3 +185,32 @@ pub(crate) fn playback_tick(app: &App, cid: i64, playing: bool, position: Durati
         });
     }
 }
+
+/// The current video played to its end. When the user turned autoplay on,
+/// open the next related video and start it.
+pub(crate) fn playback_ended(app: &App) {
+    app.detail.borrow_mut().set_playing(false);
+    if !app.detail.borrow().autoplay_related()
+        || app.page.borrow().screen() != crate::model::page::Screen::Video
+    {
+        return;
+    }
+    let current = app.detail.borrow().video();
+    let next = {
+        let page = app.page.borrow();
+        let loaded = page.loaded();
+        match loaded.as_deref() {
+            Some(Loaded::Video(detail)) if current.as_ref() == Some(&detail.id) => detail
+                .related
+                .iter()
+                .find(|card| card.id != detail.id)
+                .cloned(),
+            _ => None,
+        }
+    };
+    let Some(card) = next else {
+        return;
+    };
+    app.open_video(card.as_ref().clone());
+    app.ui.toggle_play();
+}

@@ -12,7 +12,7 @@ use crate::model::VideoDetail;
 use crate::model::page::Screen;
 use crate::model::provider::ContentId;
 use crate::model::view::Flag;
-use crate::ui::{fill_video_comments, fill_video_info, paint_flag};
+use crate::ui::{fill_video_comments, fill_video_info, fill_video_related, paint_flag};
 use opentui::prelude::*;
 use std::cell::Cell;
 use std::rc::Rc;
@@ -110,6 +110,8 @@ fn fetch_into(
             updated.share = extras.share;
             updated.parts = extras.parts;
             updated.pubdate = extras.pubdate;
+            updated.ai_notice = extras.ai_notice;
+            updated.related = extras.related;
             if let Some(following) = extras.following {
                 let unknown = detail_state
                     .borrow_mut()
@@ -143,7 +145,7 @@ fn fetch_into(
         {
             cid.set(updated.cid);
         }
-        fill_video_info(&info_col, app, &updated, &hover);
+        fill_video_info(&info_col, app, &updated, &hover, &app_for_done.ui.tooltip());
         fill_video_comments(
             &comments_box,
             app,
@@ -153,6 +155,10 @@ fn fetch_into(
             },
             &hover,
         );
+        if let Some(panel) = app_for_done.ui.related_panel() {
+            let view = app_for_done.view_context();
+            fill_video_related(&view, &panel, &updated.related, false);
+        }
         let loaded = Rc::new(Loaded::Video(Box::new(updated)));
         page.borrow_mut().remember_loaded(loaded.clone());
         let detail = match loaded.as_ref() {
