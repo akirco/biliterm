@@ -7,6 +7,7 @@
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::ui::NavEntry;
+use crate::ui::components::MiniPlayer;
 use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::dialogs::Dialogs;
@@ -26,6 +27,7 @@ pub(crate) struct Ui {
     pub(super) dialogs: Dialogs,
     pub(super) toast: Toast,
     pub(super) tooltip: Tooltip,
+    pub(super) mini: MiniPlayer,
     pub(super) prefs: Prefs,
     /// The clickable views of the current page. Their hover handlers hold a
     /// `Weak` to this list instead of capturing the view they are registered

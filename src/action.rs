@@ -18,6 +18,8 @@ pub(crate) enum Action {
     // Navigation.
     OpenVideo(Box<Card>),
     CloseVideo,
+    RestoreVideo,
+    CloseMini,
     OpenUser(AuthorId),
     CloseUser,
     OpenMessage {
@@ -151,6 +153,8 @@ impl Action {
             }
             Action::OpenVideo(_)
             | Action::CloseVideo
+            | Action::RestoreVideo
+            | Action::CloseMini
             | Action::OpenUser(_)
             | Action::CloseUser
             | Action::OpenMessage { .. }

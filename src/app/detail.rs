@@ -120,6 +120,16 @@ impl DetailState {
         self.back
     }
 
+    /// Point the video page back at the screen it was reopened from.
+    pub(crate) fn set_back(&mut self, back: Screen) {
+        self.back = back;
+    }
+
+    /// Whether the player has a file open (so the mini window can keep it).
+    pub(crate) fn has_media(&self) -> bool {
+        self.media.is_some()
+    }
+
     pub(crate) fn set_quality(&mut self, quality: Quality) {
         self.quality = quality;
     }

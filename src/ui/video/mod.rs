@@ -56,6 +56,8 @@ impl Deref for VideoPageCtx<'_> {
 pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
     let app = &ctx.tui;
     let ui = &ctx.ui;
+    // Returning from the mini window: the page takes the player back.
+    ui.mini.hide();
 
     // Drop the previous page's bar timer before starting a new one.
     if let Some(timer) = ui.detail.player.timer.borrow_mut().take() {

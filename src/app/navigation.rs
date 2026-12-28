@@ -29,13 +29,13 @@ impl App {
             login::prompt(self, Some(target));
             return;
         }
-        // A video page is left the way the back button leaves it: the player
-        // and the download stop with the page. A user homepage has a widget
-        // slot of its own to drop.
+        // A video page is left the way the back button leaves it: a playing
+        // video moves into the mini window, anything else stops with the page.
+        // A user homepage has a widget slot of its own to drop.
         let current = self.page.borrow().screen();
         self.ui.clear_grid_position();
         if current == Screen::Video {
-            self.leave_video();
+            self.leave_video_page();
         } else if current == Screen::User {
             self.leave_user();
         }
@@ -87,7 +87,7 @@ impl App {
             list => list,
         };
         if current == Screen::Video {
-            self.leave_video();
+            self.leave_video_page();
         }
         self.page.borrow_mut().open_user(author, back);
         load::load(self);

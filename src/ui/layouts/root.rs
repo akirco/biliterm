@@ -8,6 +8,7 @@ use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
+use crate::ui::components::MiniPlayer;
 use crate::ui::components::Nav;
 use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
@@ -70,6 +71,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
     toast.visible(false);
     app.root().add(&toast);
     let tooltip = Tooltip::new(app, theme, border);
+    let mini = MiniPlayer::new(app, theme);
 
     Ui {
         layout: Layout {
@@ -91,6 +93,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
             timer: Rc::new(RefCell::new(None)),
         },
         tooltip,
+        mini,
         prefs: Prefs::new(style_mode, border),
         hover: Rc::new(RefCell::new(Vec::new())),
         trending: Rc::new(RefCell::new(TrendingList::default())),
@@ -134,6 +137,14 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
         1.0
     };
     ui.toast.view.position(Edge::Right, offset);
+    // The mini player floats over the content as well: keep it clear of the
+    // sidebar when the nav sits on the right or at the bottom.
+    let bottom = if position == NavPosition::Bottom {
+        6.0
+    } else {
+        1.0
+    };
+    ui.mini.place(offset, bottom);
     // A bar leaves room for a fourth column.
     if let Some(grid) = ui.lists.active_grid.borrow().as_ref() {
         grid.set_columns(tui, if bar { 4 } else { 3 });
@@ -152,6 +163,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
     style_outer_panel(&ctx.ui.layout.content, theme);
     style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme, border);
     ctx.ui.tooltip.style(theme, border);
+    ctx.ui.mini.style(theme);
     ctx.ui.layout.nav.set_theme(theme, border);
     login::style(&ctx.ui, theme);
     help::style(&ctx.tui, &ctx.ui, theme);

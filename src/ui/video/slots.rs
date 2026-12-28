@@ -99,6 +99,19 @@ impl DetailSlots {
         if let Some(timer) = timer {
             tui.cancel_timer(timer);
         }
+        self.clear_page(hover);
+    }
+
+    /// Drop the detail page's widgets while keeping the player, its timer, and
+    /// its download alive for the mini window.
+    fn park_video(&self, hover: &Rc<RefCell<Vec<View>>>) {
+        self.player.play.borrow_mut().take();
+        self.clear_page(hover);
+    }
+
+    /// Drop the widgets that belong to the detail page itself, leaving the
+    /// player, timer, and stream slots alone.
+    fn clear_page(&self, hover: &Rc<RefCell<Vec<View>>>) {
         self.player.bar.borrow_mut().take();
         self.player.play_label.borrow_mut().take();
         self.player.status.borrow_mut().take();
@@ -149,8 +162,26 @@ impl Ui {
     /// Drop the player, its widgets, and its download when the video page is
     /// left. A partial download stays on disk for the next visit.
     pub(crate) fn leave_video(&self, tui: &opentui::prelude::App) {
+        self.mini.hide();
         self.detail.clear_video(tui, &self.hover);
         crate::playback::stop(&mut self.detail.player.stream.borrow_mut());
+    }
+
+    /// Move the live player into the mini window, keeping its timer and
+    /// download running. Returns false when there is no player to keep.
+    pub(crate) fn minimize_video(&self) -> bool {
+        let video = self.detail.player.video.borrow().clone();
+        let Some(video) = video else {
+            return false;
+        };
+        self.mini.show(&video);
+        self.detail.park_video(&self.hover);
+        true
+    }
+
+    /// Whether the mini player is currently showing.
+    pub(crate) fn mini_active(&self) -> bool {
+        self.mini.is_active()
     }
 
     /// Drop the widgets that belong to a user homepage.

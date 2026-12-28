@@ -25,6 +25,8 @@ fn handle(app: &App, action: &Action) {
     match action {
         Action::OpenVideo(card) => app.open_video((**card).clone()),
         Action::CloseVideo => app.close_video(),
+        Action::RestoreVideo => app.restore_video(),
+        Action::CloseMini => app.close_mini(),
         Action::OpenUser(author) => app.open_user(author.clone()),
         Action::CloseUser => app.close_user(),
         Action::LoadPage => load::load(app),
