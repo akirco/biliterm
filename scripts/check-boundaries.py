@@ -67,7 +67,7 @@ def skip_string(text: str, start: int, quote: str) -> int:
 
 
 def production(path: Path) -> str:
-    text = path.read_text()
+    text = path.read_text(encoding="utf-8")
     out: list[str] = []
     cursor = 0
     while True:
