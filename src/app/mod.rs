@@ -17,6 +17,7 @@ mod cache;
 pub(crate) mod detail;
 pub(crate) mod dispatch;
 pub(crate) mod download;
+mod input;
 mod lifecycle;
 pub(crate) mod load;
 pub(crate) mod login;

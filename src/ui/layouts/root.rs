@@ -4,6 +4,7 @@
 //! Built once at startup and reused by the tests, which need the same layout as
 //! the app to render a page headlessly.
 
+use crate::action::Action;
 use crate::settings::NavPosition;
 use crate::settings::StyleMode;
 use crate::theme::Palette;
@@ -44,6 +45,10 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
     app.root().row();
 
     let nav = Nav::new(app, &NAV, theme, border);
+    let actions = app.proxy();
+    nav.on_click(move |page| {
+        let _ = actions.send(Action::GoTo(page));
+    });
     let side_panel = outer_panel(app, theme)
         .width(SIDEBAR_WIDTH)
         .title(" bili ")

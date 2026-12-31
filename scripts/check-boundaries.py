@@ -163,8 +163,12 @@ for path in each("event"):
     check(
         path,
         [
+            "crate::ui",
+            "crate::app::",
             "crate::cache::",
             "crate::external::",
+            ".ui.",
+            ".page.borrow",
             "notify_toast",
             "layouts::restyle",
         ],

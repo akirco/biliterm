@@ -70,10 +70,6 @@ impl Ui {
         self.layout.nav.set_entries(entries);
     }
 
-    pub(crate) fn on_nav_click(&self, handler: impl Fn(Page) + 'static) {
-        self.layout.nav.on_click(handler);
-    }
-
     pub(crate) fn select_page(&self, page: Page) {
         self.layout.nav.select_page(page);
     }

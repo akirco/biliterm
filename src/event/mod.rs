@@ -4,26 +4,13 @@
 mod keys;
 
 use crate::App;
-use crate::action::Action;
-use crate::app::load;
-use crate::app::login;
 use crate::model::page::Screen;
-use crate::ui::{help, login_dialog};
 use keys::{BINDINGS, Keys};
 use std::cell::Cell;
 
 /// Install keyboard and mouse handlers for the root layout.
 pub(crate) fn install(app: &App) {
     let tui = app.tui.clone();
-
-    // A click on the sidebar sends the same action a key does, so the
-    // controller has one entry point for "switch page".
-    {
-        let actions = app.ui.actions();
-        app.ui.on_nav_click(move |page| {
-            let _ = actions.send(Action::GoTo(page));
-        });
-    }
 
     // Tab changes the selected sidebar page; Up/Down move the focused item in
     // the right-hand content area.
@@ -32,42 +19,38 @@ pub(crate) fn install(app: &App) {
         tui.on_key_capture(move |cx, key| {
             // While the login dialog is up the page behind it is inert, but the
             // keys still have to reach the handler below (Esc closes it).
-            if login_dialog::is_open(&app.ui) {
+            if app.login_dialog_open() {
                 cx.prevent_default();
                 return;
             }
             let trending_search = app.trending_search_open();
             let handled = if key.matches("shift+tab") {
-                if let Some(page) = app.ui.cycle_nav(false) {
+                if let Some(page) = app.cycle_nav(false) {
                     app.go_to(page);
                 }
                 true
             } else if key.matches("tab") {
-                if let Some(page) = app.ui.cycle_nav(true) {
+                if let Some(page) = app.cycle_nav(true) {
                     app.go_to(page);
                 }
                 true
-            } else if (key.matches("down")
-                && trending_search
-                && crate::ui::move_trending(&app.view_context(), 1))
-                || (key.matches("up")
-                    && trending_search
-                    && crate::ui::move_trending(&app.view_context(), -1))
-                || (key.matches("down") && app.ui.move_grid_vertical(true))
-                || (key.matches("up") && app.ui.move_grid_vertical(false))
+            } else if (key.matches("down") && trending_search && app.move_trending(1))
+                || (key.matches("up") && trending_search && app.move_trending(-1))
+                || (key.matches("down") && app.move_grid_vertical(true))
+                || (key.matches("up") && app.move_grid_vertical(false))
             {
                 true
             } else if key.matches("down") || key.matches("j") {
                 if app.screen() == Screen::Video {
-                    app.ui.scroll_detail(true)
+                    app.scroll_detail(true)
                 } else {
-                    app.ui.move_secondary(true)
+                    app.move_secondary(true)
                 }
             } else if key.matches("up") || key.matches("k") {
                 if app.screen() == Screen::Video {
-                    app.ui.scroll_detail(false)
+                    app.scroll_detail(false)
                 } else {
-                    app.ui.move_secondary(false)
+                    app.move_secondary(false)
                 }
             } else {
                 false
@@ -83,11 +66,11 @@ pub(crate) fn install(app: &App) {
         let app = app.clone();
         tui.on_key(move |cx, key| {
             // The login dialog swallows everything: it is modal.
-            if login_dialog::is_open(&app.ui) {
+            if app.login_dialog_open() {
                 if key.matches("escape") {
-                    login::close(&app);
+                    app.close_login();
                 } else if key.matches("r") {
-                    login::retry(&app);
+                    app.retry_login();
                 }
                 cx.prevent_default();
                 cx.stop_propagation();
@@ -95,9 +78,9 @@ pub(crate) fn install(app: &App) {
             }
             // The help dialog is modal too: Esc or `?` closes it and every
             // other key is swallowed, so nothing fires behind it.
-            if help::is_open(&app.ui) {
+            if app.help_dialog_open() {
                 if key.matches("escape") || key.matches("?") {
-                    help::close(&app.ui);
+                    app.close_help();
                 }
                 cx.prevent_default();
                 cx.stop_propagation();
@@ -123,7 +106,7 @@ pub(crate) fn install(app: &App) {
             if previous == width {
                 return;
             }
-            load::layout_changed(&app, width);
+            app.layout_changed(width);
         });
     }
 }
@@ -135,6 +118,7 @@ mod tests {
     use crate::settings::StyleMode;
     use crate::theme;
     use crate::ui::build;
+    use crate::ui::help;
     use bili::BiliClient;
     use opentui::prelude::BorderStyle;
     use opentui::testing::TestApp;
