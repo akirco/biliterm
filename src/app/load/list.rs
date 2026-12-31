@@ -1,7 +1,7 @@
 //! Loading a list page: cache first, otherwise request it and present the
 //! answer. An empty page past the first steps back one page.
 
-use super::{load_screen_inner, present, spawn_answer};
+use super::{load_screen_inner, present, spawn_request};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
@@ -58,7 +58,7 @@ pub(super) fn load(
         }
         result
     };
-    spawn_answer(app, generation, future, move |app, result| {
+    spawn_request(app, generation, future, move |app, result| {
         // A page-numbered list that comes back empty past the first page means
         // the user walked off the end. Step back one page instead of stranding
         // them on a blank screen. The recursion stops at page 1.

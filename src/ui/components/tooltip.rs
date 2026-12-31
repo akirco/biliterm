@@ -146,7 +146,7 @@ pub(crate) struct TipHandle {
 
 impl TipHandle {
     /// Repaint the tip with the current text, if it is showing.
-    pub(crate) fn refresh(&self, app: &App) {
+    pub(crate) fn repaint(&self, app: &App) {
         if self.token.get() == 0 {
             return;
         }

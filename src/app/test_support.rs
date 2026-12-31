@@ -1,6 +1,6 @@
 //! Test-only app constructors.
 
-use super::{App, AppInner, images_service, playback_service};
+use super::{App, AppInner, cover_service, playback_service};
 use crate::api::Provider;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -20,7 +20,7 @@ impl App {
             downloads: self.downloads.clone(),
             settings: self.settings.clone(),
             ui: self.ui.clone(),
-            images: images_service(&self.tui, provider.clone()),
+            covers: cover_service(&self.tui, provider.clone()),
             playback: playback_service(&self.tui, &self.client, provider),
         }))
     }

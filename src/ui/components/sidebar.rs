@@ -99,14 +99,14 @@ impl Sidebar {
                 } else if hovered.get() == Some(index) {
                     hovered.set(None);
                 }
-                sidebar.refresh();
+                sidebar.repaint();
             });
         }
         self.apply_layout();
         let count = entries.len();
         let selected = self.selected.get().min(count.saturating_sub(1));
         self.selected.set(selected);
-        self.refresh();
+        self.repaint();
     }
 
     pub fn on_click(&self, handler: impl Fn(Page) + 'static) {
@@ -149,7 +149,7 @@ impl Sidebar {
             return;
         }
         self.selected.set(index.min(len - 1));
-        self.refresh();
+        self.repaint();
     }
 
     pub fn set_theme(&self, theme: Theme, border: BorderStyle) {
@@ -159,7 +159,7 @@ impl Sidebar {
         self.select(self.selected.get());
     }
 
-    fn refresh(&self) {
+    fn repaint(&self) {
         let theme = self.theme.get();
         let selected = self.selected.get();
         let hovered = self.hovered.get();

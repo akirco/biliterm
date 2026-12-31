@@ -95,7 +95,7 @@ fn a_bvid_cannot_escape_the_cache_directory() {
 }
 
 #[test]
-fn closing_a_video_restarts_its_ttl() {
+fn closing_a_video_resets_its_ttl() {
     let dir = test_dir("video");
     let cache = Cache::in_dir(dir.clone());
 
@@ -108,11 +108,11 @@ fn closing_a_video_restarts_its_ttl() {
         tab: PageTab::None,
     };
     write_in(&dir, &key, &page);
-    cache.restart_video(&ContentId::bilibili("BV1xx411c7mD", 1));
+    cache.reset_video_expiry(&ContentId::bilibili("BV1xx411c7mD", 1));
     let back = cache.load_entry(&key).expect("restart should keep it");
     assert!(
         cache.is_fresh(back.at),
-        "the TTL should start again at the restart"
+        "the TTL should start again after the reset"
     );
     let _ = std::fs::remove_dir_all(&dir);
 }
@@ -131,7 +131,7 @@ fn opening_a_video_stops_the_clock_only_while_it_is_fresh() {
         tab: PageTab::None,
     };
     write_in(&dir, &key, &page);
-    cache.touch_video(&ContentId::bilibili("BV1xx411c7mD", 1));
+    cache.extend_video_if_fresh(&ContentId::bilibili("BV1xx411c7mD", 1));
     let back: CachedPage = read_in(&dir, &key).expect("the entry is kept");
     assert!(
         back.at > page.at,
@@ -139,7 +139,7 @@ fn opening_a_video_stops_the_clock_only_while_it_is_fresh() {
     );
 
     write_in(&dir, &key, &CachedPage { at: 0, ..page });
-    cache.touch_video(&ContentId::bilibili("BV1xx411c7mD", 1));
+    cache.extend_video_if_fresh(&ContentId::bilibili("BV1xx411c7mD", 1));
     let back: CachedPage = read_in(&dir, &key).expect("the file is still there");
     assert_eq!(back.at, 0, "an expired entry should not be revived");
 

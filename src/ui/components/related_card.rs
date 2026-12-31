@@ -5,7 +5,7 @@
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
-use crate::ui::context::Images;
+use crate::ui::context::CoverService;
 use crate::ui::format::{count, duration};
 use crate::ui::sizes::RELATED_CARD_HEIGHT;
 use opentui::prelude::*;
@@ -27,7 +27,7 @@ pub(crate) struct RelatedCard {
 impl RelatedCard {
     pub(crate) fn new(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         theme: Theme,
         border: BorderStyle,
         card: Arc<Card>,
@@ -48,7 +48,7 @@ impl RelatedCard {
             // out from the panel instead of merging into it.
             view.bg(theme.input_bg).padding_y(1);
         }
-        let cover = Cover::new(app, images, card.cover.clone());
+        let cover = Cover::new(app, covers, card.cover.clone());
         let image = cover.view().size(12, 3);
         view.add(&image);
 

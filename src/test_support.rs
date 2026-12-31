@@ -2,7 +2,7 @@
 //! with no network, an in-memory provider, and common model builders.
 
 use crate::App;
-use crate::api::{Answer, Provider, Providers};
+use crate::api::{ApiFuture, Provider, Providers};
 use crate::model::Card;
 use crate::model::page::{Page, PageTab};
 use crate::model::preferences::StyleMode;
@@ -67,23 +67,29 @@ pub(crate) struct Fake {
 }
 
 impl Provider for Fake {
-    fn page(&self, _page: Page, _page_no: u32, _keyword: String, _tab: PageTab) -> Answer<Loaded> {
+    fn page(
+        &self,
+        _page: Page,
+        _page_no: u32,
+        _keyword: String,
+        _tab: PageTab,
+    ) -> ApiFuture<Loaded> {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
 
-    fn user(&self, _author: AuthorId) -> Answer<Loaded> {
+    fn user(&self, _author: AuthorId) -> ApiFuture<Loaded> {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
 
-    fn user_videos(&self, _author: AuthorId, _page: u32) -> Answer<Vec<Card>> {
+    fn user_videos(&self, _author: AuthorId, _page: u32) -> ApiFuture<Vec<Card>> {
         Box::pin(std::future::ready(Ok(self.videos.clone())))
     }
 
-    fn folder_items(&self, _media_id: i64, _page: u32) -> Answer<Vec<Card>> {
+    fn folder_items(&self, _media_id: i64, _page: u32) -> ApiFuture<Vec<Card>> {
         Box::pin(std::future::ready(Ok(Vec::new())))
     }
 
-    fn messages(&self, _talker: i64) -> Answer<Vec<MessageLine>> {
+    fn messages(&self, _talker: i64) -> ApiFuture<Vec<MessageLine>> {
         Box::pin(std::future::ready(Ok(Vec::new())))
     }
 }

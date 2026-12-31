@@ -14,7 +14,7 @@ use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::layouts::root::Layout;
-use crate::ui::pages::{ScreenSlots, TrendingList};
+use crate::ui::pages::{SavedGrid, ScreenSlots, TrendingList};
 use crate::ui::video::DetailSlots;
 use opentui::prelude::*;
 use std::cell::RefCell;
@@ -136,7 +136,7 @@ impl Ui {
             .as_ref()
             .map(crate::ui::layouts::Grid::position);
         if let Some(position) = position {
-            *self.slots.saved_grid.borrow_mut() = Some((screen, position));
+            *self.slots.saved_grid.borrow_mut() = Some(SavedGrid { screen, position });
         }
     }
 
@@ -145,17 +145,17 @@ impl Ui {
     /// for the later fill.
     pub(crate) fn restore_grid_position(&self, screen: Screen) {
         let mut saved = self.slots.saved_grid.borrow_mut();
-        let Some((saved_screen, position)) = *saved else {
+        let Some(saved_grid) = *saved else {
             return;
         };
-        if saved_screen != screen {
+        if saved_grid.screen != screen {
             return;
         }
         let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return;
         };
-        grid.restore_position(position);
+        grid.restore_position(saved_grid.position);
         *saved = None;
     }
 
@@ -317,6 +317,6 @@ impl Ui {
             .split_panels
             .borrow()
             .as_ref()
-            .map(|(_, right)| right.clone())
+            .map(|panels| panels.right.clone())
     }
 }

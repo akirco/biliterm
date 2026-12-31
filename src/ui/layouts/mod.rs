@@ -12,4 +12,4 @@ pub(crate) mod split;
 
 pub(crate) use grid::{Grid, GridPosition};
 pub(crate) use root::{build, place_sidebar, restyle};
-pub(crate) use split::{results_view, split_page};
+pub(crate) use split::{SplitPanels, results_view, split_page};

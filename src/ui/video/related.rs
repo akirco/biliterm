@@ -37,7 +37,7 @@ pub(crate) fn fill_video_related(
     } else {
         let grid = Grid::related(
             app,
-            &ctx.images,
+            &ctx.covers,
             panel,
             theme,
             ctx.ui.appearance.border(),

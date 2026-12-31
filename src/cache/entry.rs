@@ -20,7 +20,7 @@ pub(crate) struct CachedPage {
 /// A page as it is written to disk: the same shape as [`CachedPage`], but
 /// borrowing the payload so a cache write does not deep-clone it.
 #[derive(Serialize)]
-pub(super) struct CachedPageRef<'a, L: Serialize> {
+pub(super) struct CachedPageRecord<'a, L: Serialize> {
     pub(super) loaded: L,
     pub(super) at: u64,
     pub(super) page_no: u32,
@@ -30,13 +30,13 @@ pub(super) struct CachedPageRef<'a, L: Serialize> {
 
 /// The borrowed form of [`Loaded::Video`] for [`Cache::store_video`].
 #[derive(Serialize)]
-pub(super) enum VideoLoadedRef<'a> {
+pub(super) enum VideoLoadedRecord<'a> {
     Video(&'a VideoDetail),
 }
 
 /// The borrowed form of [`Loaded::Cards`] for [`Cache::store_cards`].
 #[derive(Serialize)]
-pub(super) enum CardsLoadedRef<'a> {
+pub(super) enum CardsLoadedRecord<'a> {
     Cards(&'a [Arc<Card>]),
 }
 
@@ -49,14 +49,14 @@ pub(super) struct ThreadEntry {
 
 /// The borrowed form of [`ThreadEntry`] for [`Cache::store_thread`].
 #[derive(Serialize)]
-pub(super) struct ThreadEntryRef<'a> {
+pub(super) struct ThreadEntryRecord<'a> {
     pub(super) at: u64,
     pub(super) lines: &'a [MessageLine],
 }
 
 /// The borrowed form of [`TrendingEntry`] for [`Cache::store_trending`].
 #[derive(Serialize)]
-pub(super) struct TrendingEntryRef<'a> {
+pub(super) struct TrendingEntryRecord<'a> {
     pub(super) at: u64,
     pub(super) keywords: &'a [String],
 }

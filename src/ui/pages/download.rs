@@ -80,7 +80,7 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
 
     let grid = Grid::downloads(
         &ctx.tui,
-        &ctx.images,
+        &ctx.covers,
         &panel,
         theme,
         ctx.ui.appearance().border(),

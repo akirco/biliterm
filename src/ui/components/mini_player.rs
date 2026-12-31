@@ -39,6 +39,13 @@ pub(crate) struct MiniPlayer {
     active: Rc<Cell<bool>>,
 }
 
+/// The size of a picture frame in terminal cells.
+#[derive(Clone, Copy, Debug, PartialEq)]
+struct CellSize {
+    width: f32,
+    height: f32,
+}
+
 /// The size in cells of a `video_width` x `video_height` picture fitted with
 /// `Contain` into a `width` x `height` box whose cells are `cell_aspect`
 /// times as tall as wide. The height is floored and the width rounded so the
@@ -49,19 +56,28 @@ fn fitted_cells(
     video_width: u32,
     video_height: u32,
     cell_aspect: f64,
-) -> (f32, f32) {
+) -> CellSize {
     if width <= 0.0 || height <= 0.0 || video_width == 0 || video_height == 0 {
-        return (width.max(0.0), height.max(0.0));
+        return CellSize {
+            width: width.max(0.0),
+            height: height.max(0.0),
+        };
     }
     let (width, height) = (f64::from(width), f64::from(height));
     let aspect = f64::from(video_width) / f64::from(video_height) * cell_aspect;
     let scale = (width / aspect).min(height);
     if scale <= 0.0 {
-        return (width as f32, height as f32);
+        return CellSize {
+            width: width as f32,
+            height: height as f32,
+        };
     }
     let rows = scale.floor().max(1.0);
     let cols = (aspect * rows).round().max(1.0).min(width);
-    (cols as f32, rows as f32)
+    CellSize {
+        width: cols as f32,
+        height: rows as f32,
+    }
 }
 
 impl MiniPlayer {
@@ -103,15 +119,18 @@ impl MiniPlayer {
                 size.set((rect.width, rect.height));
                 let aspect = cx.app().session().cell_aspect();
                 cell_aspect.set(aspect);
-                let (width, height) = video
+                let size = video
                     .borrow()
                     .as_ref()
                     .and_then(|player| player.info())
                     .map(|info| {
                         fitted_cells(rect.width, rect.height, info.width, info.height, aspect)
                     })
-                    .unwrap_or((rect.width, rect.height));
-                frame.width(width).height(height);
+                    .unwrap_or(CellSize {
+                        width: rect.width,
+                        height: rect.height,
+                    });
+                frame.width(size.width).height(size.height);
             });
         }
 
@@ -210,7 +229,7 @@ impl MiniPlayer {
         self.frame.add(video).add(&self.close_button);
         let (width, height) = self.size.get();
         if width > 0.0 && height > 0.0 {
-            let (frame_width, frame_height) = video
+            let frame = video
                 .info()
                 .map(|info| {
                     fitted_cells(
@@ -221,8 +240,8 @@ impl MiniPlayer {
                         self.cell_aspect.get(),
                     )
                 })
-                .unwrap_or((width, height));
-            self.frame.width(frame_width).height(frame_height);
+                .unwrap_or(CellSize { width, height });
+            self.frame.width(frame.width).height(frame.height);
         }
         self.active.set(true);
         self.panel.visible(true);
@@ -265,29 +284,41 @@ impl MiniPlayer {
 
 #[cfg(test)]
 mod tests {
-    use super::fitted_cells;
+    use super::{CellSize, fitted_cells};
 
     /// A 16:9 video in a 41x12 box with 2:1 cells becomes a 39x11 picture box
     /// that holds no letterbox of its own.
     #[test]
     fn a_video_gets_a_frame_matching_its_aspect() {
-        assert_eq!(fitted_cells(41.0, 12.0, 1920, 1080, 2.0), (39.0, 11.0));
+        assert_eq!(
+            fitted_cells(41.0, 12.0, 1920, 1080, 2.0),
+            CellSize {
+                width: 39.0,
+                height: 11.0,
+            }
+        );
     }
 
     /// A square video in a wide box keeps its height and narrows the frame.
     #[test]
     fn a_narrow_video_narrows_the_frame() {
-        assert_eq!(fitted_cells(40.0, 10.0, 1000, 1000, 2.0), (20.0, 10.0));
+        assert_eq!(
+            fitted_cells(40.0, 10.0, 1000, 1000, 2.0),
+            CellSize {
+                width: 20.0,
+                height: 10.0,
+            }
+        );
     }
 
     /// Fitting the result again is a fixed point: the picture fills the frame
     /// all the way to the corner where the close button sits.
     #[test]
     fn the_fitted_frame_is_a_fixed_point() {
-        let (width, height) = fitted_cells(100.0, 40.0, 1920, 1080, 2.0);
+        let first = fitted_cells(100.0, 40.0, 1920, 1080, 2.0);
         assert_eq!(
-            fitted_cells(width, height, 1920, 1080, 2.0),
-            (width, height)
+            fitted_cells(first.width, first.height, 1920, 1080, 2.0),
+            first
         );
     }
 }

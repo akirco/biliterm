@@ -1,15 +1,16 @@
 //! Building a grid's rows and cards.
 
 use super::card::{CardStyle, GridCard, GridItem};
-use super::geometry::{card_percent, columns, grid_width, title_cells};
-use super::state::GridInner;
+use super::geometry::{card_percent, fit_columns, grid_width, title_cells};
+use super::state::GridState;
+use super::state::LastClick;
 use super::{Grid, is_double_click, row};
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{
     DownloadCard, DownloadItem, RelatedCard, Tooltip, VideoCard, add_notice,
 };
-use crate::ui::context::Images;
+use crate::ui::context::CoverService;
 use crate::ui::sizes::{CARD_HEIGHT, DOWNLOAD_CARD_HEIGHT, RELATED_CARD_HEIGHT};
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -22,7 +23,7 @@ impl Grid {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         parent: &View,
         theme: Theme,
         border: BorderStyle,
@@ -32,8 +33,8 @@ impl Grid {
         hover: &Rc<RefCell<Vec<View>>>,
         tooltip: &Tooltip,
     ) -> Option<Self> {
-        let width = grid_width(parent.rect().width, app.root().rect().width, viewport_width);
-        let fitted = columns(wanted_columns, width);
+        let width = grid_width(parent.rect().width, viewport_width);
+        let fitted = fit_columns(wanted_columns, width);
         let items: Vec<GridItem> = cards
             .iter()
             .map(|card| GridItem {
@@ -43,7 +44,7 @@ impl Grid {
             .collect();
         Self::build(
             app,
-            images,
+            covers,
             parent,
             theme,
             border,
@@ -61,7 +62,7 @@ impl Grid {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn related(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         parent: &View,
         theme: Theme,
         border: BorderStyle,
@@ -70,7 +71,7 @@ impl Grid {
         hover: &Rc<RefCell<Vec<View>>>,
         tooltip: &Tooltip,
     ) -> Option<Self> {
-        let width = grid_width(parent.rect().width, app.root().rect().width, viewport_width);
+        let width = grid_width(parent.rect().width, viewport_width);
         let items: Vec<GridItem> = cards
             .iter()
             .map(|card| GridItem {
@@ -80,7 +81,7 @@ impl Grid {
             .collect();
         Self::build(
             app,
-            images,
+            covers,
             parent,
             theme,
             border,
@@ -97,7 +98,7 @@ impl Grid {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn downloads(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         parent: &View,
         theme: Theme,
         border: BorderStyle,
@@ -106,7 +107,7 @@ impl Grid {
         hover: &Rc<RefCell<Vec<View>>>,
         tooltip: &Tooltip,
     ) -> Option<Self> {
-        let width = grid_width(parent.rect().width, app.root().rect().width, viewport_width);
+        let width = grid_width(parent.rect().width, viewport_width);
         let items: Vec<GridItem> = items
             .iter()
             .map(|item| GridItem {
@@ -116,7 +117,7 @@ impl Grid {
             .collect();
         Self::build(
             app,
-            images,
+            covers,
             parent,
             theme,
             border,
@@ -132,7 +133,7 @@ impl Grid {
     #[allow(clippy::too_many_arguments)]
     fn build(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         parent: &View,
         theme: Theme,
         border: BorderStyle,
@@ -180,7 +181,7 @@ impl Grid {
             let built_card: Box<dyn GridCard> = match style {
                 CardStyle::Video => Box::new(VideoCard::new(
                     app,
-                    images,
+                    covers,
                     theme,
                     border,
                     item.card.clone(),
@@ -191,7 +192,7 @@ impl Grid {
                 )),
                 CardStyle::Related => Box::new(RelatedCard::new(
                     app,
-                    images,
+                    covers,
                     theme,
                     border,
                     item.card.clone(),
@@ -199,7 +200,7 @@ impl Grid {
                 )),
                 CardStyle::Download => Box::new(DownloadCard::new(
                     app,
-                    images,
+                    covers,
                     theme,
                     border,
                     item.card.clone(),
@@ -219,7 +220,7 @@ impl Grid {
         parent.add(&scroll);
 
         let grid = Grid {
-            inner: Rc::new(GridInner {
+            inner: Rc::new(GridState {
                 scroll,
                 grid,
                 cards: RefCell::new(built),
@@ -237,7 +238,7 @@ impl Grid {
         for card in grid.inner.cards.borrow().iter() {
             let id = card.card().id.clone();
             let view = card.view().clone();
-            let weak: Weak<GridInner> = Rc::downgrade(&grid.inner);
+            let weak: Weak<GridState> = Rc::downgrade(&grid.inner);
             let click_id = id.clone();
             view.on_click(move |cx, _event| {
                 let Some(inner) = weak.upgrade() else {
@@ -253,7 +254,7 @@ impl Grid {
                 };
                 let now = Instant::now();
                 let double = is_double_click(inner.last_click.get(), index, now);
-                inner.last_click.set(Some((index, now)));
+                inner.last_click.set(Some(LastClick { index, at: now }));
                 inner.select(index);
                 if double
                     && let Some(card) = inner.selected_card()
@@ -262,7 +263,7 @@ impl Grid {
                     open(cx.app(), card);
                 }
             });
-            let weak: Weak<GridInner> = Rc::downgrade(&grid.inner);
+            let weak: Weak<GridState> = Rc::downgrade(&grid.inner);
             view.on_hover(move |_cx, entered| {
                 let Some(inner) = weak.upgrade() else {
                     return;
@@ -280,7 +281,7 @@ impl Grid {
                 } else if inner.hovered.get() == Some(index) {
                     inner.hovered.set(None);
                 }
-                inner.apply();
+                inner.repaint_cards();
             });
         }
         grid.inner.select(0);

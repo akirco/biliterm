@@ -38,7 +38,7 @@ use crate::app::settings::SettingsState;
 use crate::cache::Cache;
 use crate::model::interaction::Flag;
 use crate::model::source::{Capabilities, ContentId};
-use crate::ui::view::{Images, PlaybackService, Ui, ViewContext, Viewer};
+use crate::ui::view::{CoverService, PlaybackService, Ui, ViewContext, Viewer};
 
 use bili::BiliClient;
 use opentui::prelude::App as Tui;
@@ -64,7 +64,7 @@ pub(crate) struct AppInner {
     pub ui: Ui,
     /// The view-facing services are built once and shared by every render pass
     /// and widget handler.
-    images: Images,
+    covers: CoverService,
     playback: PlaybackService,
 }
 
@@ -86,9 +86,9 @@ impl Deref for App {
     }
 }
 
-fn images_service(tui: &Tui, provider: Arc<dyn Provider>) -> Images {
+fn cover_service(tui: &Tui, provider: Arc<dyn Provider>) -> CoverService {
     let tui = tui.clone();
-    Images::new(move |url, done| {
+    CoverService::new(move |url, done| {
         let backend = provider.clone();
         let future = async move { backend.cover(url).await.map_err(|error| error.to_string()) };
         let _ = tui.spawn(future, move |_cx, result| done(result));
@@ -132,7 +132,7 @@ impl App {
             downloads: Rc::new(RefCell::new(DownloadQueue::default())),
             settings: Rc::new(RefCell::new(SettingsState::default())),
             ui: ui.clone(),
-            images: images_service(tui, provider.clone()),
+            covers: cover_service(tui, provider.clone()),
             playback: playback_service(tui, client, provider),
         }));
         app.ui
@@ -174,7 +174,7 @@ impl App {
             viewer,
             capabilities: self.capabilities(),
             action_sender: self.ui.action_sender(),
-            images: self.images.clone(),
+            covers: self.covers.clone(),
             playback: self.playback.clone(),
         }
     }

@@ -5,10 +5,17 @@ use crate::action::Action;
 use crate::model::Card;
 use crate::model::page::Screen;
 use crate::ui::context::ViewContext;
-use crate::ui::layouts::{Grid, GridPosition};
+use crate::ui::layouts::{Grid, GridPosition, SplitPanels};
 use crate::ui::slots::{Slot, cancel_timer};
 use opentui::prelude::*;
 use std::sync::Arc;
+
+/// Where a grid was left and the screen it belongs to.
+#[derive(Clone, Copy)]
+pub(crate) struct SavedGrid {
+    pub screen: Screen,
+    pub position: GridPosition,
+}
 
 /// The widgets mounted by the current screen; whichever grid is active
 /// answers Enter. The lifecycle lives here so every screen transition drops
@@ -26,7 +33,7 @@ pub(crate) struct ScreenSlots {
     /// The two panels of a split page: the side list and the content pane.
     /// A style switch reframes them in place; redrawing the page instead would
     /// refetch the pane and drop its selection.
-    pub split_panels: Slot<(View, View)>,
+    pub split_panels: Slot<SplitPanels>,
     pub profile_panel: Slot<View>,
     /// The side lists' shared debounce timer (关注 / 收藏夹 / 消息): wheel
     /// scrolling moves the selection faster than the right pane should reload.
@@ -36,7 +43,7 @@ pub(crate) struct ScreenSlots {
     pub search_input: Slot<Input>,
     /// Where the active grid was left when a video was opened, so returning
     /// to the list puts the viewport and selection back.
-    pub saved_grid: Slot<(Screen, GridPosition)>,
+    pub saved_grid: Slot<SavedGrid>,
 }
 
 impl ScreenSlots {
@@ -115,7 +122,7 @@ pub(crate) fn grid_in_pane(
 ) -> Option<Grid> {
     let grid = Grid::new(
         &ctx.tui,
-        &ctx.images,
+        &ctx.covers,
         target,
         ctx.tui.theme(),
         ctx.ui.appearance.border(),

@@ -114,6 +114,6 @@ impl GridCard for DownloadCard {
     }
 
     fn refresh_progress(&self) {
-        DownloadCard::refresh(self);
+        DownloadCard::repaint_progress(self);
     }
 }

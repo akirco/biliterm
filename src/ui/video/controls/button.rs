@@ -20,7 +20,7 @@ pub(super) fn star_icon(saved: bool) -> &'static str {
 
 /// The autoplay toggle: a switch icon that reads on once the next related
 /// video should play automatically.
-pub(super) fn autoplay_icon(enabled: bool) -> &'static str {
+pub(super) fn autoplay_related_icon(enabled: bool) -> &'static str {
     if enabled { "\u{f205}" } else { "\u{f204}" }
 }
 
@@ -166,13 +166,13 @@ pub(super) fn external_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
 }
 
 /// Toggle whether finishing this video opens the next related video.
-pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
+pub(super) fn autoplay_related_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
-    let enabled = Rc::new(Cell::new(ctx.detail.autoplay));
+    let enabled = Rc::new(Cell::new(ctx.detail.autoplay_related));
     let (button, label) = action_button(
         app,
         theme,
-        autoplay_icon(enabled.get()),
+        autoplay_related_icon(enabled.get()),
         true,
         &ctx.ui.hover,
     );
@@ -181,7 +181,11 @@ pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.action_buttons.autoplay_label.borrow_mut() = Some(label.clone());
+    *ctx.ui
+        .detail
+        .action_buttons
+        .autoplay_related_label
+        .borrow_mut() = Some(label.clone());
     let tip_enabled = enabled.clone();
     attach_tip_with(
         &button,
@@ -199,9 +203,9 @@ pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
         let next = !enabled.get();
         enabled.set(next);
         let theme = cx.app().theme();
-        label.set_text(autoplay_icon(next));
+        label.set_text(autoplay_related_icon(next));
         label.fg(if next { theme.accent } else { theme.foreground });
-        let _ = action_sender.send(Action::SetAutoplay(next));
+        let _ = action_sender.send(Action::SetAutoplayRelated(next));
     });
     button
 }

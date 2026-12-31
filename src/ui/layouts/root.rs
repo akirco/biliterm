@@ -176,9 +176,9 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
     }
     // A split page's frames and its side list are built once and reused, so a
     // style switch has to reframe them here: the page is not redrawn.
-    if let Some((left, right)) = ctx.ui.slots.split_panels.borrow().as_ref() {
-        style_panel(left, theme, border);
-        style_panel(right, theme, border);
+    if let Some(panels) = ctx.ui.slots.split_panels.borrow().as_ref() {
+        style_panel(&panels.left, theme, border);
+        style_panel(&panels.right, theme, border);
     }
     if let Some(list) = ctx.ui.slots.secondary.borrow().as_ref() {
         list.colors(theme.foreground, Color::TRANSPARENT)

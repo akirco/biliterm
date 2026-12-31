@@ -71,7 +71,7 @@ pub(crate) enum Action {
     PlaybackOpened(std::path::PathBuf),
     SetPlaying(bool),
     PlaybackEnded,
-    SetAutoplay(bool),
+    SetAutoplayRelated(bool),
     SetVolume(f32),
     SetMuted(bool),
     ClearPlayback,
@@ -169,7 +169,7 @@ impl Action {
             | Action::PlaybackOpened(_)
             | Action::SetPlaying(_)
             | Action::PlaybackEnded
-            | Action::SetAutoplay(_)
+            | Action::SetAutoplayRelated(_)
             | Action::SetVolume(_)
             | Action::SetMuted(_)
             | Action::ClearPlayback

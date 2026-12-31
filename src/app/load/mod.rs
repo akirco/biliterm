@@ -21,7 +21,7 @@ use std::rc::Rc;
 
 /// Spawn an answer on the UI thread and hand it to \`done\` only when it still
 /// belongs to the screen generation that asked for it.
-pub(super) fn spawn_answer<T, E, Fut, F>(app: &App, generation: Generation, future: Fut, done: F)
+pub(super) fn spawn_request<T, E, Fut, F>(app: &App, generation: Generation, future: Fut, done: F)
 where
     T: Send + 'static,
     E: Send + 'static,

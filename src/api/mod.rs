@@ -19,7 +19,7 @@ mod registry;
 mod video;
 
 pub(crate) use auth::LoginPoll;
-pub(crate) use provider::Answer;
+pub(crate) use provider::ApiFuture;
 pub(crate) use provider::{BiliProvider, Provider, StreamSource};
 pub(crate) use registry::Providers;
 pub(crate) use video::VideoPayload;

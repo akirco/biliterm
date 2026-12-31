@@ -121,7 +121,7 @@ fn leaving_the_video_page_drops_the_page_widgets_but_keeps_the_player() {
         ctx.ui
             .detail
             .action_buttons
-            .autoplay_label
+            .autoplay_related_label
             .borrow()
             .is_some()
     );
@@ -141,7 +141,7 @@ fn leaving_the_video_page_drops_the_page_widgets_but_keeps_the_player() {
         ctx.ui
             .detail
             .action_buttons
-            .autoplay_label
+            .autoplay_related_label
             .borrow()
             .is_none()
     );

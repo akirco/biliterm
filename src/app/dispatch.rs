@@ -153,7 +153,9 @@ fn handle(app: &App, action: &Action) {
         Action::PlaybackOpened(path) => app.detail.borrow_mut().playback_opened(path.clone()),
         Action::SetPlaying(playing) => app.detail.borrow_mut().set_playing(*playing),
         Action::PlaybackEnded => actions::video::playback_ended(app),
-        Action::SetAutoplay(enabled) => app.detail.borrow_mut().set_autoplay_related(*enabled),
+        Action::SetAutoplayRelated(enabled) => {
+            app.detail.borrow_mut().set_autoplay_related(*enabled)
+        }
         Action::SetVolume(volume) => app.detail.borrow_mut().set_volume(*volume),
         Action::SetMuted(muted) => app.detail.borrow_mut().set_muted(*muted),
         Action::ClearPlayback => app.detail.borrow_mut().clear_playback(),

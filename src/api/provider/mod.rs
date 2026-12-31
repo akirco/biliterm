@@ -21,7 +21,7 @@ use std::pin::Pin;
 
 /// A boxed answer: static so it can be spawned, Send so it can run off the UI
 /// thread.
-pub(crate) type Answer<T> = Pin<Box<dyn Future<Output = Result<T, ApiError>> + Send + 'static>>;
+pub(crate) type ApiFuture<T> = Pin<Box<dyn Future<Output = Result<T, ApiError>> + Send + 'static>>;
 
 /// The URL and size of a resolved playable stream.
 pub(crate) struct StreamSource {
@@ -29,7 +29,7 @@ pub(crate) struct StreamSource {
     pub size: i64,
 }
 
-fn unsupported<T>(name: &str) -> Answer<T> {
+fn unsupported<T>(name: &str) -> ApiFuture<T> {
     let name = name.to_string();
     Box::pin(async move { Err(ApiError::Message(format!("当前数据源不支持{name}"))) })
 }
@@ -48,28 +48,28 @@ pub(crate) trait Provider: Send + Sync {
     }
 
     /// A sidebar page, with its login gate.
-    fn page(&self, page: Page, page_no: u32, keyword: String, tab: PageTab) -> Answer<Loaded>;
+    fn page(&self, page: Page, page_no: u32, keyword: String, tab: PageTab) -> ApiFuture<Loaded>;
     /// A user's homepage, which the 我的 page's layout draws.
-    fn user(&self, author: AuthorId) -> Answer<Loaded>;
-    fn user_videos(&self, author: AuthorId, page: u32) -> Answer<Vec<Card>>;
-    fn folder_items(&self, media_id: i64, page: u32) -> Answer<Vec<Card>>;
-    fn messages(&self, talker: i64) -> Answer<Vec<MessageLine>>;
-    fn trending_searches(&self) -> Answer<Vec<String>> {
+    fn user(&self, author: AuthorId) -> ApiFuture<Loaded>;
+    fn user_videos(&self, author: AuthorId, page: u32) -> ApiFuture<Vec<Card>>;
+    fn folder_items(&self, media_id: i64, page: u32) -> ApiFuture<Vec<Card>>;
+    fn messages(&self, talker: i64) -> ApiFuture<Vec<MessageLine>>;
+    fn trending_searches(&self) -> ApiFuture<Vec<String>> {
         unsupported("热搜")
     }
-    fn video_extras(&self, _id: ContentId, _latest: bool) -> Answer<VideoPayload> {
+    fn video_extras(&self, _id: ContentId, _latest: bool) -> ApiFuture<VideoPayload> {
         unsupported("视频详情")
     }
-    fn video_card(&self, _id: ContentId) -> Answer<Card> {
+    fn video_card(&self, _id: ContentId) -> ApiFuture<Card> {
         unsupported("视频信息")
     }
-    fn comments(&self, _id: ContentId, _latest: bool) -> Answer<Vec<VideoComment>> {
+    fn comments(&self, _id: ContentId, _latest: bool) -> ApiFuture<Vec<VideoComment>> {
         unsupported("评论")
     }
-    fn play_stream(&self, _id: ContentId, _cid: i64, _quality: u8) -> Answer<StreamSource> {
+    fn play_stream(&self, _id: ContentId, _cid: i64, _quality: u8) -> ApiFuture<StreamSource> {
         unsupported("播放流")
     }
-    fn cover(&self, _url: String) -> Answer<Vec<u8>> {
+    fn cover(&self, _url: String) -> ApiFuture<Vec<u8>> {
         unsupported("封面")
     }
 
@@ -80,43 +80,43 @@ pub(crate) trait Provider: Send + Sync {
     fn current_uid(&self) -> Option<AuthorId> {
         None
     }
-    fn like(&self, _id: ContentId, _liked: bool) -> Answer<()> {
+    fn like(&self, _id: ContentId, _liked: bool) -> ApiFuture<()> {
         unsupported("点赞")
     }
-    fn coin(&self, _id: ContentId) -> Answer<()> {
+    fn coin(&self, _id: ContentId) -> ApiFuture<()> {
         unsupported("投币")
     }
-    fn favorite(&self, _id: ContentId, _favorited: bool) -> Answer<()> {
+    fn favorite(&self, _id: ContentId, _favorited: bool) -> ApiFuture<()> {
         unsupported("收藏")
     }
-    fn follow(&self, _author: AuthorId, _following: bool) -> Answer<()> {
+    fn follow(&self, _author: AuthorId, _following: bool) -> ApiFuture<()> {
         unsupported("关注")
     }
-    fn add_to_watch_later(&self, _id: ContentId) -> Answer<()> {
+    fn add_to_watch_later(&self, _id: ContentId) -> ApiFuture<()> {
         unsupported("稍后再看")
     }
-    fn delete_history(&self, _id: ContentId) -> Answer<()> {
+    fn delete_history(&self, _id: ContentId) -> ApiFuture<()> {
         unsupported("删除历史")
     }
-    fn remove_from_watch_later(&self, _id: ContentId) -> Answer<()> {
+    fn remove_from_watch_later(&self, _id: ContentId) -> ApiFuture<()> {
         unsupported("删除稍后再看")
     }
-    fn delete_favorite(&self, _media_id: i64, _id: ContentId) -> Answer<()> {
+    fn delete_favorite(&self, _media_id: i64, _id: ContentId) -> ApiFuture<()> {
         unsupported("删除收藏")
     }
-    fn report_history(&self, _id: ContentId, _cid: i64, _seconds: i64) -> Answer<()> {
+    fn report_history(&self, _id: ContentId, _cid: i64, _seconds: i64) -> ApiFuture<()> {
         unsupported("历史记录")
     }
-    fn send_message(&self, _talker: i64, _text: String) -> Answer<()> {
+    fn send_message(&self, _talker: i64, _text: String) -> ApiFuture<()> {
         unsupported("发送消息")
     }
-    fn add_comment(&self, _id: ContentId, _text: String) -> Answer<()> {
+    fn add_comment(&self, _id: ContentId, _text: String) -> ApiFuture<()> {
         unsupported("评论")
     }
-    fn login_qr(&self) -> Answer<LoginQr> {
+    fn login_qr(&self) -> ApiFuture<LoginQr> {
         unsupported("二维码登录")
     }
-    fn login_poll(&self, _key: String) -> Answer<LoginPoll> {
+    fn login_poll(&self, _key: String) -> ApiFuture<LoginPoll> {
         unsupported("登录状态")
     }
     /// The provider's public web page for a video, if it has one.

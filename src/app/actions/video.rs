@@ -36,7 +36,10 @@ fn toggle_flag(
     flag: Flag,
     next: bool,
     message: &'static str,
-    request: impl FnOnce(std::sync::Arc<dyn crate::api::Provider>, ContentId) -> crate::api::Answer<()>,
+    request: impl FnOnce(
+        std::sync::Arc<dyn crate::api::Provider>,
+        ContentId,
+    ) -> crate::api::ApiFuture<()>,
 ) {
     let provider = app.provider();
     let weak = app.weak();

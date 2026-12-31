@@ -93,7 +93,7 @@ impl DetailState {
             media: self.media.clone(),
             playing: self.playing,
             position: self.position,
-            autoplay: self.autoplay_related,
+            autoplay_related: self.autoplay_related,
             volume: self.volume,
             muted: self.muted,
             video_actions: self.video_actions.clone(),

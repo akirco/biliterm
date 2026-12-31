@@ -23,7 +23,7 @@ impl App {
             None
         };
         if let Some(video) = video {
-            self.cache.restart_video(&video);
+            self.cache.reset_video_expiry(&video);
         }
         self.ui.leave_video(&self.tui);
         let mut stream = self.ui.take_playback_stream();

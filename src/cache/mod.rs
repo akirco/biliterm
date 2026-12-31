@@ -23,15 +23,15 @@ use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use crate::paths;
 pub(super) use entry::CachedPage;
 use entry::{
-    CachedPageRef, CardsLoadedRef, ThreadEntry, ThreadEntryRef, TrendingEntry, TrendingEntryRef,
-    VideoLoadedRef,
+    CachedPageRecord, CardsLoadedRecord, ThreadEntry, ThreadEntryRecord, TrendingEntry,
+    TrendingEntryRecord, VideoLoadedRecord,
 };
 use serde::Serialize;
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::{Duration, UNIX_EPOCH};
-use store::{ensure_schema, now, read_in, remove_in, restart_in, touch_in, write_in};
+use store::{ensure_schema, extend_if_fresh, now, read_in, remove_in, reset_expiry, write_in};
 
 /// The default lifetime, used until the settings tab picks another one.
 const DEFAULT_TTL_SECONDS: u64 = 60 * 60;
@@ -96,7 +96,7 @@ impl Cache {
 
     pub(crate) fn store_page(&self, request: &PageRequest, loaded: &Loaded) {
         let key = keys::page_key(request);
-        let page = CachedPageRef {
+        let page = CachedPageRecord {
             loaded,
             at: now(),
             page_no: request.page_no,
@@ -120,7 +120,7 @@ impl Cache {
     }
 
     pub(crate) fn store_homepage(&self, author: &AuthorId, loaded: &Loaded) {
-        let page = CachedPageRef {
+        let page = CachedPageRecord {
             loaded,
             at: now(),
             page_no: 1,
@@ -131,8 +131,8 @@ impl Cache {
     }
 
     pub(crate) fn store_video(&self, detail: &VideoDetail) {
-        let page = CachedPageRef {
-            loaded: VideoLoadedRef::Video(detail),
+        let page = CachedPageRecord {
+            loaded: VideoLoadedRecord::Video(detail),
             at: now(),
             page_no: 0,
             keyword: "",
@@ -149,15 +149,15 @@ impl Cache {
         }
     }
 
-    pub(crate) fn restart_video(&self, id: &ContentId) {
+    pub(crate) fn reset_video_expiry(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            restart_in(dir, &keys::video_key(id));
+            reset_expiry(dir, &keys::video_key(id));
         }
     }
 
-    pub(crate) fn touch_video(&self, id: &ContentId) {
+    pub(crate) fn extend_video_if_fresh(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            touch_in(dir, &keys::video_key(id), self.ttl().as_secs());
+            extend_if_fresh(dir, &keys::video_key(id), self.ttl().as_secs());
         }
     }
 
@@ -173,8 +173,8 @@ impl Cache {
     }
 
     pub(crate) fn store_cards(&self, key: &str, page_no: u32, cards: &[Arc<Card>]) {
-        let page = CachedPageRef {
-            loaded: CardsLoadedRef::Cards(cards),
+        let page = CachedPageRecord {
+            loaded: CardsLoadedRecord::Cards(cards),
             at: now(),
             page_no,
             keyword: "",
@@ -203,7 +203,7 @@ impl Cache {
             write_in(
                 dir,
                 &keys::thread_key(talker),
-                &ThreadEntryRef { at: now(), lines },
+                &ThreadEntryRecord { at: now(), lines },
             );
         }
     }
@@ -227,7 +227,7 @@ impl Cache {
             write_in(
                 dir,
                 keys::TRENDING_KEY,
-                &TrendingEntryRef {
+                &TrendingEntryRecord {
                     at: now(),
                     keywords,
                 },

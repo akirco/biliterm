@@ -17,7 +17,7 @@ use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use geometry::card_percent;
 use opentui::prelude::*;
-use state::{GridInner, ScrollOffset};
+use state::{GridState, LastClick, ScrollOffset};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -25,7 +25,7 @@ pub(crate) use state::GridPosition;
 
 #[derive(Clone)]
 pub struct Grid {
-    inner: Rc<GridInner>,
+    inner: Rc<GridState>,
 }
 
 impl Grid {
@@ -36,7 +36,7 @@ impl Grid {
         for card in inner.cards.borrow().iter() {
             card.set_theme(theme, border);
         }
-        inner.apply();
+        inner.repaint_cards();
     }
 
     /// Open a card on double click. The page passes the handler, because only
@@ -69,7 +69,7 @@ impl Grid {
             }
             inner.grid.add(&row);
         }
-        inner.apply();
+        inner.repaint_cards();
         inner.sync_visible();
         let view = inner
             .cards
@@ -118,7 +118,7 @@ impl Grid {
             return;
         }
         self.inner.selected.set(position.selected.min(len - 1));
-        self.inner.apply();
+        self.inner.repaint_cards();
         self.inner
             .scroll
             .scroll_to(position.scroll.x, position.scroll.y);
@@ -159,7 +159,7 @@ impl Grid {
         if len == 0 {
             add_notice(app, &inner.grid, theme, empty);
             inner.selected.set(0);
-            inner.apply();
+            inner.repaint_cards();
             return true;
         }
         let selected = if pos < selected && selected > 0 {
@@ -169,7 +169,7 @@ impl Grid {
         };
         let selected = selected.min(len - 1);
         inner.selected.set(selected);
-        inner.apply();
+        inner.repaint_cards();
         // Keep the viewport where it was instead of jumping back to the top.
         inner.scroll.scroll_to(scroll.0, scroll.1);
         inner.sync_visible();
@@ -248,7 +248,7 @@ impl Grid {
         };
         let index = (next_row * columns).min(len - 1);
         inner.selected.set(index);
-        inner.apply();
+        inner.repaint_cards();
         // Put the selected row where the first row sat on entry, so the page
         // starts on a card boundary instead of a half-visible row.
         inner.scroll.scroll_to(0.0, next_row as f64 * pitch);
@@ -274,15 +274,15 @@ fn row(app: &App, height: f32) -> View {
 /// Whether a click on `index` at `now` completes a double click: the same card
 /// clicked twice inside [`DOUBLE_CLICK`]. Clicking a different card in between
 /// starts over, so selecting around the grid never opens anything.
-fn is_double_click(last: Option<(usize, Instant)>, index: usize, now: Instant) -> bool {
-    last.is_some_and(|(previous, at)| previous == index && now.duration_since(at) < DOUBLE_CLICK)
+fn is_double_click(last: Option<LastClick>, index: usize, now: Instant) -> bool {
+    last.is_some_and(|last| last.index == index && now.duration_since(last.at) < DOUBLE_CLICK)
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ui::components::Tooltip;
-    use crate::ui::context::Images;
+    use crate::ui::context::CoverService;
     use std::cell::RefCell;
     use std::sync::Arc;
 
@@ -293,7 +293,7 @@ mod tests {
         app.app().set_theme(theme);
         let requested = Rc::new(RefCell::new(Vec::new()));
         let seen = requested.clone();
-        let images = Images::new(move |url, _done| seen.borrow_mut().push(url));
+        let covers = CoverService::new(move |url, _done| seen.borrow_mut().push(url));
         let hover = Rc::new(RefCell::new(Vec::new()));
         let tooltip = Tooltip::new(&app, theme, BorderStyle::Single);
         let cards: Vec<Arc<Card>> = (0..100)
@@ -313,7 +313,7 @@ mod tests {
         app.root().add(&parent);
         let grid = Grid::new(
             &app,
-            &images,
+            &covers,
             &parent,
             theme,
             BorderStyle::Single,
@@ -355,13 +355,17 @@ mod tests {
             !is_double_click(None, 0, now),
             "a first click is not a double"
         );
-        assert!(is_double_click(Some((0, now)), 0, soon));
+        assert!(is_double_click(
+            Some(LastClick { index: 0, at: now }),
+            0,
+            soon
+        ));
         assert!(
-            !is_double_click(Some((0, now)), 1, soon),
+            !is_double_click(Some(LastClick { index: 0, at: now }), 1, soon),
             "clicking another card starts over"
         );
         assert!(
-            !is_double_click(Some((0, now)), 0, now + DOUBLE_CLICK),
+            !is_double_click(Some(LastClick { index: 0, at: now }), 0, now + DOUBLE_CLICK),
             "too slow to be a double click"
         );
     }

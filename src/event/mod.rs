@@ -149,7 +149,7 @@ mod tests {
             _page_no: u32,
             _keyword: String,
             _tab: crate::model::page::PageTab,
-        ) -> crate::api::Answer<crate::model::Loaded> {
+        ) -> crate::api::ApiFuture<crate::model::Loaded> {
             Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
                 String::new(),
             ))))
@@ -158,7 +158,7 @@ mod tests {
         fn user(
             &self,
             _author: crate::model::source::AuthorId,
-        ) -> crate::api::Answer<crate::model::Loaded> {
+        ) -> crate::api::ApiFuture<crate::model::Loaded> {
             Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
                 String::new(),
             ))))
@@ -168,7 +168,7 @@ mod tests {
             &self,
             _author: crate::model::source::AuthorId,
             _page: u32,
-        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+        ) -> crate::api::ApiFuture<Vec<crate::model::Card>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
 
@@ -176,11 +176,11 @@ mod tests {
             &self,
             _media_id: i64,
             _page: u32,
-        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+        ) -> crate::api::ApiFuture<Vec<crate::model::Card>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
 
-        fn messages(&self, _talker: i64) -> crate::api::Answer<Vec<crate::model::MessageLine>> {
+        fn messages(&self, _talker: i64) -> crate::api::ApiFuture<Vec<crate::model::MessageLine>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
     }

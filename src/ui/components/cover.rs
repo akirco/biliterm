@@ -6,7 +6,7 @@
 //! and decodes on show, keeps the small compressed bytes for a later show, and
 //! releases the decoded pixels when the card scrolls away.
 
-use crate::ui::context::Images;
+use crate::ui::context::CoverService;
 use opentui::native::ImageFit;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -15,7 +15,7 @@ use std::rc::{Rc, Weak};
 #[derive(Clone)]
 pub(crate) struct Cover {
     view: ImageView,
-    images: Images,
+    covers: CoverService,
     state: Rc<CoverState>,
 }
 
@@ -28,7 +28,7 @@ struct CoverState {
 }
 
 impl Cover {
-    pub(crate) fn new(app: &App, images: &Images, url: String) -> Self {
+    pub(crate) fn new(app: &App, covers: &CoverService, url: String) -> Self {
         let view = ImageView::new(app).fit(ImageFit::Cover);
         let state = Rc::new(CoverState {
             url,
@@ -39,7 +39,7 @@ impl Cover {
         });
         Self {
             view,
-            images: images.clone(),
+            covers: covers.clone(),
             state,
         }
     }
@@ -75,7 +75,7 @@ impl Cover {
         }
         let weak: Weak<CoverState> = Rc::downgrade(&self.state);
         let image = self.view.clone();
-        self.images.load(self.state.url.clone(), move |result| {
+        self.covers.load(self.state.url.clone(), move |result| {
             let Some(state) = weak.upgrade() else {
                 return;
             };

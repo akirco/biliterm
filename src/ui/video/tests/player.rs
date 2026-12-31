@@ -1,5 +1,5 @@
 use super::*;
-use crate::api::Answer;
+use crate::api::ApiFuture;
 use crate::model::interaction::Flag;
 use crate::model::page::Page;
 use crate::model::{Card, Loaded, MessageLine};
@@ -432,27 +432,27 @@ impl Provider for Restricted {
         _page_no: u32,
         _keyword: String,
         _tab: crate::model::page::PageTab,
-    ) -> Answer<Loaded> {
+    ) -> ApiFuture<Loaded> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn user(&self, _author: AuthorId) -> Answer<Loaded> {
+    fn user(&self, _author: AuthorId) -> ApiFuture<Loaded> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn user_videos(&self, _author: AuthorId, _page: u32) -> Answer<Vec<Card>> {
+    fn user_videos(&self, _author: AuthorId, _page: u32) -> ApiFuture<Vec<Card>> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn folder_items(&self, _media_id: i64, _page: u32) -> Answer<Vec<Card>> {
+    fn folder_items(&self, _media_id: i64, _page: u32) -> ApiFuture<Vec<Card>> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn messages(&self, _talker: i64) -> Answer<Vec<MessageLine>> {
+    fn messages(&self, _talker: i64) -> ApiFuture<Vec<MessageLine>> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }
 
-    fn coin(&self, _id: ContentId) -> Answer<()> {
+    fn coin(&self, _id: ContentId) -> ApiFuture<()> {
         self.coin_calls
             .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
         Box::pin(std::future::ready(Ok(())))

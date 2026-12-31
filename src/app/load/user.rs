@@ -1,7 +1,7 @@
 //! Loading a user homepage: cache first, otherwise request it and present the
 //! profile when the answer arrives.
 
-use super::{present, spawn_answer};
+use super::{present, spawn_request};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
@@ -32,7 +32,7 @@ pub(super) fn load(app: &App, force: bool, generation: Generation) {
         }
         result
     };
-    spawn_answer(app, generation, future, |app, result| match result {
+    spawn_request(app, generation, future, |app, result| match result {
         Ok(loaded) => present(app, &Rc::new(loaded)),
         Err(error) => show_error(&app.tui, &app.ui, &error.to_string()),
     });

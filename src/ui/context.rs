@@ -20,11 +20,11 @@ type CoverDone = Box<dyn FnOnce(Result<Vec<u8>, String>)>;
 type CoverLoader = Rc<dyn Fn(String, CoverDone)>;
 
 #[derive(Clone)]
-pub(crate) struct Images {
+pub(crate) struct CoverService {
     load: CoverLoader,
 }
 
-impl Images {
+impl CoverService {
     pub(crate) fn new(
         loader: impl Fn(String, Box<dyn FnOnce(Result<Vec<u8>, String>)>) + 'static,
     ) -> Self {
@@ -117,7 +117,7 @@ pub(crate) struct ViewContext {
     pub viewer: Viewer,
     pub capabilities: Capabilities,
     pub action_sender: AppProxy,
-    pub images: Images,
+    pub covers: CoverService,
     pub playback: PlaybackService,
 }
 

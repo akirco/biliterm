@@ -7,7 +7,7 @@ mod playback;
 use super::VideoPageCtx;
 use crate::action::Action;
 use crate::theme::ThemeExt;
-use crate::ui::video::slots::PlaybackHook;
+use crate::ui::video::slots::{PlaybackBar, PlaybackHook};
 use bar::{Bar, BarCache, bar_width, clock_label, update_player};
 use opentui::prelude::*;
 use playback::{open_stream, toggle};
@@ -36,15 +36,19 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
     let cached_bar = ui.detail.player.bar.borrow().clone();
     let video_key = detail.id.clone();
     let (bar_fill, bar_rest) = match cached_bar {
-        Some((id, fill, rest)) if id == video_key => {
-            fill.fg(theme.accent);
-            rest.fg(theme.border);
-            (fill, rest)
+        Some(bar) if bar.video == video_key => {
+            bar.fill.fg(theme.accent);
+            bar.rest.fg(theme.border);
+            (bar.fill, bar.rest)
         }
         _ => {
             let fill = Text::new(app, "").fg(theme.accent);
             let rest = Text::new(app, "").fg(theme.border);
-            *ui.detail.player.bar.borrow_mut() = Some((video_key, fill.clone(), rest.clone()));
+            *ui.detail.player.bar.borrow_mut() = Some(PlaybackBar {
+                video: video_key,
+                fill: fill.clone(),
+                rest: rest.clone(),
+            });
             (fill, rest)
         }
     };

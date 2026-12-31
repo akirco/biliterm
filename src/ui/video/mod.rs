@@ -148,7 +148,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
         cover_box.add(&image);
     }
     if !detail.cover.is_empty() && !player_has_file {
-        ctx.images.load(detail.cover.clone(), move |result| {
+        ctx.covers.load(detail.cover.clone(), move |result| {
             if let Ok(bytes) = result {
                 let _ = image.load(&bytes);
             }

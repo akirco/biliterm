@@ -66,7 +66,7 @@ fn fill_async<T, R, W, F, Fut>(
         }
     };
     let target_for_fill = target.clone();
-    super::super::spawn_answer(app, generation, future, move |app, result| {
+    super::super::spawn_request(app, generation, future, move |app, result| {
         fill(
             &app.view_context(),
             &target_for_fill,

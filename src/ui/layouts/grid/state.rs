@@ -15,7 +15,7 @@ pub(super) type CardOpen = RefCell<Option<Box<dyn Fn(&App, Card)>>>;
 /// It lives behind an `Rc` and the handlers keep a `Weak`: a handler that
 /// owned the grid would own the cards, and the cards own the handler, so the
 /// whole grid would never be freed when the page is replaced.
-pub(super) struct GridInner {
+pub(super) struct GridState {
     pub(super) scroll: ScrollBox,
     pub(super) grid: View,
     pub(super) cards: RefCell<Vec<Box<dyn GridCard>>>,
@@ -33,7 +33,7 @@ pub(super) struct GridInner {
     /// Runs when a card is double clicked.
     pub(super) open: CardOpen,
     /// The last clicked card and when, for double-click detection.
-    pub(super) last_click: Cell<Option<(usize, Instant)>>,
+    pub(super) last_click: Cell<Option<LastClick>>,
 }
 
 /// A grid's scroll offset.
@@ -43,6 +43,13 @@ pub(super) struct ScrollOffset {
     pub(super) y: f64,
 }
 
+/// A card click remembered for double-click detection.
+#[derive(Clone, Copy)]
+pub(super) struct LastClick {
+    pub(super) index: usize,
+    pub(super) at: Instant,
+}
+
 /// Where a grid was left: the scroll offset and the selected card.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GridPosition {
@@ -50,8 +57,8 @@ pub(crate) struct GridPosition {
     pub(super) selected: usize,
 }
 
-impl GridInner {
-    pub(super) fn apply(&self) {
+impl GridState {
+    pub(super) fn repaint_cards(&self) {
         let theme = self.theme.get();
         let selected = self.selected.get();
         let hovered = self.hovered.get();
@@ -74,7 +81,7 @@ impl GridInner {
         }
         let index = index.min(len - 1);
         self.selected.set(index);
-        self.apply();
+        self.repaint_cards();
         let view = self
             .cards
             .borrow()

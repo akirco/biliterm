@@ -21,7 +21,7 @@ use profile::{render_mine, render_user};
 use search::render_search;
 pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
-pub(crate) use shared::{ScreenSlots, fill_side_cards, fill_side_results, main_grid};
+pub(crate) use shared::{SavedGrid, ScreenSlots, fill_side_cards, fill_side_results, main_grid};
 
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};

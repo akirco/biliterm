@@ -75,7 +75,7 @@ pub(super) fn write_in<T: Serialize>(dir: &Path, key: &str, value: &T) {
     }
 }
 
-pub(super) fn restart_in(dir: &Path, key: &str) {
+pub(super) fn reset_expiry(dir: &Path, key: &str) {
     let Some(mut page) = read_in::<CachedPage>(dir, key) else {
         return;
     };
@@ -83,7 +83,7 @@ pub(super) fn restart_in(dir: &Path, key: &str) {
     write_in(dir, key, &page);
 }
 
-pub(super) fn touch_in(dir: &Path, key: &str, ttl_seconds: u64) {
+pub(super) fn extend_if_fresh(dir: &Path, key: &str, ttl_seconds: u64) {
     let Some(mut page) = read_in::<CachedPage>(dir, key) else {
         return;
     };

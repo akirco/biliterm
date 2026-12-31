@@ -5,6 +5,13 @@ use crate::ui::sizes::SUB_LIST_WIDTH;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
 
+/// The two columns of a split page: the side list and the content pane.
+#[derive(Clone)]
+pub(crate) struct SplitPanels {
+    pub left: View,
+    pub right: View,
+}
+
 /// The two-column page skeleton: a fixed-width side list on the left and the
 /// content pane on the right, both already added to the page. The pages that
 /// split this way only fill the two views they get back.
@@ -18,7 +25,10 @@ pub(crate) fn split_page(ctx: &ViewContext, left_title: &str, right_title: &str)
     ctx.ui.layout.content.add(&body);
     // The two frames are kept so a style switch can reframe them where they
     // are; a redraw would refetch the pane and lose the selected row.
-    *ctx.ui.slots.split_panels.borrow_mut() = Some((left.clone(), right.clone()));
+    *ctx.ui.slots.split_panels.borrow_mut() = Some(SplitPanels {
+        left: left.clone(),
+        right: right.clone(),
+    });
     (left, right)
 }
 

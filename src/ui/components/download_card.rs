@@ -7,7 +7,7 @@ use crate::model::Card;
 use crate::model::stream::Stream;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
-use crate::ui::context::Images;
+use crate::ui::context::CoverService;
 use crate::ui::sizes::DOWNLOAD_CARD_HEIGHT;
 use opentui::prelude::*;
 use std::cell::RefCell;
@@ -112,7 +112,7 @@ impl DownloadCard {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         theme: Theme,
         border: BorderStyle,
         card: Arc<Card>,
@@ -135,7 +135,7 @@ impl DownloadCard {
             // download panel so the card reads as its own block.
             view.bg(theme.input_bg).padding_y(1);
         }
-        let cover = Cover::new(app, images, card.cover.clone());
+        let cover = Cover::new(app, covers, card.cover.clone());
         let image = cover.view().size(12, 3);
         view.add(&image);
 
@@ -277,7 +277,7 @@ impl DownloadCard {
     }
 
     /// Repaint the live progress bar from the stream's counters.
-    pub(crate) fn refresh(&self) {
+    pub(crate) fn repaint_progress(&self) {
         if let Status::Active {
             stream,
             filled,

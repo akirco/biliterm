@@ -38,7 +38,7 @@ pub(crate) mod toast {
 
 pub(crate) mod view {
     pub(crate) use super::super::context::{
-        ActiveDownload, DownloadView, Images, PlaybackService, ViewContext,
+        ActiveDownload, CoverService, DownloadView, PlaybackService, ViewContext,
     };
     pub(crate) use super::super::state::Ui;
     pub(crate) use super::super::video::VideoSeed;

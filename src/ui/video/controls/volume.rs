@@ -82,7 +82,7 @@ pub(super) fn volume_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
         } else {
             theme.foreground
         });
-        click_tip.refresh(cx.app());
+        click_tip.repaint(cx.app());
         let _ = click_sender.send(Action::SetVolume(volume));
         let _ = click_sender.send(Action::SetMuted(muted));
     });
@@ -113,7 +113,7 @@ pub(super) fn volume_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
         } else {
             theme.foreground
         });
-        wheel_tip.refresh(cx.app());
+        wheel_tip.repaint(cx.app());
         let _ = wheel_sender.send(Action::SetVolume(volume));
         let _ = wheel_sender.send(Action::SetMuted(muted));
     });

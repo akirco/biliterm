@@ -18,7 +18,7 @@ pub(super) fn load(app: &App, force: bool) {
         // switch) still finds it. An entry that has already expired is
         // left alone, so a page opened much later fetches again.
         if !force {
-            app.cache.touch_video(&seed.id);
+            app.cache.extend_video_if_fresh(&seed.id);
         }
         // A cached detail for this video renders without a request.
         if !force && let Some(detail) = app.cache.load_video(&seed.id) {

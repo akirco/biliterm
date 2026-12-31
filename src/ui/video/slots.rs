@@ -18,13 +18,20 @@ pub(crate) type PlaybackAction = Rc<dyn Fn()>;
 /// A hook a widget can call later, once the action exists.
 pub(crate) type PlaybackHook = Rc<RefCell<Option<PlaybackAction>>>;
 
+/// The progress bar's two halves, with the video they were drawn for.
+#[derive(Clone)]
+pub(crate) struct PlaybackBar {
+    pub video: ContentId,
+    pub fill: Text,
+    pub rest: Text,
+}
+
 /// The player's live widgets, kept across re-renders so a theme change does
 /// not restart the player or empty the progress bar.
 #[derive(Clone, Default)]
 pub(crate) struct PlayerSlots {
     pub video: Slot<VideoView>,
-    /// The progress bar's two halves, with the video they were drawn for.
-    pub bar: Slot<(ContentId, Text, Text)>,
+    pub bar: Slot<PlaybackBar>,
     pub timer: Slot<TimerId>,
     /// The play action and the album of the current render: the single event
     /// handler on the player reads these slots.
@@ -89,7 +96,7 @@ pub(crate) struct ActionButtons {
     /// without rebuilding the page.
     pub follow_label: Slot<Text>,
     /// The autoplay toggle's label, repainted when it is clicked.
-    pub autoplay_label: Slot<Text>,
+    pub autoplay_related_label: Slot<Text>,
 }
 
 impl ActionButtons {
@@ -98,7 +105,7 @@ impl ActionButtons {
         self.coin_label.clear();
         self.favorite_label.clear();
         self.follow_label.clear();
-        self.autoplay_label.clear();
+        self.autoplay_related_label.clear();
     }
 }
 

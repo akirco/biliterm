@@ -125,7 +125,7 @@ pub(super) fn buttons(ctx: &VideoPageCtx<'_>) -> View {
         row.add(&button::external_button(ctx, theme));
     }
     if ctx.capabilities.related {
-        row.add(&button::autoplay_button(ctx, theme));
+        row.add(&button::autoplay_related_button(ctx, theme));
     }
     row.add(&volume::volume_button(ctx, theme));
     row

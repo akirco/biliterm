@@ -4,7 +4,7 @@ use crate::action::Action;
 use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
-use crate::ui::context::Images;
+use crate::ui::context::CoverService;
 use crate::ui::format::{clip_cells, count, duration};
 use crate::ui::sizes::CARD_HEIGHT;
 use opentui::prelude::*;
@@ -29,7 +29,7 @@ impl VideoCard {
     #[allow(clippy::too_many_arguments)]
     pub(crate) fn new(
         app: &App,
-        images: &Images,
+        covers: &CoverService,
         theme: Theme,
         border: BorderStyle,
         card: Arc<Card>,
@@ -48,7 +48,7 @@ impl VideoCard {
         } else {
             view.bg(theme.surface).padding_y(1);
         }
-        let cover = Cover::new(app, images, card.cover.clone());
+        let cover = Cover::new(app, covers, card.cover.clone());
         let image = cover.view().height(7);
         view.add(&image);
 
@@ -196,7 +196,7 @@ mod tests {
         let app = TestApp::new(60, 20);
         let theme = theme::palettes()[1].theme(StyleMode::Filled);
         app.app().set_theme(theme);
-        let images = Images::new(|_, _| {});
+        let covers = CoverService::new(|_, _| {});
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
             id: crate::model::source::ContentId::bilibili("BV1", 1),
@@ -210,7 +210,7 @@ mod tests {
         let tooltip = Tooltip::new(&app, theme, BorderStyle::Single);
         let view = VideoCard::new(
             &app,
-            &images,
+            &covers,
             theme,
             BorderStyle::Single,
             Arc::new(card),

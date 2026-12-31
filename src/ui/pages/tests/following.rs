@@ -273,7 +273,7 @@ fn a_style_switch_reframes_a_split_page() {
         .borrow()
         .clone()
         .expect("a split page");
-    for pane in [&panes.0, &panes.1] {
+    for pane in [&panes.left, &panes.right] {
         let frame = pane.rect();
         assert_eq!(
             capture
@@ -287,7 +287,7 @@ fn a_style_switch_reframes_a_split_page() {
 
     restyle(&ctx.view_context(), theme::palettes()[0], StyleMode::Filled);
     let capture = f.app.render();
-    for pane in [&panes.0, &panes.1] {
+    for pane in [&panes.left, &panes.right] {
         let frame = pane.rect();
         let corner = capture
             .cell(frame.screen_x as u32, frame.screen_y as u32)
