@@ -15,7 +15,7 @@ impl App {
         let background = state.mpv_background;
         *self.settings.borrow_mut() = state;
         self.sync_appearance();
-        crate::ui::place_sidebar(&self.tui, &self.ui, nav);
+        crate::ui::layout::place_sidebar(&self.tui, &self.ui, nav);
         self.set_cache_ttl(ttl);
         if background {
             crate::external::start();
@@ -27,13 +27,13 @@ impl App {
         let state = self.settings.borrow();
         self.ui
             .prefs()
-            .set_border(crate::ui::border_style_of(state.border));
+            .set_border(crate::ui::layout::border_style_of(state.border));
     }
 
     /// Move the sidebar to the chosen place for this run only.
     pub(crate) fn set_nav_position(&self, position: NavPosition) {
         self.settings.borrow_mut().nav_position = position;
-        crate::ui::place_sidebar(&self.tui, &self.ui, position);
+        crate::ui::layout::place_sidebar(&self.tui, &self.ui, position);
     }
 
     /// Move the sidebar and remember the place.
@@ -43,7 +43,7 @@ impl App {
             state.nav_saved = position;
             state.nav_position = position;
         }
-        crate::ui::place_sidebar(&self.tui, &self.ui, position);
+        crate::ui::layout::place_sidebar(&self.tui, &self.ui, position);
     }
 
     /// `z`: the next place around the cycle, for this run only.
@@ -68,7 +68,7 @@ impl App {
     /// the page is drawn again from the remembered payload.
     fn repaint(&self, palette: Palette, mode: StyleMode) {
         let view = self.view_context();
-        if !crate::ui::restyle(&view, palette, mode) {
+        if !crate::ui::layout::restyle(&view, palette, mode) {
             let loaded = self.page.borrow().loaded();
             if let Some(loaded) = loaded {
                 crate::app::load::present(self, &loaded);

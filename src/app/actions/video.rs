@@ -5,7 +5,7 @@ use crate::App;
 use crate::model::Loaded;
 use crate::model::source::{AuthorId, ContentId};
 use crate::model::view::{Flag, VideoActions};
-use crate::ui::notify_toast;
+use crate::ui::toast::notify_toast;
 use std::time::Duration;
 
 fn known_actions(app: &App, video: &ContentId) -> VideoActions {
@@ -24,7 +24,7 @@ fn known_actions(app: &App, video: &ContentId) -> VideoActions {
 
 fn finish_toggle(app: &App, video: &ContentId, flag: Flag, value: bool, message: &str) {
     app.record_video_action(video, flag, value);
-    crate::ui::paint_flag(&app.ui, app.tui.theme(), flag, value);
+    crate::ui::detail::paint_flag(&app.ui, app.tui.theme(), flag, value);
     notify_toast(&app.tui, &app.ui.toast(), message);
     crate::app::load::video_extras::refresh(app);
 }

@@ -43,7 +43,7 @@ pub(super) fn load(app: &App, right: &View) {
         &source,
         async move { backend.user_videos(mid_for_request, page).await },
         move |ctx, target, result| {
-            crate::ui::fill_user_videos(ctx, target, &mid, &name, &sign, result);
+            crate::ui::page::fill_user_videos(ctx, target, &mid, &name, &sign, result);
         },
     );
 }

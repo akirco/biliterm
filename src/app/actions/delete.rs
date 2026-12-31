@@ -9,7 +9,7 @@ use crate::App;
 use crate::model::page::{DownloadTab, HistoryTab, Page, PageRequest, PageTab, Screen};
 use crate::model::source::ContentId;
 use crate::model::{Card, Loaded};
-use crate::ui::notify_toast;
+use crate::ui::toast::notify_toast;
 use std::rc::Rc;
 use std::sync::Arc;
 

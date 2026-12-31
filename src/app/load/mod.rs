@@ -14,7 +14,7 @@ use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
 use crate::model::page::{Page, PageTab, Screen};
-use crate::ui::render;
+use crate::ui::page::render;
 use opentui::prelude::*;
 use std::future::Future;
 use std::rc::Rc;
@@ -109,7 +109,7 @@ fn load_inner(app: &App, force: bool) {
     };
     let generation = app.page.borrow_mut().next_generation();
 
-    crate::ui::clear_content(&app.ui);
+    crate::ui::page::clear_content(&app.ui);
     match screen {
         Screen::Video => video::load(app, force),
         Screen::User => user::load(app, force, generation),

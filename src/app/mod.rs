@@ -38,8 +38,8 @@ use crate::cache::Cache;
 use crate::model::source::{Capabilities, ContentId};
 use crate::model::view::Flag;
 use crate::model::view::Viewer;
-use crate::ui::Ui;
-use crate::ui::{Images, PlaybackService, ViewContext};
+use crate::ui::view::Ui;
+use crate::ui::view::{Images, PlaybackService, ViewContext};
 
 use bili::BiliClient;
 use opentui::prelude::App as Tui;

@@ -6,7 +6,7 @@ use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
 use crate::model::page::{Page, PageRequest, PageTab, Screen};
-use crate::ui::{show_content_notice, show_error, show_loading};
+use crate::ui::page::{show_content_notice, show_error, show_loading};
 use std::rc::Rc;
 
 pub(super) fn load(

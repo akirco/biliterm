@@ -5,7 +5,7 @@ use super::video_extras;
 use crate::App;
 use crate::model::Loaded;
 use crate::model::VideoDetail;
-use crate::ui::render_video_detail;
+use crate::ui::detail::render_video_detail;
 use std::rc::Rc;
 
 pub(super) fn load(app: &App, force: bool) {
@@ -51,5 +51,5 @@ pub(super) fn load(app: &App, force: bool) {
         video_extras::spawn_current(app);
         return;
     }
-    crate::ui::show_content_notice(&app.tui, &app.ui, "缺少视频数据");
+    crate::ui::page::show_content_notice(&app.tui, &app.ui, "缺少视频数据");
 }

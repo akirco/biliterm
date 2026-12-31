@@ -28,7 +28,7 @@ pub(super) fn load(app: &App, right: &View) {
         false,
         async move { backend.messages(talker).await },
         move |ctx, target, result| {
-            crate::ui::fill_thread(ctx, target, &thread_for_fill, result);
+            crate::ui::page::fill_thread(ctx, target, &thread_for_fill, result);
         },
     );
 }

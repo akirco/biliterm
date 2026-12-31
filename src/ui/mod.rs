@@ -44,4 +44,4 @@ mod state;
 mod style;
 mod video;
 
-pub(crate) use facade::*;
+pub(crate) use facade::{detail, dialog, layout, page, toast, view};

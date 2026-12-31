@@ -3,7 +3,7 @@
 use crate::App;
 use crate::model::source::ContentId;
 use crate::quality::Quality;
-use crate::ui::notify_toast;
+use crate::ui::toast::notify_toast;
 
 /// Resolve the stream and hand it to mpv. The background toggle decides
 /// whether mpv stays idle between videos.

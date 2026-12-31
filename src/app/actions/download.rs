@@ -4,7 +4,7 @@ use crate::App;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::model::source::ContentId;
-use crate::ui::notify_toast;
+use crate::ui::toast::notify_toast;
 
 pub(crate) fn add(app: &App, card: &Card) {
     if card.id.display().is_empty() {

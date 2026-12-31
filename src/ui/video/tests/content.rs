@@ -271,7 +271,8 @@ fn a_theme_switch_on_the_related_tab_redraws_the_whole_video_page() {
         ctx.ui.selected_card().is_some(),
         "the related grid should be the active one"
     );
-    let restyled = crate::ui::restyle(&ctx.view_context(), theme::palettes()[1], StyleMode::Filled);
+    let restyled =
+        crate::ui::layout::restyle(&ctx.view_context(), theme::palettes()[1], StyleMode::Filled);
     assert!(
         !restyled,
         "the video page should be redrawn instead of only restyling the grid"

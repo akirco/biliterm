@@ -117,8 +117,8 @@ mod tests {
     use crate::api::{BiliProvider, Provider};
     use crate::settings::StyleMode;
     use crate::theme;
-    use crate::ui::build;
-    use crate::ui::help;
+    use crate::ui::dialog::help;
+    use crate::ui::layout::build;
     use bili::BiliClient;
     use opentui::prelude::BorderStyle;
     use opentui::testing::TestApp;
@@ -206,7 +206,7 @@ mod tests {
             play: Some(1),
             duration: 60,
         };
-        crate::ui::render(
+        crate::ui::page::render(
             &app.view_context(),
             &crate::model::Loaded::Cards(vec![Arc::new(card)]),
         );
@@ -248,7 +248,7 @@ mod tests {
             play: Some(1),
             duration: 60,
         };
-        crate::ui::render(
+        crate::ui::page::render(
             &app.view_context(),
             &crate::model::Loaded::Cards(vec![
                 Arc::new(card("BV1")),
@@ -293,7 +293,7 @@ mod tests {
             queue.add(card);
             queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
         }
-        crate::ui::render(&app.view_context(), &crate::model::Loaded::Download);
+        crate::ui::page::render(&app.view_context(), &crate::model::Loaded::Download);
         tui.render();
         assert!(tui.render().text().contains("要删掉的下载"));
         tui.press("shift+r");

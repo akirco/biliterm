@@ -14,7 +14,7 @@ pub(crate) fn install(app: &App) {
 }
 
 fn unsupported(app: &App) {
-    crate::ui::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
+    crate::ui::toast::notify(&app.tui, &app.ui, "当前数据源不支持该操作");
 }
 
 fn handle(app: &App, action: &Action) {
@@ -112,7 +112,7 @@ fn handle(app: &App, action: &Action) {
         Action::LoadTrending => {
             if let Some(words) = app.load_trending_searches() {
                 let view = app.view_context();
-                crate::ui::fill_trending(&view, words);
+                crate::ui::page::fill_trending(&view, words);
                 return;
             }
             let backend = app.provider();
@@ -124,7 +124,7 @@ fn handle(app: &App, action: &Action) {
                 {
                     app.remember_trending_searches(&words);
                     let view = app.view_context();
-                    crate::ui::fill_trending(&view, words);
+                    crate::ui::page::fill_trending(&view, words);
                 }
             });
         }
@@ -165,7 +165,7 @@ fn handle(app: &App, action: &Action) {
         }
         Action::SetUserFollowing { author, following } => {
             actions::profile::set_following(app, author.clone(), *following, |app, value| {
-                crate::ui::paint_follow_label(&app.ui, app.tui.theme(), value);
+                crate::ui::page::paint_follow_label(&app.ui, app.tui.theme(), value);
             });
         }
         Action::AddToView { video } => actions::video::add_to_view(app, video),

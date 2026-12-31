@@ -9,7 +9,7 @@ use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Loaded, MessageLine};
 use crate::settings::StyleMode;
 use crate::theme;
-use crate::ui::build;
+use crate::ui::layout::build;
 use opentui::prelude::BorderStyle;
 use opentui::testing::TestApp;
 use std::sync::Arc;

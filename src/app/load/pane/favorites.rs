@@ -34,7 +34,7 @@ pub(super) fn load(app: &App, right: &View) {
         &source,
         async move { backend.folder_items(media_id, page).await },
         move |ctx, target, result| {
-            crate::ui::fill_folder_items(ctx, target, result);
+            crate::ui::page::fill_folder_items(ctx, target, result);
         },
     );
 }

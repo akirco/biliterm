@@ -20,7 +20,7 @@ impl App {
 
     pub(crate) fn go_to(&self, target: Page) {
         if !self.capabilities().supports_page(target) {
-            crate::ui::notify(&self.tui, &self.ui, "当前数据源不支持该页面");
+            crate::ui::toast::notify(&self.tui, &self.ui, "当前数据源不支持该页面");
             return;
         }
         // Everything but 推荐 / 热门 needs an account: ask for one instead of

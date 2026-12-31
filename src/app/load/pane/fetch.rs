@@ -5,7 +5,7 @@ use crate::api::ApiError;
 use crate::cache::Cache;
 use crate::model::source::AuthorId;
 use crate::model::{Card, MessageLine};
-use crate::ui::ViewContext;
+use crate::ui::view::ViewContext;
 use opentui::prelude::View;
 use std::future::Future;
 use std::sync::Arc;

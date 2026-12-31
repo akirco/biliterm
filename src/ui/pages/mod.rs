@@ -27,7 +27,7 @@ use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
-use crate::ui::render_video_detail;
+use crate::ui::detail::render_video_detail;
 use crate::ui::state::Ui;
 use opentui::prelude::*;
 

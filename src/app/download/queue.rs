@@ -4,7 +4,7 @@
 use crate::model::Card;
 use crate::model::source::ContentId;
 use crate::model::stream::Stream;
-use crate::ui::{ActiveDownload, DownloadView};
+use crate::ui::view::{ActiveDownload, DownloadView};
 use std::sync::Arc;
 
 #[derive(Default)]

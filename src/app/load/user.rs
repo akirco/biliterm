@@ -5,7 +5,7 @@ use super::{present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
-use crate::ui::{show_error, show_loading};
+use crate::ui::page::{show_error, show_loading};
 use std::rc::Rc;
 
 pub(super) fn load(app: &App, force: bool, generation: Generation) {

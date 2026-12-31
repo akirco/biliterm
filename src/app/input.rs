@@ -15,7 +15,7 @@ impl App {
     }
 
     pub(crate) fn login_dialog_open(&self) -> bool {
-        crate::ui::login_dialog::is_open(&self.ui)
+        crate::ui::dialog::login_dialog::is_open(&self.ui)
     }
 
     pub(crate) fn close_login(&self) {
@@ -27,15 +27,15 @@ impl App {
     }
 
     pub(crate) fn help_dialog_open(&self) -> bool {
-        crate::ui::help::is_open(&self.ui)
+        crate::ui::dialog::help::is_open(&self.ui)
     }
 
     pub(crate) fn toggle_help(&self) {
-        crate::ui::help::toggle(&self.ui);
+        crate::ui::dialog::help::toggle(&self.ui);
     }
 
     pub(crate) fn close_help(&self) {
-        crate::ui::help::close(&self.ui);
+        crate::ui::dialog::help::close(&self.ui);
     }
 
     pub(crate) fn cycle_nav(&self, forward: bool) -> Option<Page> {
@@ -55,11 +55,11 @@ impl App {
     }
 
     pub(crate) fn move_trending(&self, delta: i32) -> bool {
-        crate::ui::move_trending(&self.view_context(), delta)
+        crate::ui::page::move_trending(&self.view_context(), delta)
     }
 
     pub(crate) fn turn_trending_page(&self, delta: i32) -> bool {
-        crate::ui::turn_trending_page(&self.view_context(), delta)
+        crate::ui::page::turn_trending_page(&self.view_context(), delta)
     }
 
     pub(crate) fn trending_picked(&self) -> Option<String> {

@@ -4,7 +4,7 @@ use crate::App;
 use crate::action::Action;
 use crate::model::page::{Page, PageRequest, PageTab};
 use crate::model::source::AuthorId;
-use crate::ui::notify_toast;
+use crate::ui::toast::notify_toast;
 
 /// Unfollow `mid` and refresh the list, dropping the cached pages so the user
 /// leaves the list instead of being served from disk.
