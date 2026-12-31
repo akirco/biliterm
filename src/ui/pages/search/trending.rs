@@ -1,15 +1,12 @@
+//! The trending queries of the search page: local paging, the select drawing
+//! them, and the highlight Enter runs.
+
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
-use crate::ui::layouts::results_view;
-use crate::ui::pages::main_grid;
 use crate::ui::state::Ui;
-use crate::ui::style::{input_box, style_input};
 use opentui::prelude::*;
 use std::cell::RefCell;
 use std::rc::Rc;
-use std::sync::Arc;
 
 /// The trending queries of the search page: every word fetched, the page of
 /// them on screen, and the select drawing it. Up/Down and the pointer move the
@@ -36,7 +33,7 @@ impl TrendingList {
         *self = Self::default();
     }
 
-    fn picked(&self) -> Option<String> {
+    pub(super) fn picked(&self) -> Option<String> {
         self.picked.clone()
     }
 
@@ -57,65 +54,6 @@ impl Ui {
     }
 }
 
-pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Option<&str>) {
-    let theme = ctx.tui.theme();
-    // The same field the comment box uses: a framed row in border mode, a
-    // filled strip on the page in borderless mode.
-    let (holder, bar) = input_box(&ctx.tui, theme, Some(" 搜索 "), ctx.ui.prefs.border());
-    let input = Input::new(&ctx.tui)
-        .placeholder("输入关键词，回车搜索")
-        .grow(1.0);
-    style_input(&input, theme);
-    let keyword = ctx.page.keyword.clone();
-    if !keyword.is_empty() {
-        input.set_value(&keyword);
-    }
-    *ctx.ui.search_input.borrow_mut() = Some(input.clone());
-    bar.add(&input);
-    ctx.ui.layout.content.add(&holder);
-
-    if keyword.is_empty() {
-        // Nothing typed yet: the trending list stands in for the results.
-        if ctx.capabilities.trending_search {
-            render_trending(ctx);
-        } else {
-            add_notice(
-                &ctx.tui,
-                &ctx.ui.layout.content,
-                theme,
-                "当前数据源不支持热搜",
-            );
-        }
-    } else {
-        let results = results_view(ctx);
-        if let Some(note) = notice {
-            add_notice(&ctx.tui, &results, theme, note);
-        } else {
-            main_grid(ctx, &results, cards);
-        }
-    }
-
-    // The handler turns Enter into a search command; the controller records
-    // the query and loads the page.
-    let trending = ctx.ui.trending.clone();
-    let actions = ctx.actions.clone();
-    input.on_submit(move |_cx, text| {
-        let text = text.trim().to_string();
-        let text = if text.is_empty() {
-            trending.borrow().picked.clone().unwrap_or_default()
-        } else {
-            text
-        };
-        if text.is_empty() {
-            return;
-        }
-        let _ = actions.send(Action::SubmitSearch(text));
-    });
-    // The field does not take the focus on entry: a click does, and Escape
-    // gives it back to the sidebar. Until then the keys belong to the page.
-    ctx.ui.layout.nav.focus();
-}
-
 /// How many trending queries one page shows. The API caps the list at 50, so
 /// paging is local over what was fetched.
 const TRENDING_PAGE_SIZE: usize = 25;
@@ -123,7 +61,7 @@ const TRENDING_PAGE_SIZE: usize = 25;
 /// The trending searches, shown until something is typed. Moving the
 /// highlight records the pick; Enter on the empty field, or activating the
 /// highlighted row, runs it.
-fn render_trending(ctx: &ViewContext) {
+pub(super) fn render_trending(ctx: &ViewContext) {
     let app = &ctx.tui;
     let theme = app.theme();
     // The heading is there before the words arrive, so the page never looks
