@@ -66,6 +66,53 @@ def skip_string(text: str, start: int, quote: str) -> int:
     return len(text)
 
 
+def strip_comments_and_strings(text: str) -> str:
+    """Blank comments and string/char literals, keeping line breaks."""
+    out: list[str] = []
+    index = 0
+    while index < len(text):
+        ch = text[index]
+        if ch == "/" and text.startswith("//", index):
+            newline = text.find("\n", index)
+            end = len(text) if newline == -1 else newline
+            out.append(" " * (end - index))
+            index = end
+            continue
+        if ch == "/" and text.startswith("/*", index):
+            depth = 1
+            index += 2
+            while index < len(text) and depth:
+                if text.startswith("/*", index):
+                    depth += 1
+                    index += 2
+                elif text.startswith("*/", index):
+                    depth -= 1
+                    index += 2
+                else:
+                    if text[index] == "\n":
+                        out.append("\n")
+                    index += 1
+            continue
+        if ch == '"':
+            end = skip_string(text, index + 1, '"')
+            out.append("".join("\n" if c == "\n" else " " for c in text[index:end]))
+            index = end
+            continue
+        if ch == "'":
+            if index + 1 < len(text) and text[index + 1] == "\\":
+                end = skip_string(text, index + 2, "'")
+                out.append(" " * (end - index))
+                index = end
+                continue
+            if index + 2 < len(text) and text[index + 2] == "'":
+                out.append("   ")
+                index += 3
+                continue
+        out.append(ch)
+        index += 1
+    return "".join(out)
+
+
 def production(path: Path) -> str:
     text = path.read_text(encoding="utf-8")
     out: list[str] = []
@@ -79,7 +126,7 @@ def production(path: Path) -> str:
         end = skip_item(text, marker + len("#[cfg(test)]"))
         out.append("\n" * text.count("\n", marker, end))
         cursor = end
-    return "".join(out)
+    return strip_comments_and_strings("".join(out))
 
 
 def check(path: Path, patterns: list[str], reason: str) -> None:
@@ -124,16 +171,16 @@ for path in each(
 for path in each("model"):
     check(
         path,
-        ["crate::api", "crate::cache"],
-        "model must not depend on api or cache",
+        ["crate::api", "crate::cache", "crate::playback", "crate::external"],
+        "model must not depend on api, cache, playback, or external",
     )
 
 # The API adapter does not know about the cache or the view.
 for path in each("api"):
     check(
         path,
-        ["crate::cache", "crate::ui", "crate::app"],
-        "api must not depend on cache, ui, or app",
+        ["crate::cache", "crate::ui", "crate::app", "crate::playback", "crate::external"],
+        "api must not depend on cache, ui, app, playback, or external",
     )
 
 # Pages and widgets do not talk to the client, the cache, or subprocesses
@@ -153,6 +200,7 @@ for path in each("ui"):
             "base.client",
             ".cache.",
             "crate::external::",
+            "crate::event",
             "page.borrow_mut()",
             "detail.borrow_mut()",
         ],
@@ -174,6 +222,24 @@ for path in each("event"):
             "layouts::restyle",
         ],
         "event must stay an input adapter",
+    )
+
+# The controller drives the view through its facade, not through internal
+# widget modules.
+for path in each("app"):
+    check(
+        path,
+        [
+            "crate::ui::pages",
+            "crate::ui::components",
+            "crate::ui::dialogs",
+            "crate::ui::layouts",
+            "crate::ui::state",
+            "crate::ui::video",
+            "crate::ui::context",
+            "crate::ui::prefs",
+        ],
+        "app must use the ui facade, not its internal modules",
     )
 
 if FAILURES:
