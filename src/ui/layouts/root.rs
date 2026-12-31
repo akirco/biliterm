@@ -5,8 +5,8 @@
 //! the app to render a page headlessly.
 
 use crate::action::Action;
-use crate::settings::NavPosition;
-use crate::settings::StyleMode;
+use crate::model::preferences::NavPosition;
+use crate::model::preferences::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::MiniPlayer;

@@ -144,7 +144,7 @@ pub(crate) fn show_code(ui: &Ui, theme: Theme, url: &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::StyleMode;
+    use crate::model::preferences::StyleMode;
     use crate::theme;
     use opentui::testing::TestApp;
 

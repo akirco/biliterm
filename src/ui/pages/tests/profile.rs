@@ -232,7 +232,8 @@ fn the_profile_page_switches_to_the_settings_tab() {
 fn the_settings_row_names_the_nav_place() {
     let f = fixture();
     f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
-    f.ctx.set_nav_position(crate::settings::NavPosition::Bottom);
+    f.ctx
+        .set_nav_position(crate::model::preferences::NavPosition::Bottom);
     render_mine(
         &f.ctx.view_context(),
         &Profile {

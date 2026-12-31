@@ -120,7 +120,7 @@ fn install_layout_changed(tui: &Tui, app: &App) {
 mod tests {
     use super::*;
     use crate::api::{BiliProvider, Provider};
-    use crate::settings::StyleMode;
+    use crate::model::preferences::StyleMode;
     use crate::theme;
     use crate::ui::dialog::help;
     use crate::ui::layout::build;

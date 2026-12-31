@@ -4,6 +4,7 @@
 
 pub(crate) mod page;
 mod payload;
+pub(crate) mod preferences;
 pub(crate) mod source;
 pub(crate) mod stream;
 pub(crate) mod view;

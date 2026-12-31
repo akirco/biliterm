@@ -571,7 +571,7 @@ mod tests {
     #[test]
     fn only_cards_near_the_viewport_load_their_covers() {
         let app = opentui::testing::TestApp::new(80, 24);
-        let theme = crate::theme::palettes()[1].theme(crate::settings::StyleMode::Filled);
+        let theme = crate::theme::palettes()[1].theme(crate::model::preferences::StyleMode::Filled);
         app.app().set_theme(theme);
         let requested = Rc::new(RefCell::new(Vec::new()));
         let seen = requested.clone();

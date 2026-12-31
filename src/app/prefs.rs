@@ -2,7 +2,8 @@
 
 use super::App;
 use crate::model::page::Page;
-use crate::settings::{self, BorderKind, NavPosition, StyleMode};
+use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
+use crate::settings;
 use crate::theme::{self, Palette};
 
 impl App {

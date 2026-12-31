@@ -7,10 +7,10 @@
 
 use crate::model::Card;
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
+use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
 use crate::model::source::{AuthorId, Capabilities, ContentId};
 use crate::model::view::{CommentSort, DetailTab};
 use crate::quality::Quality;
-use crate::settings::{BorderKind, NavPosition, StyleMode};
 use std::sync::Arc;
 use std::time::Duration;
 

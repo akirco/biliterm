@@ -1,4 +1,4 @@
-use crate::settings::StyleMode;
+use crate::model::preferences::StyleMode;
 use opentui::prelude::*;
 
 /// Which of the two layouts a theme paints.

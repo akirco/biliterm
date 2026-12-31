@@ -126,7 +126,7 @@ pub(crate) fn on_hover_index(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::settings::StyleMode;
+    use crate::model::preferences::StyleMode;
     use crate::theme;
     use opentui::testing::TestApp;
 

@@ -2,8 +2,8 @@
 //! cards.
 
 use crate::action::Action;
-use crate::settings::NavPosition;
-use crate::settings::StyleMode;
+use crate::model::preferences::NavPosition;
+use crate::model::preferences::StyleMode;
 use crate::theme::ThemeExt;
 use crate::ui::context::ViewContext;
 use crate::ui::style::titled_panel;
@@ -95,7 +95,7 @@ fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
         ctx,
         theme,
         ttl_label(current),
-        Action::SetTtl(crate::settings::next_ttl(current)),
+        Action::SetTtl(crate::model::preferences::next_ttl(current)),
     )
 }
 
@@ -122,7 +122,7 @@ fn parallel_row(ctx: &ViewContext, theme: Theme) -> View {
         ctx,
         theme,
         format!("{current} 个"),
-        Action::SetDownloadParallel(crate::settings::next_download_parallel(current)),
+        Action::SetDownloadParallel(crate::model::preferences::next_download_parallel(current)),
     )
 }
 
