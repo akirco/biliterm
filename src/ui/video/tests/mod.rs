@@ -3,12 +3,12 @@
 
 use super::*;
 use crate::App;
-use crate::domain::model::VideoComment;
-use crate::domain::model::VideoPart;
-use crate::domain::model::page::Screen;
-use crate::domain::model::preferences::StyleMode;
-use crate::domain::model::source::{AuthorId, ContentId};
-use crate::infra::api::{BiliProvider, Provider};
+use crate::api::{BiliProvider, Provider};
+use crate::model::VideoComment;
+use crate::model::VideoPart;
+use crate::model::page::Screen;
+use crate::model::preferences::StyleMode;
+use crate::model::source::{AuthorId, ContentId};
 use crate::theme;
 use crate::ui::layouts::build;
 use bili::BiliClient;

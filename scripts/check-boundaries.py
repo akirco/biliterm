@@ -151,8 +151,15 @@ def each(*paths: str) -> list[Path]:
 
 # Pure data and outside-world adapters never reach into the view or controller.
 for path in each(
-    "domain",
-    "infra",
+    "model",
+    "api",
+    "cache",
+    "playback",
+    "external.rs",
+    "paths.rs",
+    "settings.rs",
+    "text.rs",
+    "quality.rs",
 ):
     check(
         path,
@@ -161,29 +168,18 @@ for path in each(
     )
 
 # The model is the bottom of the graph.
-for path in each("domain/model"):
+for path in each("model"):
     check(
         path,
-        [
-            "crate::infra::api",
-            "crate::infra::cache",
-            "crate::infra::playback",
-            "crate::infra::external",
-        ],
+        ["crate::api", "crate::cache", "crate::playback", "crate::external"],
         "model must not depend on api, cache, playback, or external",
     )
 
 # The API adapter does not know about the cache or the view.
-for path in each("infra/api"):
+for path in each("api"):
     check(
         path,
-        [
-            "crate::infra::cache",
-            "crate::ui",
-            "crate::app",
-            "crate::infra::playback",
-            "crate::infra::external",
-        ],
+        ["crate::cache", "crate::ui", "crate::app", "crate::playback", "crate::external"],
         "api must not depend on cache, ui, app, playback, or external",
     )
 
@@ -195,15 +191,15 @@ for path in each("ui"):
         [
             "crate::App",
             "crate::app::",
-            "crate::infra::cache::",
-            "crate::infra::api::fetch_",
-            "crate::infra::api::Provider",
-            "crate::infra::playback::",
+            "crate::cache::",
+            "crate::api::fetch_",
+            "crate::api::Provider",
+            "crate::playback::",
             "bili::BiliClient",
             "ctx.client",
             "base.client",
             ".cache.",
-            "crate::infra::external::",
+            "crate::external::",
             "crate::event",
             "page.borrow_mut()",
             "detail.borrow_mut()",
@@ -218,8 +214,8 @@ for path in each("event"):
         [
             "crate::ui",
             "crate::app::",
-            "crate::infra::cache::",
-            "crate::infra::external::",
+            "crate::cache::",
+            "crate::external::",
             ".ui.",
             ".page.borrow",
             "notify_toast",

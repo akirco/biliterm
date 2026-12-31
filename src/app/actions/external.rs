@@ -1,8 +1,8 @@
 //! Playback actions that go outside the built-in player.
 
 use crate::App;
-use crate::domain::model::source::ContentId;
-use crate::domain::quality::Quality;
+use crate::model::source::ContentId;
+use crate::quality::Quality;
 use crate::ui::toast::notify_toast;
 
 /// Resolve the stream and hand it to mpv. The background toggle decides
@@ -17,7 +17,7 @@ pub(crate) fn play_external(app: &App, video: ContentId, cid: i64, quality: Qual
             .play_stream(video, cid, quality.qn())
             .await
             .map_err(|error| error.to_string())?;
-        crate::infra::external::play(&url, &title, background).await
+        crate::external::play(&url, &title, background).await
     };
     let _ = app.tui.spawn(future, move |cx, result| match result {
         Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),
@@ -41,7 +41,7 @@ pub(crate) fn queue_selected(app: &App) {
     let background = app.settings.borrow().mpv_background;
     let toast = app.ui.toast();
     let _ = app.tui.spawn(
-        crate::infra::external::play_list(entries, background),
+        crate::external::play_list(entries, background),
         move |cx, result| match result {
             Ok(()) => notify_toast(
                 cx.app(),
@@ -67,7 +67,7 @@ pub(crate) fn play_selected(app: &App) {
     };
     let background = app.settings.borrow().mpv_background;
     let toast = app.ui.toast();
-    let future = async move { crate::infra::external::play(&url, &title, background).await };
+    let future = async move { crate::external::play(&url, &title, background).await };
     let _ = app.tui.spawn(future, move |cx, result| match result {
         Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),
         Err(error) => notify_toast(cx.app(), &toast, &format!("外部播放失败：{error}")),

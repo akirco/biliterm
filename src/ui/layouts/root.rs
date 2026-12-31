@@ -5,8 +5,8 @@
 //! the app to render a page headlessly.
 
 use crate::action::Action;
-use crate::domain::model::preferences::NavPosition;
-use crate::domain::model::preferences::StyleMode;
+use crate::model::preferences::NavPosition;
+use crate::model::preferences::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
 use crate::ui::components::MiniPlayer;
@@ -194,9 +194,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
         // page's outer panel is rebuilt the same way.
         let redraw_page = ctx.ui.detail.content.related_panel.borrow().is_some()
             || ctx.page.screen
-                == crate::domain::model::page::Screen::List(
-                    crate::domain::model::page::Page::Download,
-                );
+                == crate::model::page::Screen::List(crate::model::page::Page::Download);
         if redraw_page {
             return false;
         }
@@ -208,7 +206,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::infra::api::{BiliProvider, Provider};
+    use crate::api::{BiliProvider, Provider};
     use opentui::testing::TestApp;
     use std::sync::Arc;
 

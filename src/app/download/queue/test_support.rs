@@ -1,7 +1,7 @@
 //! Test-only queue setup.
 
 use super::DownloadQueue;
-use crate::domain::model::stream::Stream;
+use crate::model::stream::Stream;
 use std::sync::Arc;
 
 impl DownloadQueue {

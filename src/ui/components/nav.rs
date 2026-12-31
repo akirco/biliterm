@@ -1,6 +1,6 @@
 //! The left-hand navigation: one bordered item per page.
 
-use crate::domain::model::page::Page;
+use crate::model::page::Page;
 use crate::theme::ThemeExt;
 use crate::ui::NavEntry;
 use opentui::prelude::*;

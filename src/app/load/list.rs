@@ -4,8 +4,8 @@
 use super::{load_inner, present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
-use crate::domain::model::Loaded;
-use crate::domain::model::page::{Page, PageRequest, PageTab, Screen};
+use crate::model::Loaded;
+use crate::model::page::{Page, PageRequest, PageTab, Screen};
 use crate::ui::page::{show_content_notice, show_error, show_loading};
 use std::rc::Rc;
 

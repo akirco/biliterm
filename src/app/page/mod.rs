@@ -3,9 +3,9 @@
 
 mod selection;
 
-use crate::domain::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
-use crate::domain::model::source::AuthorId;
-use crate::domain::model::{Loaded, Thread};
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
+use crate::model::source::AuthorId;
+use crate::model::{Loaded, Thread};
 use crate::ui::view::PageView;
 use selection::{PageSelection, turn};
 use std::rc::Rc;

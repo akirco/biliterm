@@ -5,8 +5,8 @@
 
 use super::App;
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::domain::model::page::{DownloadTab, Page};
+use crate::model::Card;
+use crate::model::page::{DownloadTab, Page};
 
 impl App {
     /// Send one view-to-controller message.

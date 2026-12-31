@@ -3,8 +3,8 @@
 
 use super::video_extras;
 use crate::App;
-use crate::domain::model::Loaded;
-use crate::domain::model::VideoDetail;
+use crate::model::Loaded;
+use crate::model::VideoDetail;
 use crate::ui::detail::render_video_detail;
 use std::rc::Rc;
 

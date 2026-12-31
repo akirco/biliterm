@@ -2,8 +2,8 @@
 //! main card grid.
 
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::domain::model::page::Screen;
+use crate::model::Card;
+use crate::model::page::Screen;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::{Grid, GridPosition};
 use opentui::prelude::*;

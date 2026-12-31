@@ -39,7 +39,7 @@ pub(crate) fn notify_toast(app: &App, toast: &Toast, message: &str) {
 
 #[cfg(test)]
 mod tests {
-    use crate::domain::model::preferences::StyleMode;
+    use crate::model::preferences::StyleMode;
     use crate::theme;
     use crate::ui::components::toast::notify;
     use crate::ui::layouts::build;

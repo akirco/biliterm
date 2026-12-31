@@ -5,9 +5,9 @@
 //! [`Action`]s; the controller updates state and asks the view to draw again.
 
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::domain::model::source::{Capabilities, ContentId};
-use crate::domain::model::stream::Stream;
+use crate::model::Card;
+use crate::model::source::{Capabilities, ContentId};
+use crate::model::stream::Stream;
 use crate::ui::state::Ui;
 use crate::ui::views::{DetailView, PageView, SettingsView, Viewer};
 use opentui::prelude::{App as Tui, AppProxy};

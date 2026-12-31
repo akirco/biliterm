@@ -23,8 +23,8 @@ pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
 pub(crate) use shared::{ScreenSlots, fill_side_cards, fill_side_results, main_grid};
 
-use crate::domain::model::Loaded;
-use crate::domain::model::page::{Page, Screen};
+use crate::model::Loaded;
+use crate::model::page::{Page, Screen};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::detail::render_video_detail;

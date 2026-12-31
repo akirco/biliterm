@@ -2,11 +2,11 @@
 //! `TestApp` can render it without a network or a disk cache.
 
 use super::*;
-use crate::domain::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, PageTab};
-use crate::domain::model::preferences::StyleMode;
-use crate::domain::model::source::AuthorId;
-use crate::domain::model::{FollowUser, MessageThread, Profile};
-use crate::infra::api::Provider;
+use crate::api::Provider;
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, PageTab};
+use crate::model::preferences::StyleMode;
+use crate::model::source::AuthorId;
+use crate::model::{FollowUser, MessageThread, Profile};
 use crate::test_support::{Fake, card, filled_fixture, fixture};
 use crate::theme;
 use crate::ui::layouts::{build, restyle};

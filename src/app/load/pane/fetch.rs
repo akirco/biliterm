@@ -1,10 +1,10 @@
 //! Shared cache-then-fetch pipeline for a split page's right pane.
 
 use crate::App;
-use crate::domain::model::source::AuthorId;
-use crate::domain::model::{Card, MessageLine};
-use crate::infra::api::ApiError;
-use crate::infra::cache::Cache;
+use crate::api::ApiError;
+use crate::cache::Cache;
+use crate::model::source::AuthorId;
+use crate::model::{Card, MessageLine};
 use crate::ui::view::ViewContext;
 use opentui::prelude::View;
 use std::future::Future;

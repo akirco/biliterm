@@ -1,7 +1,7 @@
 //! The comment list and its 最新 / 默认 sort tabs.
 
-use crate::domain::model::VideoComment;
-use crate::domain::model::view::CommentSort;
+use crate::model::VideoComment;
+use crate::model::view::CommentSort;
 use crate::ui::components::{Tab, comment_tree};
 use crate::ui::style::style_sort_tab;
 use opentui::prelude::*;

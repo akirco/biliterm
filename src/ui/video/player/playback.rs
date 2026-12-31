@@ -2,7 +2,7 @@
 
 use super::super::VideoPageCtx;
 use crate::action::Action;
-use crate::domain::model::stream::Stream;
+use crate::model::stream::Stream;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::video::slots::{PlaybackAction, PlaybackHandles};
 use opentui::prelude::*;

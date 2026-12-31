@@ -6,12 +6,12 @@
 //! complete detail, and asks the view to paint the patched panes in place.
 
 use crate::App;
-use crate::domain::model::Loaded;
-use crate::domain::model::VideoDetail;
-use crate::domain::model::page::Screen;
-use crate::domain::model::source::ContentId;
-use crate::domain::model::view::Flag;
-use crate::infra::api::VideoPayload;
+use crate::api::VideoPayload;
+use crate::model::Loaded;
+use crate::model::VideoDetail;
+use crate::model::page::Screen;
+use crate::model::source::ContentId;
+use crate::model::view::Flag;
 use crate::ui::detail::{fill_video_comments, fill_video_info, fill_video_related, paint_flag};
 use opentui::prelude::*;
 use std::cell::Cell;

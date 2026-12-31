@@ -15,13 +15,10 @@ fn a_message_to_a_user_without_a_session_opens_the_thread() {
     let f = fixture();
     let mid = 9_000_000_008;
     f.ctx.cache.remove_thread(mid);
-    f.ctx
-        .page
-        .borrow_mut()
-        .select_thread(crate::domain::model::Thread {
-            talker: mid,
-            name: "丙".to_string(),
-        });
+    f.ctx.page.borrow_mut().select_thread(crate::model::Thread {
+        talker: mid,
+        name: "丙".to_string(),
+    });
     let backend: Arc<dyn Provider> = Arc::new(Fake { videos: Vec::new() });
     let ctx = f.ctx.with_provider(backend);
     render_messages(&ctx.view_context(), &[]);
@@ -44,7 +41,7 @@ fn the_message_page_shows_the_four_tabs_and_notices() {
         page.enter(Screen::List(Page::Messages));
         page.set_message_tab(MessageTab::Replies);
     }
-    let items = [crate::domain::model::NoticeItem {
+    let items = [crate::model::NoticeItem {
         who: "甲".to_string(),
         action: "回复了你".to_string(),
         detail: "你好".to_string(),
@@ -72,7 +69,7 @@ fn a_long_reply_wraps_instead_of_being_cut_off() {
         page.set_message_tab(MessageTab::Replies);
     }
     let detail = format!("{}结尾标记", "这是一条很长的回复内容。".repeat(12));
-    let items = [crate::domain::model::NoticeItem {
+    let items = [crate::model::NoticeItem {
         who: "甲".to_string(),
         action: "回复了你".to_string(),
         detail,

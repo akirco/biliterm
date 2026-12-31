@@ -30,15 +30,15 @@ mod test_support;
 
 pub use bootstrap::run;
 
+use crate::api::{Provider, Providers};
 use crate::app::detail::DetailState;
 use crate::app::download::DownloadQueue;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::app::settings::SettingsState;
-use crate::domain::model::source::{Capabilities, ContentId};
-use crate::domain::model::view::Flag;
-use crate::infra::api::{Provider, Providers};
-use crate::infra::cache::Cache;
+use crate::cache::Cache;
+use crate::model::source::{Capabilities, ContentId};
+use crate::model::view::Flag;
 use crate::ui::view::{Images, PlaybackService, Ui, ViewContext, Viewer};
 
 use bili::BiliClient;
@@ -106,21 +106,14 @@ fn playback_service(
     PlaybackService::new(
         move |id, cid, quality| {
             let tui = tui.clone();
-            crate::infra::playback::start(
-                &client,
-                provider.clone(),
-                id,
-                cid,
-                quality,
-                move |future| {
-                    let _ = tui.spawn(future, |_cx, ()| {});
-                },
-            )
+            crate::playback::start(&client, provider.clone(), id, cid, quality, move |future| {
+                let _ = tui.spawn(future, |_cx, ()| {});
+            })
         },
-        crate::infra::playback::stop,
-        crate::infra::playback::local,
+        crate::playback::stop,
+        crate::playback::local,
         |tui, stream, done| {
-            let future = crate::infra::playback::wait_more(stream.clone());
+            let future = crate::playback::wait_more(stream.clone());
             let _ = tui.spawn(future, move |cx, met| done(cx.app(), met));
         },
     )

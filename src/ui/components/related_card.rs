@@ -2,7 +2,7 @@
 //! left, the title and author stacked on the right. It keeps the same
 //! selection and hover styling as the main card, without the stats line.
 
-use crate::domain::model::Card;
+use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
 use crate::ui::context::Images;

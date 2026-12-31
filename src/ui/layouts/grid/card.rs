@@ -1,7 +1,7 @@
 //! What a grid cell can show and the shared behaviour its cards expose.
 
-use crate::domain::model::Card;
-use crate::domain::model::stream::Stream;
+use crate::model::Card;
+use crate::model::stream::Stream;
 use crate::ui::components::{DownloadCard, RelatedCard, VideoCard};
 use opentui::prelude::*;
 use std::sync::Arc;

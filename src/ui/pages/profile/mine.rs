@@ -2,8 +2,8 @@
 
 use super::profile_body;
 use crate::action::Action;
-use crate::domain::model::Profile;
-use crate::domain::model::page::MineTab;
+use crate::model::Profile;
+use crate::model::page::MineTab;
 use crate::ui::components::Tab;
 use crate::ui::context::ViewContext;
 use opentui::prelude::*;

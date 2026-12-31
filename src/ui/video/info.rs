@@ -1,7 +1,7 @@
 //! The info column of the video page.
 
 use crate::action::Action;
-use crate::domain::model::VideoDetail;
+use crate::model::VideoDetail;
 use crate::ui::components::{Tooltip, attach_tooltip};
 use opentui::prelude::*;
 use std::cell::RefCell;

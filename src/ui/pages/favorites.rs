@@ -1,5 +1,5 @@
 use crate::action::Action;
-use crate::domain::model::{Card, Folder};
+use crate::model::{Card, Folder};
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use opentui::prelude::*;

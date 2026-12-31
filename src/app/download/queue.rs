@@ -1,9 +1,9 @@
 //! The in-memory download queue: cards to fetch, active streams, and finished
 //! ids. No filesystem, timers, or controller state live here.
 
-use crate::domain::model::Card;
-use crate::domain::model::source::ContentId;
-use crate::domain::model::stream::Stream;
+use crate::model::Card;
+use crate::model::source::ContentId;
+use crate::model::stream::Stream;
 use crate::ui::view::{ActiveDownload, DownloadView};
 use std::sync::Arc;
 
@@ -137,7 +137,7 @@ mod test_support;
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::domain::model::source::AuthorId;
+    use crate::model::source::AuthorId;
 
     fn card(bvid: &str) -> Card {
         Card {

@@ -14,10 +14,10 @@ pub(crate) use related::fill_video_related;
 pub(crate) use slots::DetailSlots;
 
 use crate::action::Action;
-use crate::domain::model::VideoDetail;
-use crate::domain::model::source::{AuthorId, ContentId};
-use crate::domain::model::view::VideoActions;
-use crate::domain::quality::QualityCell;
+use crate::model::VideoDetail;
+use crate::model::source::{AuthorId, ContentId};
+use crate::model::view::VideoActions;
+use crate::quality::QualityCell;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::detail;
 use opentui::native::ImageFit;

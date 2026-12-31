@@ -7,7 +7,7 @@ use trending::render_trending;
 pub(crate) use trending::{TrendingList, fill_trending, move_trending, turn_trending_page};
 
 use crate::action::Action;
-use crate::domain::model::Card;
+use crate::model::Card;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;

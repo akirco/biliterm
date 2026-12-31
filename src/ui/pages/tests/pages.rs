@@ -43,7 +43,7 @@ fn deleting_a_card_removes_only_that_card_from_the_grid() {
             card("BV2", "留下的").into(),
         ]),
     );
-    let id = crate::domain::model::source::ContentId::bilibili("BV1", 1);
+    let id = crate::model::source::ContentId::bilibili("BV1", 1);
     assert!(f.ctx.ui.remove_card(&f.app, &id, "暂无内容"));
     let screen = f.app.render().text();
     assert!(!screen.contains("要删除的"), "{screen}");
@@ -70,7 +70,7 @@ fn deleting_a_card_keeps_the_grid_scrolled_where_it_was() {
     f.app.render();
     let before = grid.scroll_position();
     assert!(before.1 > 0.0, "the grid should have scrolled: {before:?}");
-    let id = crate::domain::model::source::ContentId::bilibili("BV0", 1);
+    let id = crate::model::source::ContentId::bilibili("BV0", 1);
     assert!(f.ctx.ui.remove_card(&f.app, &id, "暂无内容"));
     f.app.render();
     assert_eq!(
@@ -88,7 +88,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
     let cards: Vec<_> = (0..30)
         .map(|index| Arc::new(card(&format!("BV{index}"), &format!("视频 {index}"))))
         .collect();
-    let request = crate::domain::model::page::PageRequest {
+    let request = crate::model::page::PageRequest {
         page: Page::History,
         page_no: 1,
         keyword: String::new(),
@@ -135,7 +135,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
             .selected_card()
             .expect("selected card after returning")
             .id,
-        crate::domain::model::source::ContentId::bilibili("BV8", 1)
+        crate::model::source::ContentId::bilibili("BV8", 1)
     );
     ctx.cache.remove_page(&request);
 }
@@ -148,10 +148,7 @@ fn the_download_page_lists_only_active_downloads_in_the_progress_tab() {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "第一个下载"));
         queue.add(card("BV2", "第二个下载"));
-        queue.set_active_for_test(
-            0,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
-        );
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
@@ -186,10 +183,7 @@ fn the_active_download_draws_a_progress_bar() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "正在下载"));
-        queue.set_active_for_test(
-            0,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
-        );
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
@@ -206,14 +200,8 @@ fn parallel_downloads_each_get_a_progress_bar() {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "第一个"));
         queue.add(card("BV2", "第二个"));
-        queue.set_active_for_test(
-            0,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
-        );
-        queue.set_active_for_test(
-            1,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(3, 4)),
-        );
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(3, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
@@ -238,12 +226,9 @@ fn the_downloaded_tab_lists_finished_downloads() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "已经下好"));
-        queue.mark_completed(&crate::domain::model::source::ContentId::bilibili("BV1", 1));
+        queue.mark_completed(&crate::model::source::ContentId::bilibili("BV1", 1));
         queue.add(card("BV2", "正在下载"));
-        queue.set_active_for_test(
-            1,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
-        );
+        queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
@@ -279,13 +264,9 @@ fn the_downloaded_tab_deletes_with_r_and_the_card_button() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVdel1", "第一个下载"));
-        queue.mark_completed(&crate::domain::model::source::ContentId::bilibili(
-            "BVdel1", 1,
-        ));
+        queue.mark_completed(&crate::model::source::ContentId::bilibili("BVdel1", 1));
         queue.add(card("BVdel2", "第二个下载"));
-        queue.mark_completed(&crate::domain::model::source::ContentId::bilibili(
-            "BVdel2", 1,
-        ));
+        queue.mark_completed(&crate::model::source::ContentId::bilibili("BVdel2", 1));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     f.app.render();
@@ -348,9 +329,7 @@ fn the_delete_button_lights_up_in_filled_mode() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVfill", "填充模式下载"));
-        queue.mark_completed(&crate::domain::model::source::ContentId::bilibili(
-            "BVfill", 1,
-        ));
+        queue.mark_completed(&crate::model::source::ContentId::bilibili("BVfill", 1));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let capture = f.app.render();
@@ -415,7 +394,7 @@ fn n_and_p_page_the_downloaded_list() {
         for index in 0..30 {
             let bvid = format!("BVpage{index}");
             queue.add(card(&bvid, &format!("下载 {index}")));
-            queue.mark_completed(&crate::domain::model::source::ContentId::bilibili(&bvid, 1));
+            queue.mark_completed(&crate::model::source::ContentId::bilibili(&bvid, 1));
         }
     }
     render(&f.ctx.view_context(), &Loaded::Download);
@@ -477,9 +456,7 @@ fn switching_to_the_downloaded_tab_redraws_the_download_page() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVdone", "已经完成"));
-        queue.mark_completed(&crate::domain::model::source::ContentId::bilibili(
-            "BVdone", 1,
-        ));
+        queue.mark_completed(&crate::model::source::ContentId::bilibili("BVdone", 1));
     }
     crate::app::load::load(&f.ctx);
     let screen = f.app.render().text();
@@ -503,14 +480,11 @@ fn switching_to_the_downloaded_tab_redraws_the_download_page() {
 fn the_cancel_button_removes_the_active_download() {
     let f = fixture();
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    let id = crate::domain::model::source::ContentId::bilibili("BVcancel", 1);
+    let id = crate::model::source::ContentId::bilibili("BVcancel", 1);
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVcancel", "测试下载项"));
-        queue.set_active_for_test(
-            0,
-            Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
-        );
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Download);
     let capture = f.app.render();

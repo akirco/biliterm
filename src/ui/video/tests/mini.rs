@@ -1,6 +1,6 @@
 use super::*;
-use crate::domain::model::page::{Page, Screen};
-use crate::domain::model::source::ContentId;
+use crate::model::page::{Page, Screen};
+use crate::model::source::ContentId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;
@@ -36,7 +36,7 @@ fn playing_fixture_with(bvid: &str, filled: bool) -> (TestApp, App, ContentId) {
     let ctx = App::new(&app, &client, crate::test_support::providers(backend), &ui);
     ctx.page.borrow_mut().enter(Screen::Video);
     let id = ContentId::bilibili(bvid, 1);
-    let card = crate::domain::model::Card {
+    let card = crate::model::Card {
         id: id.clone(),
         author_id: AuthorId::bilibili(3),
         title: "小窗测试视频".to_string(),
@@ -66,7 +66,7 @@ fn playing_fixture_with(bvid: &str, filled: bool) -> (TestApp, App, ContentId) {
 #[test]
 fn leaving_a_playing_video_keeps_it_in_a_mini_window_and_click_returns() {
     let (app, ctx, id) = playing_fixture("BVminiOpen");
-    let stream = Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4));
+    let stream = Arc::new(crate::model::stream::Stream::test_stream(1, 4));
     *ctx.ui.detail.player.stream.borrow_mut() = Some(stream.clone());
     assert!(ctx.ui.detail.player.timer.borrow().is_some());
 
@@ -110,7 +110,7 @@ fn leaving_a_playing_video_keeps_it_in_a_mini_window_and_click_returns() {
 #[test]
 fn dragging_the_mini_window_moves_it_without_returning_to_the_video() {
     let (app, ctx, id) = playing_fixture("BVminiDrag");
-    let stream = Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4));
+    let stream = Arc::new(crate::model::stream::Stream::test_stream(1, 4));
     *ctx.ui.detail.player.stream.borrow_mut() = Some(stream);
     ctx.close_video();
     app.render();
@@ -158,7 +158,7 @@ fn dragging_the_mini_window_moves_it_without_returning_to_the_video() {
 #[test]
 fn the_mini_close_button_stops_the_player_and_stays_on_the_page() {
     let (app, ctx, id) = playing_fixture("BVminiClose");
-    let stream = Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4));
+    let stream = Arc::new(crate::model::stream::Stream::test_stream(1, 4));
     *ctx.ui.detail.player.stream.borrow_mut() = Some(stream);
     ctx.close_video();
     app.render();
@@ -182,13 +182,13 @@ fn the_mini_close_button_stops_the_player_and_stays_on_the_page() {
 #[test]
 fn opening_another_video_replaces_the_mini_player() {
     let (app, ctx, old) = playing_fixture("BVminiOld");
-    let stream = Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4));
+    let stream = Arc::new(crate::model::stream::Stream::test_stream(1, 4));
     *ctx.ui.detail.player.stream.borrow_mut() = Some(stream);
     ctx.close_video();
     app.render();
     assert!(ctx.ui.mini_active());
 
-    let next = crate::domain::model::Card {
+    let next = crate::model::Card {
         id: ContentId::bilibili("BVminiNext", 1),
         author_id: AuthorId::bilibili(3),
         title: "下一个视频".to_string(),

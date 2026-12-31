@@ -2,8 +2,8 @@
 
 use super::fetch::{self, CardSource};
 use crate::App;
-use crate::domain::model::Loaded;
-use crate::domain::model::page::{Page, Screen};
+use crate::model::Loaded;
+use crate::model::page::{Page, Screen};
 use opentui::prelude::View;
 
 pub(super) fn load(app: &App, right: &View) {

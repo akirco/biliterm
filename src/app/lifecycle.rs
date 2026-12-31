@@ -2,7 +2,7 @@
 
 use super::App;
 use crate::app::load;
-use crate::domain::model::page::Screen;
+use crate::model::page::Screen;
 
 impl App {
     /// Drop the widgets that belong to a user homepage. The follow label is

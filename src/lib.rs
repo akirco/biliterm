@@ -11,9 +11,8 @@
 //!   view's `Action` back into work.
 //! - `ui`: the view. Layouts, pages, and components; it never calls the
 //!   controller.
-//! - `infra`: the outside world: `api`, `cache`, `playback`, `external`,
-//!   `paths`, and the persisted `settings`.
-//! - `domain`: plain data and its formatting (`model`, `quality`, `text`),
+//! - `api`, `cache`, `playback`, `external`, `paths`: the outside world.
+//! - `model`, `quality`, `text`, `settings`: plain data and its formatting,
 //!   with no widget or request code.
 //!
 //! `App` is the one value that carries the handles across those layers.
@@ -23,11 +22,18 @@ mod app;
 pub(crate) use app::App;
 pub use app::run;
 
-// Plain data, free of widgets and requests.
-mod domain;
-
 // The outside world: requests, disk, and subprocesses.
-mod infra;
+mod api;
+mod cache;
+mod external;
+mod paths;
+mod playback;
+
+// Plain data, free of widgets and requests.
+mod model;
+mod quality;
+mod settings;
+mod text;
 
 // The controller and the view.
 mod event;

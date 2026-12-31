@@ -4,7 +4,7 @@ use super::card::{CardStyle, GridCard, GridItem};
 use super::geometry::{card_percent, columns, grid_width, title_cells};
 use super::state::GridInner;
 use super::{Grid, is_double_click, row};
-use crate::domain::model::Card;
+use crate::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{
     DownloadCard, DownloadItem, RelatedCard, Tooltip, VideoCard, add_notice,

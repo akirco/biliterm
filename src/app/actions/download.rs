@@ -1,9 +1,9 @@
 //! Adding a selected video to the download queue.
 
 use crate::App;
-use crate::domain::model::Card;
-use crate::domain::model::page::{Page, Screen};
-use crate::domain::model::source::ContentId;
+use crate::model::Card;
+use crate::model::page::{Page, Screen};
+use crate::model::source::ContentId;
 use crate::ui::toast::notify_toast;
 
 pub(crate) fn add(app: &App, card: &Card) {

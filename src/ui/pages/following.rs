@@ -1,7 +1,7 @@
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::domain::model::FollowUser;
-use crate::domain::model::source::AuthorId;
+use crate::model::Card;
+use crate::model::FollowUser;
+use crate::model::source::AuthorId;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::components::text_button;

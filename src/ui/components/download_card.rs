@@ -3,8 +3,8 @@
 //! not the compact related-video card.
 
 use crate::action::Action;
-use crate::domain::model::Card;
-use crate::domain::model::stream::Stream;
+use crate::model::Card;
+use crate::model::stream::Stream;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
 use crate::ui::context::Images;

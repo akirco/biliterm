@@ -5,12 +5,12 @@
 //! Living here keeps both sides depending on the protocol instead of the
 //! controller importing it from the view's state.
 
-use crate::domain::model::Card;
-use crate::domain::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
-use crate::domain::model::preferences::{BorderKind, NavPosition, StyleMode};
-use crate::domain::model::source::{AuthorId, Capabilities, ContentId};
-use crate::domain::model::view::{CommentSort, DetailTab};
-use crate::domain::quality::Quality;
+use crate::model::Card;
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
+use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
+use crate::model::source::{AuthorId, Capabilities, ContentId};
+use crate::model::view::{CommentSort, DetailTab};
+use crate::quality::Quality;
 use std::sync::Arc;
 use std::time::Duration;
 
@@ -29,7 +29,7 @@ pub(crate) enum Action {
     },
     LoadPage,
     RefreshPage,
-    GoTo(crate::domain::model::page::Page),
+    GoTo(crate::model::page::Page),
 
     // List pages.
     SubmitSearch(String),

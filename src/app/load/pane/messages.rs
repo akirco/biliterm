@@ -2,7 +2,7 @@
 
 use super::fetch;
 use crate::App;
-use crate::domain::model::page::{MessageTab, Page, Screen};
+use crate::model::page::{MessageTab, Page, Screen};
 use opentui::prelude::View;
 
 pub(super) fn load(app: &App, right: &View) {

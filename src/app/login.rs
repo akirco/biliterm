@@ -8,9 +8,9 @@
 
 use crate::App;
 use crate::action::Action;
-use crate::domain::model::page::Page;
-use crate::infra::api::{LoginPoll, Provider};
-use crate::infra::cache::Cache;
+use crate::api::{LoginPoll, Provider};
+use crate::cache::Cache;
+use crate::model::page::Page;
 use crate::ui::dialog::login_dialog as dialog;
 use crate::ui::toast::notify;
 use opentui::prelude::*;

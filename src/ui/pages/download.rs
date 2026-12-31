@@ -3,7 +3,7 @@
 //! currently running; the 已下载 tab lists the finished files.
 
 use crate::action::Action;
-use crate::domain::model::page::DownloadTab;
+use crate::model::page::DownloadTab;
 use crate::ui::components::{DownloadItem, Tab};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;

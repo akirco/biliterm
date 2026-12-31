@@ -1,6 +1,6 @@
 use crate::action::Action;
-use crate::domain::model::page::MessageTab;
-use crate::domain::model::{MessageLine, MessageThread, NoticeItem, Thread};
+use crate::model::page::MessageTab;
+use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
 use opentui::prelude::*;

@@ -40,7 +40,7 @@ fn the_comments_tab_draws_the_comments() {
     let (app, ctx) = fixture();
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Comments);
+        .set_tab(crate::model::view::DetailTab::Comments);
     render_video_detail(&ctx.view_context(), &detail());
     let screen = app.render().text();
     assert!(
@@ -115,8 +115,8 @@ fn the_related_tab_lists_the_related_videos_in_one_column() {
     let (app, ctx) = fixture();
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Related);
-    let card = |bvid: &str, title: &str| crate::domain::model::Card {
+        .set_tab(crate::model::view::DetailTab::Related);
+    let card = |bvid: &str, title: &str| crate::model::Card {
         id: ContentId::bilibili(bvid, 1),
         author_id: AuthorId::bilibili(3),
         title: title.to_string(),
@@ -161,7 +161,7 @@ fn the_related_tab_lists_the_related_videos_in_one_column() {
     // opens a hidden card.
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Info);
+        .set_tab(crate::model::view::DetailTab::Info);
     render_video_detail(&ctx.view_context(), &detail);
     app.render();
     assert!(ctx.ui.selected_card().is_none());
@@ -197,7 +197,7 @@ fn the_related_tab_says_when_there_are_no_related_videos() {
     let (app, ctx) = fixture();
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Related);
+        .set_tab(crate::model::view::DetailTab::Related);
     render_video_detail(&ctx.view_context(), &detail());
     let screen = app.render().text();
     assert!(screen.contains("暂无相关视频"), "{screen}");
@@ -212,10 +212,10 @@ fn related_cards_stand_out_from_the_side_panel_in_borderless_mode() {
     app.app().set_theme(theme);
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Related);
+        .set_tab(crate::model::view::DetailTab::Related);
     let mut detail = detail();
     let card = |title: &str| {
-        Arc::new(crate::domain::model::Card {
+        Arc::new(crate::model::Card {
             id: ContentId::bilibili("BV1xx411c7mA", 1),
             author_id: AuthorId::bilibili(3),
             title: title.to_string(),
@@ -254,9 +254,9 @@ fn a_theme_switch_on_the_related_tab_redraws_the_whole_video_page() {
     let (app, ctx) = fixture();
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::domain::model::view::DetailTab::Related);
+        .set_tab(crate::model::view::DetailTab::Related);
     let mut detail = detail();
-    detail.related = vec![Arc::new(crate::domain::model::Card {
+    detail.related = vec![Arc::new(crate::model::Card {
         id: ContentId::bilibili("BV1xx411c7mA", 1),
         author_id: AuthorId::bilibili(3),
         title: "相关甲".to_string(),

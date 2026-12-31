@@ -10,7 +10,7 @@ mod user;
 pub(crate) use mine::render_mine;
 pub(crate) use user::{paint_follow_label, render_user};
 
-use crate::domain::model::Profile;
+use crate::model::Profile;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
