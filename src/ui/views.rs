@@ -4,10 +4,10 @@
 //! pages render.
 
 use crate::model::Thread;
+use crate::model::interaction::{CommentSort, DetailTab, VideoActions};
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::preferences::{NavPosition, StyleMode};
 use crate::model::source::{AuthorId, ContentId};
-use crate::model::view::{CommentSort, DetailTab, VideoActions};
 use crate::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;

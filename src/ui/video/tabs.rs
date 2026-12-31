@@ -7,7 +7,7 @@ use super::info::fill_video_info;
 use super::parts::parts_list;
 use super::related::fill_video_related;
 use crate::action::Action;
-use crate::model::view::{CommentSort, DetailTab};
+use crate::model::interaction::{CommentSort, DetailTab};
 use crate::ui::components::Tab;
 use crate::ui::layouts::Grid;
 use crate::ui::layouts::detail::DetailSide;

@@ -6,10 +6,10 @@
 //! controller importing it from the view's state.
 
 use crate::model::Card;
+use crate::model::interaction::{CommentSort, DetailTab};
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
 use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
 use crate::model::source::{AuthorId, Capabilities, ContentId};
-use crate::model::view::{CommentSort, DetailTab};
 use crate::quality::Quality;
 use std::sync::Arc;
 use std::time::Duration;

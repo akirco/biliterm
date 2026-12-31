@@ -1,7 +1,7 @@
 use super::*;
 use crate::api::Answer;
+use crate::model::interaction::Flag;
 use crate::model::page::Page;
-use crate::model::view::Flag;
 use crate::model::{Card, Loaded, MessageLine};
 
 /// The first cell of `symbol` in the frame.
@@ -370,7 +370,7 @@ fn escape_blurs_the_comment_field_before_leaving_the_video() {
     crate::event::install(&ctx);
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::model::view::DetailTab::Comments);
+        .set_tab(crate::model::interaction::DetailTab::Comments);
     render_video_detail(&ctx.view_context(), &detail());
     app.render();
 

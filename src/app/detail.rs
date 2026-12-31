@@ -1,9 +1,9 @@
 //! The video detail page's state, kept while the user scrolls and plays.
 
 use crate::model::Card;
+use crate::model::interaction::{CommentSort, DetailTab, Flag, VideoActions};
 use crate::model::page::{Page, Screen};
 use crate::model::source::ContentId;
-use crate::model::view::{CommentSort, DetailTab, Flag, VideoActions};
 use crate::quality::Quality;
 use crate::ui::view::DetailView;
 use std::collections::HashMap;

@@ -37,8 +37,8 @@ use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::app::settings::SettingsState;
 use crate::cache::Cache;
+use crate::model::interaction::Flag;
 use crate::model::source::{Capabilities, ContentId};
-use crate::model::view::Flag;
 use crate::ui::view::{Images, PlaybackService, Ui, ViewContext, Viewer};
 
 use bili::BiliClient;

@@ -8,7 +8,7 @@ pub(super) use button::hover_button;
 
 use super::VideoPageCtx;
 use crate::action::Action;
-use crate::model::view::Flag;
+use crate::model::interaction::Flag;
 use crate::ui::components::text_button;
 use crate::ui::state::Ui;
 use opentui::prelude::*;
