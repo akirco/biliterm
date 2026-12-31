@@ -32,7 +32,7 @@ fn find_cell(capture: &opentui::native::Capture, symbol: &str) -> Option<(u32, u
 static TRENDING_CACHE: std::sync::Mutex<()> = std::sync::Mutex::new(());
 
 mod following;
+mod list;
 mod messages;
-mod pages;
 mod profile;
 mod search;
