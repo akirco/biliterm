@@ -43,5 +43,6 @@ mod sizes;
 mod state;
 mod style;
 mod video;
+mod views;
 
 pub(crate) use facade::{detail, dialog, layout, page, toast, view};

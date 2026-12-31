@@ -1,12 +1,12 @@
 //! The application's settings: the single owner of the choices the settings
 //! page edits and the file stores.
 
-use crate::model::view::SettingsView;
 use crate::settings::{
     BorderKind, DEFAULT_DOWNLOAD_PARALLEL, DEFAULT_MPV_BACKGROUND, DEFAULT_TTL_MINUTES,
     DOWNLOAD_PARALLEL_CHOICES, NavPosition, Settings, StyleMode,
 };
 use crate::theme;
+use crate::ui::view::SettingsView;
 
 /// The current settings, kept by the controller rather than the view.
 #[derive(Clone, Debug)]

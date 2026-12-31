@@ -3,8 +3,8 @@
 
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::source::AuthorId;
-use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
+use crate::ui::view::PageView;
 use std::rc::Rc;
 
 /// A counter that marks the latest request for a screen. An answer carrying an
