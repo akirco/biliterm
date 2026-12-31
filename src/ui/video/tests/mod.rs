@@ -7,7 +7,7 @@ use crate::api::{BiliProvider, Provider};
 use crate::model::VideoComment;
 use crate::model::VideoPart;
 use crate::model::page::Screen;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::settings::StyleMode;
 use crate::theme;
 use crate::ui::layouts::build;

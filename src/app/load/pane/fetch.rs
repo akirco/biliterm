@@ -3,7 +3,7 @@
 use crate::App;
 use crate::api::ApiError;
 use crate::cache::Cache;
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::model::{Card, MessageLine};
 use crate::ui::ViewContext;
 use opentui::prelude::View;

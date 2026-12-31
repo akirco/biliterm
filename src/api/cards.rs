@@ -2,7 +2,7 @@
 
 use crate::api::{ApiError, expect_data};
 use crate::model::Card;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::text::{clean, normalize_pic, parse_clock};
 use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};

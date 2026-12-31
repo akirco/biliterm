@@ -5,7 +5,7 @@
 //! through the [`facade`] surface so the view's internal modules stay private.
 
 use crate::model::page::Page;
-use crate::model::provider::Capabilities;
+use crate::model::source::Capabilities;
 
 /// One sidebar entry: the page it opens, its icon, and its label.
 pub(crate) type NavEntry = (Page, &'static str, &'static str);

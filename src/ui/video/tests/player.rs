@@ -406,12 +406,12 @@ struct Restricted {
 }
 
 impl Provider for Restricted {
-    fn source(&self) -> crate::model::provider::Source {
-        crate::model::provider::Source::YouTube
+    fn source(&self) -> crate::model::source::Source {
+        crate::model::source::Source::YouTube
     }
 
-    fn capabilities(&self) -> crate::model::provider::Capabilities {
-        crate::model::provider::Capabilities {
+    fn capabilities(&self) -> crate::model::source::Capabilities {
+        crate::model::source::Capabilities {
             like: false,
             coin: false,
             favorite: false,
@@ -422,7 +422,7 @@ impl Provider for Restricted {
             external_play: false,
             history_report: false,
             messages: false,
-            ..crate::model::provider::Capabilities::bilibili()
+            ..crate::model::source::Capabilities::bilibili()
         }
     }
 

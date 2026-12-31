@@ -3,7 +3,7 @@
 use crate::App;
 use crate::action::Action;
 use crate::model::page::{Page, PageRequest};
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::ui::notify_toast;
 
 /// Unfollow `mid` and refresh the list, dropping the cached pages so the user

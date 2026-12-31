@@ -1,7 +1,7 @@
 //! Playback actions that go outside the built-in player.
 
 use crate::App;
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::quality::Quality;
 use crate::ui::notify_toast;
 

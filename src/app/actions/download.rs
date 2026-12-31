@@ -3,7 +3,7 @@
 use crate::App;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::ui::notify_toast;
 
 pub(crate) fn add(app: &App, card: &Card) {

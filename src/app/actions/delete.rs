@@ -7,7 +7,7 @@
 
 use crate::App;
 use crate::model::page::{Page, PageRequest, Screen};
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::model::{Card, Loaded};
 use crate::ui::notify_toast;
 use std::rc::Rc;

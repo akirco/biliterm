@@ -8,7 +8,7 @@ mod geometry;
 mod state;
 
 use crate::model::Card;
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::theme::ThemeExt;
 use crate::ui::components::{DownloadCard, DownloadItem, RelatedCard, VideoCard};
 use crate::ui::components::{Tooltip, add_notice};
@@ -590,7 +590,7 @@ mod tests {
             .map(|index| {
                 Arc::new(Card {
                     id: ContentId::bilibili(format!("BV{index}"), 1),
-                    author_id: crate::model::provider::AuthorId::bilibili(2),
+                    author_id: crate::model::source::AuthorId::bilibili(2),
                     title: format!("视频 {index}"),
                     author: "作者".to_string(),
                     cover: format!("cover-{index}"),

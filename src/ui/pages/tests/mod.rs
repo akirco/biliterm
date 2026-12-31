@@ -3,7 +3,7 @@
 
 use super::*;
 use crate::api::Provider;
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::model::{FollowUser, MessageThread, Profile};
 use crate::settings::StyleMode;
 use crate::test_support::{Fake, card, filled_fixture, fixture};

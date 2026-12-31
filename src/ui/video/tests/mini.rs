@@ -1,6 +1,6 @@
 use super::*;
 use crate::model::page::{Page, Screen};
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::Duration;

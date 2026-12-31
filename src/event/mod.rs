@@ -151,7 +151,7 @@ mod tests {
 
         fn user(
             &self,
-            _author: crate::model::provider::AuthorId,
+            _author: crate::model::source::AuthorId,
         ) -> crate::api::Answer<crate::model::Loaded> {
             Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
                 String::new(),
@@ -160,7 +160,7 @@ mod tests {
 
         fn user_videos(
             &self,
-            _author: crate::model::provider::AuthorId,
+            _author: crate::model::source::AuthorId,
             _page: u32,
         ) -> crate::api::Answer<Vec<crate::model::Card>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
@@ -198,8 +198,8 @@ mod tests {
             .borrow_mut()
             .enter(Screen::List(crate::model::page::Page::Recommend));
         let card = crate::model::Card {
-            id: crate::model::provider::ContentId::bilibili("BV1xx411c7mD", 1),
-            author_id: crate::model::provider::AuthorId::bilibili(2),
+            id: crate::model::source::ContentId::bilibili("BV1xx411c7mD", 1),
+            author_id: crate::model::source::AuthorId::bilibili(2),
             title: "下载的视频".to_string(),
             author: "作者".to_string(),
             cover: String::new(),
@@ -240,8 +240,8 @@ mod tests {
             .borrow_mut()
             .enter(Screen::List(crate::model::page::Page::Recommend));
         let card = |bvid: &str| crate::model::Card {
-            id: crate::model::provider::ContentId::bilibili(bvid, 1),
-            author_id: crate::model::provider::AuthorId::bilibili(2),
+            id: crate::model::source::ContentId::bilibili(bvid, 1),
+            author_id: crate::model::source::AuthorId::bilibili(2),
             title: bvid.to_string(),
             author: "作者".to_string(),
             cover: String::new(),
@@ -280,8 +280,8 @@ mod tests {
             .borrow_mut()
             .enter(Screen::List(crate::model::page::Page::Download));
         let card = crate::model::Card {
-            id: crate::model::provider::ContentId::bilibili("BVtestdelete", 1),
-            author_id: crate::model::provider::AuthorId::bilibili(2),
+            id: crate::model::source::ContentId::bilibili("BVtestdelete", 1),
+            author_id: crate::model::source::AuthorId::bilibili(2),
             title: "要删掉的下载".to_string(),
             author: "作者".to_string(),
             cover: String::new(),

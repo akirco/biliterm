@@ -5,7 +5,7 @@ use crate::app::load;
 use crate::app::login;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 
 impl App {
     /// The screen currently showing.

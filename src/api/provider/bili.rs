@@ -6,7 +6,7 @@ use crate::api::ApiError;
 use crate::api::auth::{LoginPoll, LoginQr};
 use crate::api::video::VideoPayload;
 use crate::model::page::Page;
-use crate::model::provider::{AuthorId, Capabilities, ContentId, Source};
+use crate::model::source::{AuthorId, Capabilities, ContentId, Source};
 use crate::model::{Card, Loaded, MessageLine, VideoComment};
 use bili::BiliClient;
 

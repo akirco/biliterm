@@ -2,7 +2,7 @@
 
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::model::view::{CommentSort, DetailTab, DetailView, Flag, VideoActions};
 use crate::quality::Quality;
 use std::collections::HashMap;

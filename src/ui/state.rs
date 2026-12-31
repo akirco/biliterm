@@ -173,7 +173,7 @@ impl Ui {
     pub(crate) fn remove_card(
         &self,
         app: &opentui::prelude::App,
-        id: &crate::model::provider::ContentId,
+        id: &crate::model::source::ContentId,
         empty: &str,
     ) -> bool {
         self.slots

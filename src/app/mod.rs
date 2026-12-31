@@ -35,7 +35,7 @@ use crate::app::login::LoginState;
 use crate::app::page::PageState;
 use crate::app::settings::SettingsState;
 use crate::cache::Cache;
-use crate::model::provider::{Capabilities, ContentId};
+use crate::model::source::{Capabilities, ContentId};
 use crate::model::view::Flag;
 use crate::model::view::Viewer;
 use crate::ui::Ui;

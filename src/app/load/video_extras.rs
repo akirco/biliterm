@@ -10,7 +10,7 @@ use crate::api::VideoPayload;
 use crate::model::Loaded;
 use crate::model::VideoDetail;
 use crate::model::page::Screen;
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::model::view::Flag;
 use crate::ui::{fill_video_comments, fill_video_info, fill_video_related, paint_flag};
 use opentui::prelude::*;

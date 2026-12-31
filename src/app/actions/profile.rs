@@ -1,7 +1,7 @@
 //! User-page actions.
 
 use crate::App;
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::ui::notify_toast;
 
 /// Toggle following a user and run `done` so the view can repaint its label

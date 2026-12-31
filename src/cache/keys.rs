@@ -2,7 +2,7 @@
 //! as a file name.
 
 use crate::model::page::{Page, PageRequest};
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 
 // Keep the old file name so existing caches survive the rename.
 pub(super) const TRENDING_KEY: &str = "search-hot-50";

@@ -3,7 +3,7 @@
 
 use crate::model::Thread;
 use crate::model::page::{Page, Screen};
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::quality::Quality;
 use crate::settings::{NavPosition, StyleMode};
 use std::collections::HashMap;

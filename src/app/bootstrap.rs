@@ -5,7 +5,7 @@ use crate::api::{BiliProvider, Provider, Providers};
 use crate::app::load;
 use crate::app::login;
 use crate::event;
-use crate::model::provider::Source;
+use crate::model::source::Source;
 use crate::paths;
 use crate::settings;
 use crate::theme;

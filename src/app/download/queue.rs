@@ -2,7 +2,7 @@
 //! ids. No filesystem, timers, or controller state live here.
 
 use crate::model::Card;
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::model::stream::Stream;
 use crate::ui::{ActiveDownload, DownloadView};
 use std::sync::Arc;
@@ -140,7 +140,7 @@ impl DownloadQueue {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::provider::AuthorId;
+    use crate::model::source::AuthorId;
 
     fn card(bvid: &str) -> Card {
         Card {

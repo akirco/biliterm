@@ -1,7 +1,7 @@
 //! The video page's live widget handles, kept across re-renders so a theme
 //! change keeps the player, the bar, and the scroll state.
 
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::model::stream::Stream;
 use crate::ui::components::toast::Toast;
 use crate::ui::context::PlaybackService;

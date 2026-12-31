@@ -5,7 +5,7 @@ use crate::App;
 use crate::api::{Answer, Provider};
 use crate::model::Card;
 use crate::model::page::Page;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Loaded, MessageLine};
 use crate::settings::StyleMode;
 use crate::theme;

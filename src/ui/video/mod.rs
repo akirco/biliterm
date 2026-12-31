@@ -15,7 +15,7 @@ pub(crate) use slots::DetailSlots;
 
 use crate::action::Action;
 use crate::model::VideoDetail;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::model::view::VideoActions;
 use crate::quality::QualityCell;
 use crate::ui::context::ViewContext;

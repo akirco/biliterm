@@ -45,7 +45,7 @@ pub(crate) fn persist(queue: &DownloadQueue) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::provider::{AuthorId, ContentId};
+    use crate::model::source::{AuthorId, ContentId};
 
     fn card(bvid: &str) -> Card {
         Card {

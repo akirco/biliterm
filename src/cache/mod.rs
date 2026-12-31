@@ -13,7 +13,7 @@ mod keys;
 mod store;
 
 use crate::model::page::PageRequest;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use crate::paths;
 use serde::{Deserialize, Serialize};

@@ -3,7 +3,7 @@
 
 use crate::api::{ApiError, expect_data};
 use crate::model::VideoPart;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Card, VideoComment};
 use crate::text::{clean, normalize_pic};
 use bili::comment::CommentReply;

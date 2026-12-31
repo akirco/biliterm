@@ -1,7 +1,7 @@
 //! The active provider and the registry of available data sources.
 
 use crate::api::Provider;
-use crate::model::provider::{Capabilities, Source};
+use crate::model::source::{Capabilities, Source};
 use std::cell::Cell;
 use std::collections::HashMap;
 use std::sync::Arc;

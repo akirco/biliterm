@@ -1,7 +1,7 @@
 //! One video's download: the counters the UI watches, and the file the player
 //! reads while it is still being written.
 
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use std::path::PathBuf;
 use std::sync::Mutex;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};

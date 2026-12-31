@@ -6,7 +6,7 @@
 //! controller importing it from the view's state.
 
 use crate::model::Card;
-use crate::model::provider::{AuthorId, Capabilities, ContentId};
+use crate::model::source::{AuthorId, Capabilities, ContentId};
 use crate::model::view::{CommentSort, DetailTab};
 use crate::quality::Quality;
 use crate::settings::{BorderKind, NavPosition, StyleMode};

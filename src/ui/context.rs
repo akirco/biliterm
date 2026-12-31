@@ -6,7 +6,7 @@
 
 use crate::action::Action;
 use crate::model::Card;
-use crate::model::provider::{Capabilities, ContentId};
+use crate::model::source::{Capabilities, ContentId};
 use crate::model::stream::Stream;
 use crate::model::view::{DetailView, PageView, SettingsView, Viewer};
 use crate::ui::state::Ui;

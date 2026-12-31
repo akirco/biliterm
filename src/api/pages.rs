@@ -4,7 +4,7 @@
 use super::cards::{card_popular, card_recommend, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
 use std::sync::Arc;

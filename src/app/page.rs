@@ -2,7 +2,7 @@
 //! the selection each page keeps.
 
 use crate::model::page::{Page, Screen};
-use crate::model::provider::AuthorId;
+use crate::model::source::AuthorId;
 use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
 use std::rc::Rc;

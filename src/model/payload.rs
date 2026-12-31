@@ -3,7 +3,7 @@
 //! Nothing here knows which screen is showing. These types are the payloads
 //! that [`Loaded`] carries, so they are all serializable.
 
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
 
@@ -214,7 +214,7 @@ const _: () = {
 #[cfg(test)]
 mod tests {
     use super::{Card, VideoDetail};
-    use crate::model::provider::{AuthorId, ContentId};
+    use crate::model::source::{AuthorId, ContentId};
 
     #[test]
     fn a_detail_seeded_from_a_card_keeps_the_length() {

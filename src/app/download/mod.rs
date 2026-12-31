@@ -68,7 +68,7 @@ impl App {
     }
 
     /// Delete a downloaded video from the queue and the download folder.
-    pub(crate) fn remove_download(&self, id: &crate::model::provider::ContentId) -> bool {
+    pub(crate) fn remove_download(&self, id: &crate::model::source::ContentId) -> bool {
         let removed = self.downloads.borrow_mut().remove(id);
         if removed {
             store::persist(&self.downloads.borrow());

@@ -3,7 +3,7 @@
 
 use crate::App;
 use crate::model::Loaded;
-use crate::model::provider::{AuthorId, ContentId};
+use crate::model::source::{AuthorId, ContentId};
 use crate::model::view::{Flag, VideoActions};
 use crate::ui::notify_toast;
 use std::time::Duration;

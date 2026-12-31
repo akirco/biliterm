@@ -1,6 +1,6 @@
 //! Download file naming and discovery on disk.
 
-use crate::model::provider::ContentId;
+use crate::model::source::ContentId;
 use crate::paths;
 use std::path::PathBuf;
 

@@ -199,8 +199,8 @@ mod tests {
         let images = Images::new(|_, _| {});
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
-            id: crate::model::provider::ContentId::bilibili("BV1", 1),
-            author_id: crate::model::provider::AuthorId::bilibili(2),
+            id: crate::model::source::ContentId::bilibili("BV1", 1),
+            author_id: crate::model::source::AuthorId::bilibili(2),
             title: "标题".to_string(),
             author: "作者".to_string(),
             cover: String::new(),
