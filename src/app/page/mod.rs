@@ -1,10 +1,13 @@
 //! The list screen state: which sidebar page is showing, its page number, and
 //! the selection each page keeps.
 
+mod selection;
+
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::source::AuthorId;
 use crate::model::{Loaded, Thread};
 use crate::ui::view::PageView;
+use selection::{PageSelection, turn};
 use std::rc::Rc;
 
 /// A counter that marks the latest request for a screen. An answer carrying an
@@ -43,19 +46,7 @@ pub struct PageState {
     generation: Generation,
     last_loaded: Option<Rc<Loaded>>,
     last_loaded_page: Option<Page>,
-    following_mid: Option<Rc<AuthorId>>,
-    following_page: u32,
-    favorite_media_id: Option<i64>,
-    favorite_page: u32,
-    /// The user whose homepage is open, and the screen it returns to.
-    user_mid: Option<AuthorId>,
-    user_back: Screen,
-    /// The follow state a homepage toggled this session, with the mid it
-    /// belongs to. The cached profile may still carry the older relation.
-    user_following: Option<(Rc<AuthorId>, bool)>,
-    /// The conversation the 消息 page has open. The id and the name are always
-    /// set together, so they are one value rather than two options.
-    message: Option<Rc<Thread>>,
+    selection: PageSelection,
 }
 
 impl Default for PageState {
@@ -71,14 +62,7 @@ impl Default for PageState {
             generation: Generation::default(),
             last_loaded: None,
             last_loaded_page: None,
-            following_mid: None,
-            following_page: 1,
-            favorite_media_id: None,
-            favorite_page: 1,
-            user_mid: None,
-            user_back: Screen::List(Page::Recommend),
-            user_following: None,
-            message: None,
+            selection: PageSelection::default(),
         }
     }
 }
@@ -94,10 +78,10 @@ impl PageState {
             download_tab: self.download_tab,
             message_tab: self.message_tab,
             mine_tab: self.mine_tab,
-            following_mid: self.following_mid.clone(),
-            favorite_media_id: self.favorite_media_id,
-            user_following: self.user_following.clone(),
-            message: self.message.clone(),
+            following_mid: self.selection.following_mid(),
+            favorite_media_id: self.selection.favorite_media_id(),
+            user_following: self.selection.user_following(),
+            message: self.selection.message(),
         }
     }
 
@@ -145,31 +129,31 @@ impl PageState {
     }
 
     pub(crate) fn following_mid(&self) -> Option<AuthorId> {
-        self.following_mid.as_deref().cloned()
+        self.selection.following_mid().as_deref().cloned()
     }
 
     pub(crate) fn following_page(&self) -> u32 {
-        self.following_page.max(1)
+        self.selection.following_page()
     }
 
     pub(crate) fn favorite_page(&self) -> u32 {
-        self.favorite_page.max(1)
+        self.selection.favorite_page()
     }
 
     pub(crate) fn favorite_media_id(&self) -> Option<i64> {
-        self.favorite_media_id
+        self.selection.favorite_media_id()
     }
 
     pub(crate) fn user_mid(&self) -> Option<AuthorId> {
-        self.user_mid.clone()
+        self.selection.user_mid()
     }
 
     pub(crate) fn user_back(&self) -> Screen {
-        self.user_back
+        self.selection.user_back()
     }
 
     pub(crate) fn message(&self) -> Option<Rc<Thread>> {
-        self.message.clone()
+        self.selection.message()
     }
 
     /// Point the state at `screen` without loading it.
@@ -234,49 +218,24 @@ impl PageState {
         self.last_loaded_page = self.screen.list();
     }
 
-    /// Record the selection a freshly loaded list page implies, so the snapshot
-    /// handed to the view already names a selected user, folder, or conversation.
+    /// Record the selection a freshly loaded list page implies.
     pub(crate) fn normalize_selection(&mut self, loaded: &Loaded) {
-        match loaded {
-            Loaded::Following(users, _) if !users.is_empty() => {
-                let missing = self
-                    .following_mid
-                    .as_ref()
-                    .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid.as_ref()));
-                if missing {
-                    self.following_mid = Some(Rc::new(users[0].mid.clone()));
-                }
-            }
-            Loaded::Favorites(folders) if !folders.is_empty() => {
-                let missing = self
-                    .favorite_media_id
-                    .is_none_or(|id| !folders.iter().any(|folder| folder.media_id == id));
-                if missing {
-                    self.favorite_media_id = Some(folders[0].media_id);
-                }
-            }
-            Loaded::Messages(threads) if !threads.is_empty() && self.message.is_none() => {
-                self.message = Some(Rc::new(Thread::from(&threads[0])));
-            }
-            _ => {}
-        }
+        self.selection.normalize(loaded);
     }
 
     /// Pick a followed user and reset their upload list to the first page.
     pub(crate) fn select_following(&mut self, mid: AuthorId) {
-        self.following_mid = Some(Rc::new(mid));
-        self.following_page = 1;
+        self.selection.select_following(mid);
     }
 
     /// Pick a favorites folder and reset its contents to the first page.
     pub(crate) fn select_folder(&mut self, media_id: i64) {
-        self.favorite_media_id = Some(media_id);
-        self.favorite_page = 1;
+        self.selection.select_folder(media_id);
     }
 
     /// Open a conversation without changing the tab.
     pub(crate) fn select_thread(&mut self, thread: Thread) {
-        self.message = Some(Rc::new(thread));
+        self.selection.select_thread(thread);
     }
 
     /// Open the 消息 page on a conversation, starting on the 私信 tab.
@@ -287,54 +246,29 @@ impl PageState {
 
     /// Turn one page of the selected followed user's uploads.
     pub(crate) fn change_following_page(&mut self, delta: i32) {
-        if delta < 0 {
-            self.following_page = self.following_page.saturating_sub(1).max(1);
-        } else {
-            self.following_page = self.following_page.saturating_add(1);
-        }
+        self.selection.change_following_page(delta);
     }
 
     /// Turn a list page, using the page's own cursor for split pages.
     pub(crate) fn turn_page(&mut self, page: Page, delta: i32) {
         match page {
             Page::Following => {
-                if delta < 0 {
-                    self.page_no = self.page_no.saturating_sub(1).max(1);
-                } else {
-                    self.page_no = self.page_no.saturating_add(1);
-                }
-                self.following_page = 1;
+                self.page_no = turn(self.page_no, delta);
+                self.selection.reset_following_page();
             }
-            Page::Favorites => {
-                if delta < 0 {
-                    self.favorite_page = self.favorite_page.saturating_sub(1).max(1);
-                } else {
-                    self.favorite_page = self.favorite_page.saturating_add(1);
-                }
-            }
-            _ => {
-                if delta < 0 {
-                    self.page_no = self.page_no.saturating_sub(1).max(1);
-                } else {
-                    self.page_no = self.page_no.saturating_add(1);
-                }
-            }
+            Page::Favorites => self.selection.change_favorite_page(delta),
+            _ => self.page_no = turn(self.page_no, delta),
         }
     }
 
     /// Open a user's homepage over the current screen, returning to `back`.
     pub(crate) fn open_user(&mut self, author: AuthorId, back: Screen) {
-        // A different user starts from the relation its profile carries.
-        if self.user_mid.as_ref() != Some(&author) {
-            self.user_following = None;
-        }
-        self.user_mid = Some(author);
-        self.user_back = back;
+        self.selection.open_user(author, back);
         self.screen = Screen::User;
     }
 
     /// Remember the follow state a homepage toggled, with the user it belongs to.
     pub(crate) fn remember_user_following(&mut self, author: AuthorId, following: bool) {
-        self.user_following = Some((Rc::new(author), following));
+        self.selection.remember_user_following(author, following);
     }
 }
