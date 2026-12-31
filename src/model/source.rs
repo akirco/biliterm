@@ -170,10 +170,27 @@ impl Capabilities {
         }
     }
 
-    /// A provider with no optional features (useful for fallbacks and tests).
-    #[cfg(test)]
-    pub(crate) const fn none() -> Self {
-        Self {
+    pub(crate) fn supports_page(self, page: Page) -> bool {
+        match page {
+            Page::Recommend => self.recommend,
+            Page::Popular => self.popular,
+            Page::Following => self.following,
+            Page::Messages => self.messages,
+            Page::Search => self.search,
+            Page::History => self.history,
+            Page::Favorites => self.favorites,
+            Page::Download => self.download,
+            Page::Mine => self.mine,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    const fn no_capabilities() -> Capabilities {
+        Capabilities {
             recommend: false,
             popular: false,
             following: false,
@@ -197,25 +214,6 @@ impl Capabilities {
         }
     }
 
-    pub(crate) fn supports_page(self, page: Page) -> bool {
-        match page {
-            Page::Recommend => self.recommend,
-            Page::Popular => self.popular,
-            Page::Following => self.following,
-            Page::Messages => self.messages,
-            Page::Search => self.search,
-            Page::History => self.history,
-            Page::Favorites => self.favorites,
-            Page::Download => self.download,
-            Page::Mine => self.mine,
-        }
-    }
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-
     #[test]
     fn bilibili_supports_every_page() {
         let capabilities = Capabilities::bilibili();
@@ -236,7 +234,7 @@ mod tests {
 
     #[test]
     fn empty_capabilities_support_no_page() {
-        let capabilities = Capabilities::none();
+        let capabilities = no_capabilities();
         assert!(!capabilities.supports_page(Page::Recommend));
         assert!(!capabilities.supports_page(Page::Messages));
     }

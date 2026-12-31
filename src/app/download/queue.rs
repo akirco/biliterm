@@ -129,13 +129,10 @@ impl DownloadQueue {
             downloaded: self.downloaded(),
         }
     }
-
-    #[cfg(test)]
-    pub(crate) fn set_active_for_test(&mut self, index: usize, stream: Arc<Stream>) {
-        let id = self.items[index].id.clone();
-        self.active.push((id, stream));
-    }
 }
+
+#[cfg(test)]
+mod test_support;
 
 #[cfg(test)]
 mod tests {

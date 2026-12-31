@@ -6,6 +6,8 @@
 mod card;
 mod geometry;
 mod state;
+#[cfg(test)]
+mod test_support;
 
 use crate::model::Card;
 use crate::model::source::ContentId;
@@ -124,16 +126,6 @@ impl Grid {
             .scroll
             .scroll_to(position.scroll.0, position.scroll.1);
         self.inner.sync_visible();
-    }
-
-    #[cfg(test)]
-    pub(crate) fn scroll_position(&self) -> (f64, f64) {
-        self.inner.scroll.scroll_position()
-    }
-
-    #[cfg(test)]
-    pub(crate) fn scroll_to_for_test(&self, x: f64, y: f64) {
-        self.inner.scroll.scroll_to(x, y);
     }
 
     /// Remove one card from the grid in place, keeping the selection on a

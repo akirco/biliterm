@@ -11,6 +11,8 @@
 
 mod keys;
 mod store;
+#[cfg(test)]
+mod test_support;
 
 use crate::model::page::{PageRequest, PageTab};
 use crate::model::source::{AuthorId, ContentId};
@@ -104,16 +106,6 @@ impl Cache {
         }
         Self {
             dir,
-            ttl_seconds: AtomicU64::new(DEFAULT_TTL_SECONDS),
-        }
-    }
-
-    /// A cache rooted at `dir`, for tests.
-    #[cfg(test)]
-    fn in_dir(dir: PathBuf) -> Self {
-        ensure_schema(&dir);
-        Self {
-            dir: Some(dir),
             ttl_seconds: AtomicU64::new(DEFAULT_TTL_SECONDS),
         }
     }
@@ -281,11 +273,6 @@ impl Cache {
             return None;
         }
         Some(entry.keywords)
-    }
-
-    #[cfg(test)]
-    pub(crate) fn remove_trending(&self) {
-        self.remove_key(keys::TRENDING_KEY);
     }
 
     pub(crate) fn store_trending(&self, keywords: &[String]) {

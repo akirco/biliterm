@@ -25,6 +25,8 @@ mod navigation;
 pub(crate) mod page;
 mod prefs;
 mod settings;
+#[cfg(test)]
+mod test_support;
 
 pub use bootstrap::run;
 
@@ -148,26 +150,6 @@ impl App {
     /// What the active provider supports.
     pub(crate) fn capabilities(&self) -> Capabilities {
         self.providers.capabilities()
-    }
-
-    /// A copy of this app that shares its state and view handles but talks to
-    /// a different provider. Only the page tests need it, to swap in a fake.
-    #[cfg(test)]
-    pub(crate) fn with_provider(&self, provider: Arc<dyn Provider>) -> Self {
-        Self(Rc::new(AppInner {
-            tui: self.tui.clone(),
-            client: self.client.clone(),
-            providers: crate::test_support::providers(provider.clone()),
-            cache: self.cache.clone(),
-            page: self.page.clone(),
-            detail: self.detail.clone(),
-            login: self.login.clone(),
-            downloads: self.downloads.clone(),
-            settings: self.settings.clone(),
-            ui: self.ui.clone(),
-            images: images_service(&self.tui, provider.clone()),
-            playback: playback_service(&self.tui, &self.client, provider),
-        }))
     }
 
     /// The handle a widget handler should keep: it does not own the app or its
