@@ -291,7 +291,7 @@ mod tests {
         {
             let mut queue = app.downloads.borrow_mut();
             queue.add(card);
-            queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+            queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
         }
         crate::ui::render(
             &app.view_context(),

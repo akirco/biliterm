@@ -49,18 +49,18 @@ pub(crate) struct Stream {
     /// reading the same file as it grows.
     pub path: PathBuf,
     /// Empty file written once the body was read to the end.
-    pub(super) marker: PathBuf,
+    pub(crate) marker: PathBuf,
     /// Bytes on disk.
-    pub(super) done: AtomicU64,
+    pub(crate) done: AtomicU64,
     /// Bytes expected, when the server said.
-    pub(super) total: AtomicU64,
-    pub(super) complete: AtomicBool,
+    pub(crate) total: AtomicU64,
+    pub(crate) complete: AtomicBool,
     /// Set when the stream is replaced, so the old download stops early.
-    pub(super) cancel: AtomicBool,
+    pub(crate) cancel: AtomicBool,
     /// Set when the downloaded file is being deleted, so the task removes the
     /// partial file when it stops instead of leaving it behind.
-    pub(super) discard: AtomicBool,
-    pub(super) error: Mutex<Option<String>>,
+    pub(crate) discard: AtomicBool,
+    pub(crate) error: Mutex<Option<String>>,
 }
 
 impl Stream {
@@ -95,7 +95,7 @@ impl Stream {
     }
 
     /// Ask the download to stop at the next chunk.
-    pub(super) fn cancel(&self) {
+    pub(crate) fn cancel(&self) {
         self.cancel.store(true, Ordering::Relaxed);
     }
 

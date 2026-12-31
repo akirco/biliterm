@@ -148,7 +148,7 @@ fn the_download_page_lists_only_active_downloads_in_the_progress_tab() {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "第一个下载"));
         queue.add(card("BV2", "第二个下载"));
-        queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
@@ -183,7 +183,7 @@ fn the_active_download_draws_a_progress_bar() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "正在下载"));
-        queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
@@ -200,8 +200,8 @@ fn parallel_downloads_each_get_a_progress_bar() {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "第一个"));
         queue.add(card("BV2", "第二个"));
-        queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
-        queue.set_active_for_test(1, Arc::new(crate::playback::Stream::test_stream(3, 4)));
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(3, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
@@ -225,7 +225,7 @@ fn the_downloaded_tab_lists_finished_downloads() {
         queue.add(card("BV1", "已经下好"));
         queue.mark_completed(&crate::model::provider::ContentId::bilibili("BV1", 1));
         queue.add(card("BV2", "正在下载"));
-        queue.set_active_for_test(1, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let screen = f.app.render().text();
@@ -470,7 +470,7 @@ fn the_cancel_button_removes_the_active_download() {
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVcancel", "测试下载项"));
-        queue.set_active_for_test(0, Arc::new(crate::playback::Stream::test_stream(1, 4)));
+        queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
     render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
     let capture = f.app.render();

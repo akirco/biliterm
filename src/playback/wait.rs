@@ -1,6 +1,6 @@
 //! Waiting for a download to reach a point, without blocking the UI thread.
 
-use super::stream::Stream;
+use crate::model::stream::Stream;
 use opentui::prelude::*;
 use std::sync::Arc;
 use std::time::Duration;
@@ -19,7 +19,7 @@ pub(crate) fn when(
     app: &App,
     stream: &Arc<Stream>,
     ready: impl Fn(&Stream) -> bool + Send + 'static,
-    callback: impl FnOnce(&mut Cx<'_>, bool) + 'static,
+    callback: impl FnOnce(&App, bool) + 'static,
 ) {
     // The spawned task outlives this call, so it keeps the stream alive.
     let watched = stream.clone();
@@ -33,7 +33,7 @@ pub(crate) fn when(
         }
         ready(&watched)
     };
-    let _ = app.spawn(future, move |cx, met| callback(cx, met));
+    let _ = app.spawn(future, move |cx, met| callback(cx.app(), met));
 }
 
 /// Wait for the next megabyte, so a player that caught up with the download
@@ -41,7 +41,7 @@ pub(crate) fn when(
 pub(crate) fn when_more(
     app: &App,
     stream: &Arc<Stream>,
-    callback: impl FnOnce(&mut Cx<'_>, bool) + 'static,
+    callback: impl FnOnce(&App, bool) + 'static,
 ) {
     let seen = stream.progress().done;
     when(
@@ -57,7 +57,7 @@ pub(crate) fn when_more(
 pub(crate) fn when_complete(
     app: &App,
     stream: &Arc<Stream>,
-    callback: impl FnOnce(&mut Cx<'_>, bool) + 'static,
+    callback: impl FnOnce(&App, bool) + 'static,
 ) {
     let watched = stream.clone();
     let future = async move {
@@ -66,5 +66,5 @@ pub(crate) fn when_complete(
         }
         watched.is_complete()
     };
-    let _ = app.spawn(future, move |cx, complete| callback(cx, complete));
+    let _ = app.spawn(future, move |cx, complete| callback(cx.app(), complete));
 }

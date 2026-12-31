@@ -1,8 +1,8 @@
 //! Starting a download, resuming one, and stopping it.
 
-use super::stream::Stream;
 use crate::api::Provider;
 use crate::model::provider::ContentId;
+use crate::model::stream::Stream;
 use crate::paths;
 use bili::BiliClient;
 use opentui::prelude::*;

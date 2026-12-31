@@ -2,8 +2,9 @@
 //! change keeps the player, the bar, and the scroll state.
 
 use crate::model::provider::ContentId;
-use crate::playback::Stream;
+use crate::model::stream::Stream;
 use crate::ui::components::toast::Toast;
+use crate::ui::context::PlaybackService;
 use crate::ui::layouts::Grid;
 use crate::ui::state::Ui;
 use opentui::prelude::*;
@@ -144,6 +145,7 @@ impl DetailSlots {
 #[derive(Clone)]
 pub(crate) struct PlaybackHandles {
     pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
+    pub playback: PlaybackService,
     pub actions: AppProxy,
     pub toast: Toast,
 }
@@ -151,20 +153,26 @@ pub(crate) struct PlaybackHandles {
 impl Ui {
     /// The handles the player needs, taken separately so a player handler does
     /// not hold the whole `Ui`.
-    pub(crate) fn playback(&self) -> PlaybackHandles {
+    pub(crate) fn playback(&self, playback: &PlaybackService) -> PlaybackHandles {
         PlaybackHandles {
             stream: self.detail.player.stream.clone(),
+            playback: playback.clone(),
             actions: self.actions.clone(),
             toast: self.toast.clone(),
         }
     }
 
-    /// Drop the player, its widgets, and its download when the video page is
-    /// left. A partial download stays on disk for the next visit.
+    /// Drop the player and its widgets when the video page is left. A partial
+    /// download stays on disk for the next visit.
     pub(crate) fn leave_video(&self, tui: &opentui::prelude::App) {
         self.mini.hide();
         self.detail.clear_video(tui, &self.hover);
-        crate::playback::stop(&mut self.detail.player.stream.borrow_mut());
+    }
+
+    /// Take the active stream out of the player slot so the controller can
+    /// stop it.
+    pub(crate) fn take_playback_stream(&self) -> Option<Arc<Stream>> {
+        self.detail.player.stream.borrow_mut().take()
     }
 
     /// Move the live player into the mini window, keeping its timer and

@@ -5,8 +5,8 @@
 use crate::App;
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
+use crate::model::stream::Stream;
 use crate::paths;
-use crate::playback::Stream;
 use crate::quality::Quality;
 use crate::ui::{ActiveDownload, DownloadView};
 use std::sync::Arc;
@@ -247,7 +247,7 @@ impl App {
                 .active
                 .push((id.clone(), stream.clone()));
             let weak = self.weak();
-            crate::playback::when_complete(&self.tui, &stream, move |_cx, complete| {
+            crate::playback::when_complete(&self.tui, &stream, move |_app, complete| {
                 if let Some(app) = weak.upgrade() {
                     {
                         let mut queue = app.downloads.borrow_mut();

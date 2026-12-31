@@ -5,6 +5,7 @@
 pub(crate) mod page;
 mod payload;
 pub(crate) mod provider;
+pub(crate) mod stream;
 pub(crate) mod view;
 
 pub(crate) use payload::{

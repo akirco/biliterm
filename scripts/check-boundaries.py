@@ -147,6 +147,7 @@ for path in each("ui"):
             "crate::cache::",
             "crate::api::fetch_",
             "crate::api::Provider",
+            "crate::playback::",
             "bili::BiliClient",
             "ctx.client",
             "base.client",

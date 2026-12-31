@@ -4,7 +4,7 @@
 
 use crate::action::Action;
 use crate::model::Card;
-use crate::playback::Stream;
+use crate::model::stream::Stream;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
 use crate::ui::context::Images;

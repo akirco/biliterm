@@ -2,6 +2,7 @@
 
 use super::super::VideoPageCtx;
 use crate::action::Action;
+use crate::model::stream::Stream;
 use crate::ui::components::toast::notify_toast;
 use crate::ui::video::slots::{PlaybackAction, PlaybackHandles};
 use opentui::prelude::*;
@@ -20,7 +21,7 @@ pub(super) fn open_stream(
     app: &App,
     view: &VideoView,
     handles: &PlaybackHandles,
-    stream: &Arc<crate::playback::Stream>,
+    stream: &Arc<Stream>,
     start_position: Duration,
 ) {
     // A stream that was replaced (another video, another quality, a page the
@@ -70,22 +71,27 @@ pub(super) fn open_stream(
     let view = view.clone();
     let handles = handles.clone();
     let next = stream.clone();
-    crate::playback::when_more(app, stream, move |cx, met| {
-        // The stream may have been replaced.
-        let current_stream = handles.stream.borrow().clone();
-        if !current_stream
-            .as_ref()
-            .is_some_and(|it| Arc::ptr_eq(it, &next))
-        {
-            return;
-        }
-        // No chunk arrived and nothing failed either: the download stalled.
-        if !met && next.failed().is_none() {
-            notify_toast(cx.app(), &handles.toast, "下载停滞，稍后再试");
-            return;
-        }
-        open_stream(cx.app(), &view, &handles, &next, start_position);
-    });
+    let playback = handles.playback.clone();
+    playback.when_more(
+        app,
+        stream,
+        Box::new(move |app, met| {
+            // The stream may have been replaced.
+            let current_stream = handles.stream.borrow().clone();
+            if !current_stream
+                .as_ref()
+                .is_some_and(|it| Arc::ptr_eq(it, &next))
+            {
+                return;
+            }
+            // No chunk arrived and nothing failed either: the download stalled.
+            if !met && next.failed().is_none() {
+                notify_toast(app, &handles.toast, "下载停滞，稍后再试");
+                return;
+            }
+            open_stream(app, &view, &handles, &next, start_position);
+        }),
+    );
 }
 
 /// Open a file already on disk (a download or a streaming cache hit) without
@@ -125,7 +131,7 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
     let quality = ctx.quality.clone();
     let cid = ctx.cid.clone();
     let position = ctx.position.clone();
-    let handles = ctx.ui.playback();
+    let handles = ctx.ui.playback(&ctx.playback);
     let playback = ctx.playback.clone();
     let tui = ctx.tui.clone();
     Rc::new(move || {
@@ -163,7 +169,7 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
                 playback.stop(&mut handles.stream.borrow_mut());
                 // A downloaded or cached copy plays straight from disk; only
                 // a video with no local file goes through the network stream.
-                if let Some(path) = crate::playback::local(&id, cid.get(), wanted.qn())
+                if let Some(path) = playback.local(&id, cid.get(), wanted.qn())
                     && open_local(&tui, &video, &handles, &path, start_position)
                 {
                     return;

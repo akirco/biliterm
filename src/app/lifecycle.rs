@@ -26,6 +26,8 @@ impl App {
             self.cache.restart_video(&video);
         }
         self.ui.leave_video(&self.tui);
+        let mut stream = self.ui.take_playback_stream();
+        self.playback.stop(&mut stream);
         self.detail.borrow_mut().leave_video();
     }
 

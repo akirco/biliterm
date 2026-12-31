@@ -6,7 +6,7 @@
 
 use crate::model::Card;
 use crate::model::provider::ContentId;
-use crate::playback::Stream;
+use crate::model::stream::Stream;
 use crate::theme::ThemeExt;
 use crate::ui::components::{
     DownloadCard, DownloadItem, RelatedCard, Tooltip, VideoCard, add_notice,

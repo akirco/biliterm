@@ -225,7 +225,8 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
 
 /// Keep the play glyph and the status line in step with the player.
 pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
-    let handles = ctx.ui.playback();
+    let handles = ctx.ui.playback(&ctx.playback);
+    let playback = ctx.playback.clone();
     let video_slot = Rc::downgrade(&ctx.ui.detail.player.video);
     let play_label = Rc::downgrade(&ctx.ui.detail.player.play_label);
     let status = Rc::downgrade(&ctx.ui.detail.player.status);
@@ -262,12 +263,17 @@ pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
                 }
                 let handles = handles.clone();
                 let next = stream.clone();
-                crate::playback::when_more(cx.app(), &stream, move |cx, _met| {
-                    if let Some(status) = &status {
-                        status.visible(false);
-                    }
-                    open_stream(cx.app(), &view, &handles, &next, start_position);
-                });
+                let playback = playback.clone();
+                playback.when_more(
+                    cx.app(),
+                    &stream,
+                    Box::new(move |app, _met| {
+                        if let Some(status) = &status {
+                            status.visible(false);
+                        }
+                        open_stream(app, &view, &handles, &next, start_position);
+                    }),
+                );
             } else {
                 if let Some(label) = &play_label {
                     label.set_text("\u{f04b}");

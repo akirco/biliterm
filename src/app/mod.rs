@@ -105,6 +105,10 @@ fn playback_service(
             crate::playback::start(&tui, &client, provider.clone(), id, cid, quality)
         },
         crate::playback::stop,
+        crate::playback::local,
+        |tui, stream, done| {
+            crate::playback::when_more(tui, stream, move |tui, met| done(tui, met));
+        },
     )
 }
 

@@ -7,8 +7,8 @@
 use crate::action::Action;
 use crate::model::Card;
 use crate::model::provider::{Capabilities, ContentId};
+use crate::model::stream::Stream;
 use crate::model::view::{DetailView, PageView, Viewer};
-use crate::playback::Stream;
 use crate::ui::state::Ui;
 use opentui::prelude::{App as Tui, AppProxy};
 use std::rc::Rc;
@@ -42,21 +42,30 @@ impl Images {
 /// file to open; the controller/service owns the transfer.
 type StreamStart = Rc<dyn Fn(ContentId, i64, u8) -> Arc<Stream>>;
 type StreamStop = Rc<dyn Fn(&mut Option<Arc<Stream>>)>;
+type LocalLookup = Rc<dyn Fn(&ContentId, i64, u8) -> Option<std::path::PathBuf>>;
+type WaitMoreDone = Box<dyn FnOnce(&Tui, bool)>;
+type WaitMore = Rc<dyn Fn(&Tui, &Arc<Stream>, WaitMoreDone)>;
 
 #[derive(Clone)]
 pub(crate) struct PlaybackService {
     start: StreamStart,
     stop: StreamStop,
+    local: LocalLookup,
+    when_more: WaitMore,
 }
 
 impl PlaybackService {
     pub(crate) fn new(
         start: impl Fn(ContentId, i64, u8) -> Arc<Stream> + 'static,
         stop: impl Fn(&mut Option<Arc<Stream>>) + 'static,
+        local: impl Fn(&ContentId, i64, u8) -> Option<std::path::PathBuf> + 'static,
+        when_more: impl Fn(&Tui, &Arc<Stream>, WaitMoreDone) + 'static,
     ) -> Self {
         Self {
             start: Rc::new(start),
             stop: Rc::new(stop),
+            local: Rc::new(local),
+            when_more: Rc::new(when_more),
         }
     }
 
@@ -66,6 +75,19 @@ impl PlaybackService {
 
     pub(crate) fn stop(&self, slot: &mut Option<Arc<Stream>>) {
         (self.stop)(slot);
+    }
+
+    pub(crate) fn local(
+        &self,
+        id: &ContentId,
+        cid: i64,
+        quality: u8,
+    ) -> Option<std::path::PathBuf> {
+        (self.local)(id, cid, quality)
+    }
+
+    pub(crate) fn when_more(&self, app: &Tui, stream: &Arc<Stream>, done: WaitMoreDone) {
+        (self.when_more)(app, stream, done);
     }
 }
 
