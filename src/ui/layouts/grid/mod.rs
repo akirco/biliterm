@@ -1,241 +1,29 @@
 //! The card grid: how many cards fit, and the view that arranges them.
 //!
-//! The geometry at the top is pure, so the fitting rules can be tested without
-//! an `App`. The grid below builds the rows from that geometry and owns the
-//! selection; the card itself is a component the grid places.
+//! Geometry and card behaviour live in submodules; this file owns the grid's
+//! public operations, selection movement, and construction.
+
+mod card;
+mod geometry;
+mod state;
 
 use crate::model::Card;
 use crate::model::provider::ContentId;
-use crate::model::stream::Stream;
 use crate::theme::ThemeExt;
-use crate::ui::components::{
-    DownloadCard, DownloadItem, RelatedCard, Tooltip, VideoCard, add_notice,
-};
+use crate::ui::components::{DownloadCard, DownloadItem, RelatedCard, VideoCard};
+use crate::ui::components::{Tooltip, add_notice};
 use crate::ui::context::Images;
 use crate::ui::sizes::{CARD_HEIGHT, DOWNLOAD_CARD_HEIGHT, RELATED_CARD_HEIGHT};
+use card::{CardStyle, GridCard, GridItem};
+use geometry::{card_percent, columns, grid_width, title_cells};
 use opentui::prelude::*;
+use state::GridInner;
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
-/// What a grid cell shows: the main video card, the compact related card, or
-/// the download card.
-#[derive(Clone, Copy)]
-enum CardStyle {
-    Video,
-    Related,
-    Download,
-}
-
-/// One entry a grid can build a card from.
-struct GridItem {
-    card: Arc<Card>,
-    stream: Option<Arc<Stream>>,
-}
-
-/// What the grid needs from a card: its view, the data behind it, and the
-/// state hooks for selection, hover, and restyling.
-trait GridCard {
-    fn view(&self) -> &View;
-    fn card(&self) -> &Card;
-    fn set_width(&self, percent: f32);
-    fn set_theme(&self, theme: Theme, border: BorderStyle);
-    fn set_state(&self, selected: bool, hovered: bool, theme: Theme);
-    /// Tell the card whether its cover is on screen, so off-screen covers do
-    /// not keep decoded images in memory.
-    fn set_cover_visible(&self, visible: bool);
-    /// Repaint live progress, for cards that have a running download.
-    fn refresh_progress(&self) {}
-}
-
-impl GridCard for VideoCard {
-    fn view(&self) -> &View {
-        &self.view
-    }
-
-    fn card(&self) -> &Card {
-        self.card.as_ref()
-    }
-
-    fn set_width(&self, percent: f32) {
-        VideoCard::set_width(self, percent);
-    }
-
-    fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        VideoCard::set_theme(self, theme, border);
-    }
-
-    fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
-        VideoCard::set_state(self, selected, hovered, theme);
-    }
-
-    fn set_cover_visible(&self, visible: bool) {
-        VideoCard::set_cover_visible(self, visible);
-    }
-}
-
-impl GridCard for RelatedCard {
-    fn view(&self) -> &View {
-        &self.view
-    }
-
-    fn card(&self) -> &Card {
-        self.card.as_ref()
-    }
-
-    fn set_width(&self, percent: f32) {
-        RelatedCard::set_width(self, percent);
-    }
-
-    fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        RelatedCard::set_theme(self, theme, border);
-    }
-
-    fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
-        RelatedCard::set_state(self, selected, hovered, theme);
-    }
-
-    fn set_cover_visible(&self, visible: bool) {
-        RelatedCard::set_cover_visible(self, visible);
-    }
-}
-
-impl GridCard for DownloadCard {
-    fn view(&self) -> &View {
-        &self.view
-    }
-
-    fn card(&self) -> &Card {
-        self.card.as_ref()
-    }
-
-    fn set_width(&self, percent: f32) {
-        DownloadCard::set_width(self, percent);
-    }
-
-    fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        DownloadCard::set_theme(self, theme, border);
-    }
-
-    fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
-        DownloadCard::set_state(self, selected, hovered, theme);
-    }
-
-    fn set_cover_visible(&self, visible: bool) {
-        DownloadCard::set_cover_visible(self, visible);
-    }
-
-    fn refresh_progress(&self) {
-        DownloadCard::refresh(self);
-    }
-}
-
-/// Sidebar, content border, and padding around the card area.
-const CHROME_WIDTH: f32 = 18.0;
-/// Width to assume before the first layout pass has measured anything.
-const GUESSED_WIDTH: f32 = 72.0;
-
-/// The space the grid has to work with.
-///
-/// `viewport_width` is the terminal width when the page knows it; otherwise the
-/// root and parent widths decide, clamped to the parent when it is measured.
-fn grid_width(parent_width: f32, root_width: f32, viewport_width: Option<u32>) -> f32 {
-    if let Some(width) = viewport_width.filter(|width| *width > 0) {
-        return (width as f32 - CHROME_WIDTH).max(0.0);
-    }
-    if root_width > 0.0 {
-        let clamped = if parent_width > 0.0 {
-            parent_width.min(root_width - CHROME_WIDTH)
-        } else {
-            root_width - CHROME_WIDTH
-        };
-        return clamped.max(0.0);
-    }
-    if parent_width > 0.0 {
-        parent_width
-    } else {
-        GUESSED_WIDTH
-    }
-}
-
-/// How wide one card is, as a percentage of its row.
-fn card_percent(columns: usize) -> f32 {
-    match columns {
-        1 => 96.0,
-        2 => 47.0,
-        3 => 31.0,
-        _ => 23.0,
-    }
-}
-
-/// Fit the requested column count to the available width.
-///
-/// A side pane asks for 2 and never grows to 3; the main grid asks for 4 and
-/// never shrinks below 4.
-fn columns(wanted: usize, width: f32) -> usize {
-    if wanted >= 4 {
-        4
-    } else if wanted >= 3 {
-        if width >= 72.0 {
-            3
-        } else if width >= 44.0 {
-            2
-        } else {
-            1
-        }
-    } else if width >= 44.0 {
-        2
-    } else {
-        1
-    }
-}
-
-/// How many cells a card title may use before the stats crowd it out.
-fn title_cells(width: f32, columns: usize) -> usize {
-    let card_cells = (width * card_percent(columns) / 100.0).floor().max(8.0) as usize;
-    card_cells.saturating_sub(5)
-}
-
-/// How soon a second click on the same card counts as a double click. Matches
-/// the window OpenTUI uses for its own click-repeat detection.
-const DOUBLE_CLICK: Duration = Duration::from_millis(500);
-
-/// What a double click on a card runs: open the video it belongs to.
-type CardOpen = RefCell<Option<Box<dyn Fn(&App, Card)>>>;
-
-/// The state a grid shares with the click handlers on its cards.
-///
-/// It lives behind an `Rc` and the handlers keep a `Weak`: a handler that
-/// owned the grid would own the cards, and the cards own the handler, so the
-/// whole grid would never be freed when the page is replaced.
-struct GridInner {
-    scroll: ScrollBox,
-    grid: View,
-    cards: RefCell<Vec<Box<dyn GridCard>>>,
-    selected: Cell<usize>,
-    hovered: Cell<Option<usize>>,
-    columns: Cell<usize>,
-    /// The width percentage each card is given, matching the column count.
-    percent: Cell<f32>,
-    /// The height of one row of cards in this grid.
-    row_height: f32,
-    theme: Cell<Theme>,
-    /// A side pane keeps its own column count when the sidebar moves to the
-    /// top: four columns do not fit next to the list it sits beside.
-    locked: Cell<bool>,
-    /// Runs when a card is double clicked.
-    open: CardOpen,
-    /// The last clicked card and when, for double-click detection.
-    last_click: Cell<Option<(usize, Instant)>>,
-}
-
-/// Where a grid was left: the scroll offset and the selected card.
-#[derive(Clone, Copy, Debug, PartialEq)]
-pub(crate) struct GridPosition {
-    scroll: (f64, f64),
-    selected: usize,
-}
+pub(crate) use state::GridPosition;
 
 #[derive(Clone)]
 pub struct Grid {
@@ -476,73 +264,9 @@ impl Grid {
     }
 }
 
-impl GridInner {
-    fn apply(&self) {
-        let theme = self.theme.get();
-        let selected = self.selected.get();
-        let hovered = self.hovered.get();
-        for (position, card) in self.cards.borrow().iter().enumerate() {
-            card.set_state(position == selected, hovered == Some(position), theme);
-        }
-    }
-
-    fn selected_card(&self) -> Option<Card> {
-        self.cards
-            .borrow()
-            .get(self.selected.get())
-            .map(|card| card.card().clone())
-    }
-
-    fn select(&self, index: usize) {
-        let len = self.cards.borrow().len();
-        if len == 0 {
-            return;
-        }
-        let index = index.min(len - 1);
-        self.selected.set(index);
-        self.apply();
-        let view = self
-            .cards
-            .borrow()
-            .get(index)
-            .map(|card| card.view().clone());
-        if let Some(view) = view {
-            self.scroll.scroll_into_view(&view);
-        }
-        self.sync_visible();
-    }
-
-    /// Tell the cards whose row is near the viewport to show their cover, and
-    /// let the rest release theirs.
-    fn sync_visible(&self) {
-        let height = f64::from(self.scroll.rect().height);
-        if height <= 0.0 {
-            return;
-        }
-        let gap = if self.theme.get().filled() { 1.0 } else { 0.0 };
-        let pitch = f64::from(self.row_height) + gap;
-        if pitch <= 0.0 {
-            return;
-        }
-        let y = self.scroll.scroll_position().1;
-        // Keep a couple of rows above and below decoded so a small scroll does
-        // not have to fetch and decode the same covers again.
-        let margin = 2.0 * pitch;
-        let first_row = ((y - margin) / pitch).floor().max(0.0) as usize;
-        let last_row = ((y + height + margin) / pitch).floor().max(0.0) as usize;
-        let columns = self.columns.get().max(1);
-        let cards = self.cards.borrow();
-        let len = cards.len();
-        if len == 0 {
-            return;
-        }
-        let first = (first_row * columns).min(len - 1);
-        let last = (((last_row + 1) * columns).saturating_sub(1)).min(len - 1);
-        for (index, card) in cards.iter().enumerate() {
-            card.set_cover_visible(index >= first && index <= last);
-        }
-    }
-}
+/// How soon a second click on the same card counts as a double click. Matches
+/// the window OpenTUI uses for its own click-repeat detection.
+const DOUBLE_CLICK: Duration = Duration::from_millis(500);
 
 /// One row of the grid. It is not allowed to shrink: the scroll box should
 /// scroll the full cards instead of compressing them to the viewport height.
@@ -851,51 +575,6 @@ impl Grid {
 #[cfg(test)]
 mod tests {
     use super::*;
-
-    #[test]
-    fn four_columns_always_stay_four() {
-        assert_eq!(columns(4, 20.0), 4);
-        assert_eq!(columns(5, 10.0), 4);
-    }
-
-    #[test]
-    fn a_wide_grid_uses_three_columns_only_when_it_fits() {
-        assert_eq!(columns(3, 80.0), 3);
-        assert_eq!(columns(3, 60.0), 2);
-        assert_eq!(columns(3, 30.0), 1);
-    }
-
-    #[test]
-    fn a_side_pane_caps_at_two() {
-        assert_eq!(columns(2, 90.0), 2);
-        assert_eq!(columns(2, 30.0), 1);
-        assert_eq!(columns(1, 90.0), 2);
-    }
-
-    #[test]
-    fn the_viewport_wins_when_it_is_known() {
-        assert_eq!(grid_width(500.0, 500.0, Some(120)), 102.0);
-        // A zero viewport is ignored: the root is used instead.
-        assert_eq!(grid_width(0.0, 120.0, Some(0)), 102.0);
-    }
-
-    #[test]
-    fn the_grid_is_clamped_to_its_parent() {
-        assert_eq!(grid_width(40.0, 120.0, None), 40.0);
-        assert_eq!(grid_width(400.0, 120.0, None), 102.0);
-    }
-
-    #[test]
-    fn an_unmeasured_layout_falls_back_to_a_guess() {
-        assert_eq!(grid_width(0.0, 0.0, None), GUESSED_WIDTH);
-        assert_eq!(grid_width(50.0, 0.0, None), 50.0);
-    }
-
-    #[test]
-    fn wider_column_counts_get_narrower_cards() {
-        assert!(card_percent(1) > card_percent(4));
-        assert_eq!(title_cells(100.0, 1), (96 - 5) as usize);
-    }
 
     #[test]
     fn only_cards_near_the_viewport_load_their_covers() {
