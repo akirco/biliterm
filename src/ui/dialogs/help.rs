@@ -99,7 +99,7 @@ pub fn close(ui: &Ui) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::preferences::StyleMode;
+    use crate::domain::model::preferences::StyleMode;
     use crate::theme;
     use crate::ui::layouts::build;
     use opentui::testing::TestApp;

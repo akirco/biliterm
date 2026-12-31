@@ -2,8 +2,8 @@
 //! list, using the same card as the main pages.
 
 use crate::action::Action;
-use crate::model::Card;
-use crate::model::view::DetailTab;
+use crate::domain::model::Card;
+use crate::domain::model::view::DetailTab;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;

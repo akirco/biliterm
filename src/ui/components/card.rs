@@ -1,7 +1,7 @@
 //! One video card: the cover, the title, the author, and the stats line.
 
 use crate::action::Action;
-use crate::model::Card;
+use crate::domain::model::Card;
 use crate::theme::ThemeExt;
 use crate::ui::components::{Cover, Tooltip, attach_tooltip};
 use crate::ui::context::Images;
@@ -185,7 +185,7 @@ impl VideoCard {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::preferences::StyleMode;
+    use crate::domain::model::preferences::StyleMode;
     use crate::theme;
     use opentui::testing::TestApp;
 
@@ -199,8 +199,8 @@ mod tests {
         let images = Images::new(|_, _| {});
         let slot = Rc::new(RefCell::new(Vec::new()));
         let card = Card {
-            id: crate::model::source::ContentId::bilibili("BV1", 1),
-            author_id: crate::model::source::AuthorId::bilibili(2),
+            id: crate::domain::model::source::ContentId::bilibili("BV1", 1),
+            author_id: crate::domain::model::source::AuthorId::bilibili(2),
             title: "标题".to_string(),
             author: "作者".to_string(),
             cover: String::new(),

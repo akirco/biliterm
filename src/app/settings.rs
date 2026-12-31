@@ -1,11 +1,11 @@
 //! The application's settings: the single owner of the choices the settings
 //! page edits and the file stores.
 
-use crate::model::preferences::{
+use crate::domain::model::preferences::{
     BorderKind, DEFAULT_DOWNLOAD_PARALLEL, DEFAULT_MPV_BACKGROUND, DEFAULT_TTL_MINUTES,
     DOWNLOAD_PARALLEL_CHOICES, NavPosition, StyleMode,
 };
-use crate::settings::Settings;
+use crate::infra::settings::Settings;
 use crate::theme;
 use crate::ui::view::SettingsView;
 

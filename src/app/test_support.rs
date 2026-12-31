@@ -1,7 +1,7 @@
 //! Test-only app constructors.
 
 use super::{App, AppInner, images_service, playback_service};
-use crate::api::Provider;
+use crate::infra::api::Provider;
 use std::rc::Rc;
 use std::sync::Arc;
 

@@ -4,8 +4,8 @@ use crate::App;
 use crate::action::Action;
 use crate::app::actions;
 use crate::app::load;
-use crate::model::Loaded;
-use crate::model::page::{Page, Screen};
+use crate::domain::model::Loaded;
+use crate::domain::model::page::{Page, Screen};
 
 pub(crate) fn install(app: &App) {
     let tui = app.tui.clone();
@@ -93,7 +93,7 @@ fn handle(app: &App, action: &Action) {
                     Some(Loaded::Messages(threads)) => threads
                         .iter()
                         .find(|thread| thread.talker_id == *talker)
-                        .map(crate::model::Thread::from),
+                        .map(crate::domain::model::Thread::from),
                     _ => None,
                 };
                 listed.or_else(|| {

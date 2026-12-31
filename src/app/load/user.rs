@@ -4,7 +4,7 @@
 use super::{present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
-use crate::model::Loaded;
+use crate::domain::model::Loaded;
 use crate::ui::page::{show_error, show_loading};
 use std::rc::Rc;
 

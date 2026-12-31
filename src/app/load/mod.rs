@@ -12,8 +12,8 @@ pub(crate) mod video_extras;
 
 use crate::App;
 use crate::app::page::Generation;
-use crate::model::Loaded;
-use crate::model::page::{Page, PageTab, Screen};
+use crate::domain::model::Loaded;
+use crate::domain::model::page::{Page, PageTab, Screen};
 use crate::ui::page::render;
 use opentui::prelude::*;
 use std::future::Future;

@@ -209,7 +209,7 @@ pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::preferences::StyleMode;
+    use crate::domain::model::preferences::StyleMode;
     use crate::theme;
     use crate::ui::components::text_button;
     use opentui::prelude::BorderStyle;

@@ -1,6 +1,6 @@
 //! Border styles: the named cycle, labels, and saved-kind mapping.
 
-use crate::model::preferences::BorderKind;
+use crate::domain::model::preferences::BorderKind;
 use opentui::prelude::*;
 
 /// The four built-in styles, in the order the settings row cycles them.

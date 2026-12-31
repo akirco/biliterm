@@ -1,5 +1,5 @@
 use crate::action::Action;
-use crate::model::Card;
+use crate::domain::model::Card;
 use crate::ui::components::add_notice;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;

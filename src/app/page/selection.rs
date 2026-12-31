@@ -1,9 +1,9 @@
 //! Per-page selection: the followed user, the favorites folder, the open
 //! conversation, and the user homepage, together with their own page cursors.
 
-use crate::model::page::{Page, Screen};
-use crate::model::source::AuthorId;
-use crate::model::{Loaded, Thread};
+use crate::domain::model::page::{Page, Screen};
+use crate::domain::model::source::AuthorId;
+use crate::domain::model::{Loaded, Thread};
 use std::rc::Rc;
 
 pub(super) struct PageSelection {

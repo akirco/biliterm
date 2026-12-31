@@ -6,9 +6,9 @@
 //! (and possibly seeing the deleted entry again while the server catches up).
 
 use crate::App;
-use crate::model::page::{DownloadTab, HistoryTab, Page, PageRequest, PageTab, Screen};
-use crate::model::source::ContentId;
-use crate::model::{Card, Loaded};
+use crate::domain::model::page::{DownloadTab, HistoryTab, Page, PageRequest, PageTab, Screen};
+use crate::domain::model::source::ContentId;
+use crate::domain::model::{Card, Loaded};
 use crate::ui::toast::notify_toast;
 use std::rc::Rc;
 use std::sync::Arc;
@@ -100,7 +100,10 @@ fn delete_favorite(app: &App, card: Card) {
     let _ = app.tui.spawn(future, move |cx, result| match result {
         Ok(()) => {
             if let Some(app) = weak.upgrade() {
-                cache.remove_cards(&crate::cache::Cache::folder_key(media_id, folder_page));
+                cache.remove_cards(&crate::infra::cache::Cache::folder_key(
+                    media_id,
+                    folder_page,
+                ));
                 cache.remove_page(&PageRequest {
                     page: Page::Favorites,
                     page_no,

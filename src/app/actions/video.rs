@@ -2,9 +2,9 @@
 //! watch-history heartbeat.
 
 use crate::App;
-use crate::model::Loaded;
-use crate::model::source::{AuthorId, ContentId};
-use crate::model::view::{Flag, VideoActions};
+use crate::domain::model::Loaded;
+use crate::domain::model::source::{AuthorId, ContentId};
+use crate::domain::model::view::{Flag, VideoActions};
 use crate::ui::toast::notify_toast;
 use std::time::Duration;
 
@@ -35,7 +35,10 @@ fn toggle_flag(
     flag: Flag,
     next: bool,
     message: &'static str,
-    request: impl FnOnce(std::sync::Arc<dyn crate::api::Provider>, ContentId) -> crate::api::Answer<()>,
+    request: impl FnOnce(
+        std::sync::Arc<dyn crate::infra::api::Provider>,
+        ContentId,
+    ) -> crate::infra::api::Answer<()>,
 ) {
     let provider = app.provider();
     let weak = app.weak();
@@ -176,7 +179,7 @@ pub(crate) fn playback_tick(app: &App, cid: i64, playing: bool, position: Durati
 pub(crate) fn playback_ended(app: &App) {
     app.detail.borrow_mut().set_playing(false);
     if !app.detail.borrow().autoplay_related()
-        || app.page.borrow().screen() != crate::model::page::Screen::Video
+        || app.page.borrow().screen() != crate::domain::model::page::Screen::Video
     {
         return;
     }

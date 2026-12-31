@@ -4,7 +4,7 @@
 mod keys;
 
 use crate::App;
-use crate::model::page::Screen;
+use crate::domain::model::page::Screen;
 use keys::{BINDINGS, Keys};
 use opentui::prelude::App as Tui;
 use std::cell::Cell;
@@ -119,8 +119,8 @@ fn install_layout_changed(tui: &Tui, app: &App) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::api::{BiliProvider, Provider};
-    use crate::model::preferences::StyleMode;
+    use crate::domain::model::preferences::StyleMode;
+    use crate::infra::api::{BiliProvider, Provider};
     use crate::theme;
     use crate::ui::dialog::help;
     use crate::ui::layout::build;
@@ -144,30 +144,30 @@ mod tests {
     impl Provider for Offline {
         fn page(
             &self,
-            _page: crate::model::page::Page,
+            _page: crate::domain::model::page::Page,
             _page_no: u32,
             _keyword: String,
-            _tab: crate::model::page::PageTab,
-        ) -> crate::api::Answer<crate::model::Loaded> {
-            Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
-                String::new(),
-            ))))
+            _tab: crate::domain::model::page::PageTab,
+        ) -> crate::infra::api::Answer<crate::domain::model::Loaded> {
+            Box::pin(std::future::ready(Ok(
+                crate::domain::model::Loaded::Notice(String::new()),
+            )))
         }
 
         fn user(
             &self,
-            _author: crate::model::source::AuthorId,
-        ) -> crate::api::Answer<crate::model::Loaded> {
-            Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
-                String::new(),
-            ))))
+            _author: crate::domain::model::source::AuthorId,
+        ) -> crate::infra::api::Answer<crate::domain::model::Loaded> {
+            Box::pin(std::future::ready(Ok(
+                crate::domain::model::Loaded::Notice(String::new()),
+            )))
         }
 
         fn user_videos(
             &self,
-            _author: crate::model::source::AuthorId,
+            _author: crate::domain::model::source::AuthorId,
             _page: u32,
-        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+        ) -> crate::infra::api::Answer<Vec<crate::domain::model::Card>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
 
@@ -175,11 +175,14 @@ mod tests {
             &self,
             _media_id: i64,
             _page: u32,
-        ) -> crate::api::Answer<Vec<crate::model::Card>> {
+        ) -> crate::infra::api::Answer<Vec<crate::domain::model::Card>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
 
-        fn messages(&self, _talker: i64) -> crate::api::Answer<Vec<crate::model::MessageLine>> {
+        fn messages(
+            &self,
+            _talker: i64,
+        ) -> crate::infra::api::Answer<Vec<crate::domain::model::MessageLine>> {
             Box::pin(std::future::ready(Ok(Vec::new())))
         }
     }
@@ -196,10 +199,10 @@ mod tests {
         install(&app);
         app.page
             .borrow_mut()
-            .enter(Screen::List(crate::model::page::Page::Recommend));
-        let card = crate::model::Card {
-            id: crate::model::source::ContentId::bilibili("BV1xx411c7mD", 1),
-            author_id: crate::model::source::AuthorId::bilibili(2),
+            .enter(Screen::List(crate::domain::model::page::Page::Recommend));
+        let card = crate::domain::model::Card {
+            id: crate::domain::model::source::ContentId::bilibili("BV1xx411c7mD", 1),
+            author_id: crate::domain::model::source::AuthorId::bilibili(2),
             title: "下载的视频".to_string(),
             author: "作者".to_string(),
             cover: String::new(),
@@ -208,7 +211,7 @@ mod tests {
         };
         crate::ui::page::render(
             &app.view_context(),
-            &crate::model::Loaded::Cards(vec![Arc::new(card)]),
+            &crate::domain::model::Loaded::Cards(vec![Arc::new(card)]),
         );
         tui.render();
         tui.feed(b"d");
@@ -233,10 +236,10 @@ mod tests {
         install(&app);
         app.page
             .borrow_mut()
-            .enter(Screen::List(crate::model::page::Page::Recommend));
-        let card = |bvid: &str| crate::model::Card {
-            id: crate::model::source::ContentId::bilibili(bvid, 1),
-            author_id: crate::model::source::AuthorId::bilibili(2),
+            .enter(Screen::List(crate::domain::model::page::Page::Recommend));
+        let card = |bvid: &str| crate::domain::model::Card {
+            id: crate::domain::model::source::ContentId::bilibili(bvid, 1),
+            author_id: crate::domain::model::source::AuthorId::bilibili(2),
             title: bvid.to_string(),
             author: "作者".to_string(),
             cover: String::new(),
@@ -245,7 +248,7 @@ mod tests {
         };
         crate::ui::page::render(
             &app.view_context(),
-            &crate::model::Loaded::Cards(vec![
+            &crate::domain::model::Loaded::Cards(vec![
                 Arc::new(card("BV1")),
                 Arc::new(card("BV2")),
                 Arc::new(card("BV3")),
@@ -268,10 +271,10 @@ mod tests {
         install(&app);
         app.page
             .borrow_mut()
-            .enter(Screen::List(crate::model::page::Page::Download));
-        let card = crate::model::Card {
-            id: crate::model::source::ContentId::bilibili("BVtestdelete", 1),
-            author_id: crate::model::source::AuthorId::bilibili(2),
+            .enter(Screen::List(crate::domain::model::page::Page::Download));
+        let card = crate::domain::model::Card {
+            id: crate::domain::model::source::ContentId::bilibili("BVtestdelete", 1),
+            author_id: crate::domain::model::source::AuthorId::bilibili(2),
             title: "要删掉的下载".to_string(),
             author: "作者".to_string(),
             cover: String::new(),
@@ -281,9 +284,12 @@ mod tests {
         {
             let mut queue = app.downloads.borrow_mut();
             queue.add(card);
-            queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
+            queue.set_active_for_test(
+                0,
+                Arc::new(crate::domain::model::stream::Stream::test_stream(1, 4)),
+            );
         }
-        crate::ui::page::render(&app.view_context(), &crate::model::Loaded::Download);
+        crate::ui::page::render(&app.view_context(), &crate::domain::model::Loaded::Download);
         tui.render();
         assert!(tui.render().text().contains("要删掉的下载"));
         tui.press("shift+r");

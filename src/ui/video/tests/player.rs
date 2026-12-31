@@ -1,8 +1,8 @@
 use super::*;
-use crate::api::Answer;
-use crate::model::page::Page;
-use crate::model::view::Flag;
-use crate::model::{Card, Loaded, MessageLine};
+use crate::domain::model::page::Page;
+use crate::domain::model::view::Flag;
+use crate::domain::model::{Card, Loaded, MessageLine};
+use crate::infra::api::Answer;
 
 /// The first cell of `symbol` in the frame.
 fn find_cell(capture: &opentui::native::Capture, symbol: &str) -> Option<(u32, u32)> {
@@ -370,7 +370,7 @@ fn escape_blurs_the_comment_field_before_leaving_the_video() {
     crate::event::install(&ctx);
     ctx.detail
         .borrow_mut()
-        .set_tab(crate::model::view::DetailTab::Comments);
+        .set_tab(crate::domain::model::view::DetailTab::Comments);
     render_video_detail(&ctx.view_context(), &detail());
     app.render();
 
@@ -406,12 +406,12 @@ struct Restricted {
 }
 
 impl Provider for Restricted {
-    fn source(&self) -> crate::model::source::Source {
-        crate::model::source::Source::YouTube
+    fn source(&self) -> crate::domain::model::source::Source {
+        crate::domain::model::source::Source::YouTube
     }
 
-    fn capabilities(&self) -> crate::model::source::Capabilities {
-        crate::model::source::Capabilities {
+    fn capabilities(&self) -> crate::domain::model::source::Capabilities {
+        crate::domain::model::source::Capabilities {
             like: false,
             coin: false,
             favorite: false,
@@ -422,34 +422,34 @@ impl Provider for Restricted {
             external_play: false,
             history_report: false,
             messages: false,
-            ..crate::model::source::Capabilities::bilibili()
+            ..crate::domain::model::source::Capabilities::bilibili()
         }
     }
 
     fn page(
         &self,
-        _page: crate::model::page::Page,
+        _page: crate::domain::model::page::Page,
         _page_no: u32,
         _keyword: String,
-        _tab: crate::model::page::PageTab,
+        _tab: crate::domain::model::page::PageTab,
     ) -> Answer<Loaded> {
-        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+        Box::pin(async { Err(crate::infra::api::ApiError::Message("unsupported".into())) })
     }
 
     fn user(&self, _author: AuthorId) -> Answer<Loaded> {
-        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+        Box::pin(async { Err(crate::infra::api::ApiError::Message("unsupported".into())) })
     }
 
     fn user_videos(&self, _author: AuthorId, _page: u32) -> Answer<Vec<Card>> {
-        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+        Box::pin(async { Err(crate::infra::api::ApiError::Message("unsupported".into())) })
     }
 
     fn folder_items(&self, _media_id: i64, _page: u32) -> Answer<Vec<Card>> {
-        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+        Box::pin(async { Err(crate::infra::api::ApiError::Message("unsupported".into())) })
     }
 
     fn messages(&self, _talker: i64) -> Answer<Vec<MessageLine>> {
-        Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
+        Box::pin(async { Err(crate::infra::api::ApiError::Message("unsupported".into())) })
     }
 
     fn coin(&self, _id: ContentId) -> Answer<()> {
@@ -532,7 +532,7 @@ fn controller_rejects_commands_the_provider_does_not_support() {
         "the rejection reaches the view: {screen}"
     );
     // The search page itself is unsupported for this provider.
-    ctx.go_to(crate::model::page::Page::Messages);
+    ctx.go_to(crate::domain::model::page::Page::Messages);
     assert_eq!(
         ctx.page.borrow().screen(),
         Screen::Video,

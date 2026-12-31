@@ -218,7 +218,7 @@ fn cells(text: &str) -> usize {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::preferences::StyleMode;
+    use crate::domain::model::preferences::StyleMode;
     use crate::theme;
     use opentui::testing::TestApp;
 

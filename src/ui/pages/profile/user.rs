@@ -2,7 +2,7 @@
 
 use super::profile_body;
 use crate::action::Action;
-use crate::model::Profile;
+use crate::domain::model::Profile;
 use crate::theme::ThemeExt;
 use crate::ui::components::text_button;
 use crate::ui::context::ViewContext;

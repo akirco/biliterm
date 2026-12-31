@@ -1,8 +1,8 @@
 //! Persistence for the download queue.
 
 use super::queue::DownloadQueue;
-use crate::model::Card;
-use crate::paths;
+use crate::domain::model::Card;
+use crate::infra::paths;
 use std::path::Path;
 use std::sync::Arc;
 
@@ -45,7 +45,7 @@ pub(crate) fn persist(queue: &DownloadQueue) {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::source::{AuthorId, ContentId};
+    use crate::domain::model::source::{AuthorId, ContentId};
 
     fn card(bvid: &str) -> Card {
         Card {

@@ -1,7 +1,7 @@
 //! The grid's shared selection, hover, and visibility state.
 
 use super::card::GridCard;
-use crate::model::Card;
+use crate::domain::model::Card;
 use crate::theme::ThemeExt;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};

@@ -2,12 +2,12 @@
 //! with no network, an in-memory provider, and common model builders.
 
 use crate::App;
-use crate::api::{Answer, Provider, Providers};
-use crate::model::Card;
-use crate::model::page::{Page, PageTab};
-use crate::model::preferences::StyleMode;
-use crate::model::source::{AuthorId, ContentId};
-use crate::model::{Loaded, MessageLine};
+use crate::domain::model::Card;
+use crate::domain::model::page::{Page, PageTab};
+use crate::domain::model::preferences::StyleMode;
+use crate::domain::model::source::{AuthorId, ContentId};
+use crate::domain::model::{Loaded, MessageLine};
+use crate::infra::api::{Answer, Provider, Providers};
 use crate::theme;
 use crate::ui::layout::build;
 use opentui::prelude::BorderStyle;
@@ -42,7 +42,7 @@ fn fixture_with(palette: usize, mode: StyleMode) -> Fixture {
     let theme = theme::palettes()[palette].theme(mode);
     let ui = build(&app, theme, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
-    let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
+    let backend: Arc<dyn Provider> = Arc::new(crate::infra::api::BiliProvider::new(&client));
     let ctx = App::new(&app, &client, providers(backend), &ui);
     Fixture { app, ctx }
 }

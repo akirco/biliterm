@@ -1,8 +1,8 @@
 //! Session cache helpers used by the controller.
 
 use super::App;
-use crate::model::VideoDetail;
-use crate::model::page::{HistoryTab, Page, PageRequest, PageTab};
+use crate::domain::model::VideoDetail;
+use crate::domain::model::page::{HistoryTab, Page, PageRequest, PageTab};
 
 impl App {
     /// Apply a new cache lifetime in minutes immediately.

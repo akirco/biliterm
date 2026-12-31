@@ -1,9 +1,9 @@
 //! Settings changes and persistence.
 
 use super::App;
-use crate::model::page::Page;
-use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
-use crate::settings;
+use crate::domain::model::page::Page;
+use crate::domain::model::preferences::{BorderKind, NavPosition, StyleMode};
+use crate::infra::settings;
 use crate::theme::{self, Palette};
 
 impl App {
@@ -19,7 +19,7 @@ impl App {
         crate::ui::layout::place_sidebar(&self.tui, &self.ui, nav);
         self.set_cache_ttl(ttl);
         if background {
-            crate::external::start();
+            crate::infra::external::start();
         }
     }
 
@@ -134,7 +134,7 @@ impl App {
     pub(crate) fn apply_mpv_background(&self, enabled: bool) {
         self.settings.borrow_mut().mpv_background = enabled;
         if enabled {
-            crate::external::start();
+            crate::infra::external::start();
         }
         self.repaint_current();
         self.save_settings();
@@ -162,8 +162,8 @@ impl App {
     pub(crate) fn toggle_sidebar(&self) {
         self.cycle_nav_position();
         let page = self.page.borrow();
-        let settings_open = page.screen() == crate::model::page::Screen::List(Page::Mine)
-            && page.mine_tab() == crate::model::page::MineTab::Settings;
+        let settings_open = page.screen() == crate::domain::model::page::Screen::List(Page::Mine)
+            && page.mine_tab() == crate::domain::model::page::MineTab::Settings;
         drop(page);
         if settings_open {
             self.repaint_current();

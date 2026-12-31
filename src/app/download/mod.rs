@@ -7,10 +7,10 @@ mod store;
 pub(crate) use queue::DownloadQueue;
 
 use crate::App;
-use crate::model::Card;
-use crate::model::page::{Page, Screen};
-use crate::paths;
-use crate::quality::Quality;
+use crate::domain::model::Card;
+use crate::domain::model::page::{Page, Screen};
+use crate::domain::quality::Quality;
+use crate::infra::paths;
 
 impl App {
     /// Add a card to the queue and start the worker when it is idle.
@@ -28,7 +28,7 @@ impl App {
     pub(crate) fn restore_downloads(&self) {
         if let Some(path) = paths::downloads_path() {
             let mut restored = store::load(&path);
-            restored.set_completed(crate::playback::completed(&paths::download_dir()));
+            restored.set_completed(crate::infra::playback::completed(&paths::download_dir()));
             *self.downloads.borrow_mut() = restored;
         }
         self.recover_saved();
@@ -40,7 +40,7 @@ impl App {
     fn recover_saved(&self) {
         let missing: Vec<_> = {
             let queue = self.downloads.borrow();
-            crate::playback::saved(&paths::download_dir())
+            crate::infra::playback::saved(&paths::download_dir())
                 .into_iter()
                 .filter(|id| !queue.contains(id))
                 .collect()
@@ -68,11 +68,11 @@ impl App {
     }
 
     /// Delete a downloaded video from the queue and the download folder.
-    pub(crate) fn remove_download(&self, id: &crate::model::source::ContentId) -> bool {
+    pub(crate) fn remove_download(&self, id: &crate::domain::model::source::ContentId) -> bool {
         let removed = self.downloads.borrow_mut().remove(id);
         if removed {
             store::persist(&self.downloads.borrow());
-            crate::playback::remove_saved(id);
+            crate::infra::playback::remove_saved(id);
             self.pump_downloads();
         }
         removed
@@ -86,7 +86,7 @@ impl App {
                 return;
             };
             let tui = self.tui.clone();
-            let stream = crate::playback::start_save(
+            let stream = crate::infra::playback::start_save(
                 &self.client,
                 self.provider(),
                 card.id.clone(),
@@ -108,7 +108,7 @@ impl App {
                 .borrow_mut()
                 .start_active(id.clone(), stream.clone());
             let weak = self.weak();
-            let future = crate::playback::wait_complete(stream);
+            let future = crate::infra::playback::wait_complete(stream);
             let _ = self.tui.spawn(future, move |_cx, complete| {
                 if let Some(app) = weak.upgrade() {
                     app.downloads.borrow_mut().finish_active(&id, complete);

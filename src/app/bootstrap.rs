@@ -1,13 +1,13 @@
 //! Building the app at startup and handing it to the OpenTUI event loop.
 
 use super::App;
-use crate::api::{BiliProvider, Provider, Providers};
 use crate::app::load;
 use crate::app::login;
+use crate::domain::model::source::Source;
 use crate::event;
-use crate::model::source::Source;
-use crate::paths;
-use crate::settings;
+use crate::infra::api::{BiliProvider, Provider, Providers};
+use crate::infra::paths;
+use crate::infra::settings;
 use crate::theme;
 use bili::BiliClient;
 use opentui::prelude::App as Tui;

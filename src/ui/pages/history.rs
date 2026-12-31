@@ -1,6 +1,6 @@
 use crate::action::Action;
-use crate::model::Card;
-use crate::model::page::HistoryTab;
+use crate::domain::model::Card;
+use crate::domain::model::page::HistoryTab;
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;

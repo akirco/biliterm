@@ -11,7 +11,7 @@ mod following;
 mod messages;
 
 use crate::App;
-use crate::model::page::{Page, Screen};
+use crate::domain::model::page::{Page, Screen};
 
 /// Load the right pane of a split page after the page itself has been drawn.
 pub(super) fn load_side_pane(app: &App) {

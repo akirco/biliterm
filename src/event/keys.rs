@@ -6,7 +6,7 @@
 
 use crate::App;
 use crate::action::Action;
-use crate::model::page::{DownloadTab, Page, Screen};
+use crate::domain::model::page::{DownloadTab, Page, Screen};
 use opentui::prelude::*;
 
 /// What a page key does.

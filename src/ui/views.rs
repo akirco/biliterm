@@ -3,12 +3,12 @@
 //! Nothing here holds handles or performs I/O; they are copies of the state the
 //! pages render.
 
-use crate::model::Thread;
-use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
-use crate::model::preferences::{NavPosition, StyleMode};
-use crate::model::source::{AuthorId, ContentId};
-use crate::model::view::{CommentSort, DetailTab, VideoActions};
-use crate::quality::Quality;
+use crate::domain::model::Thread;
+use crate::domain::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
+use crate::domain::model::preferences::{NavPosition, StyleMode};
+use crate::domain::model::source::{AuthorId, ContentId};
+use crate::domain::model::view::{CommentSort, DetailTab, VideoActions};
+use crate::domain::quality::Quality;
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;

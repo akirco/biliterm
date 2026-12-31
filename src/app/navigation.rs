@@ -3,9 +3,9 @@
 use super::App;
 use crate::app::load;
 use crate::app::login;
-use crate::model::Card;
-use crate::model::page::{Page, Screen};
-use crate::model::source::AuthorId;
+use crate::domain::model::Card;
+use crate::domain::model::page::{Page, Screen};
+use crate::domain::model::source::AuthorId;
 
 impl App {
     /// The screen currently showing.
@@ -49,7 +49,7 @@ impl App {
     pub(crate) fn open_message(&self, uid: i64, name: String) {
         self.page
             .borrow_mut()
-            .open_message(crate::model::Thread { talker: uid, name });
+            .open_message(crate::domain::model::Thread { talker: uid, name });
         self.go_to(Page::Messages);
     }
 

@@ -9,8 +9,8 @@ mod state;
 #[cfg(test)]
 mod test_support;
 
-use crate::model::Card;
-use crate::model::source::ContentId;
+use crate::domain::model::Card;
+use crate::domain::model::source::ContentId;
 use crate::theme::ThemeExt;
 use crate::ui::components::{DownloadCard, DownloadItem, RelatedCard, VideoCard};
 use crate::ui::components::{Tooltip, add_notice};
@@ -571,7 +571,8 @@ mod tests {
     #[test]
     fn only_cards_near_the_viewport_load_their_covers() {
         let app = opentui::testing::TestApp::new(80, 24);
-        let theme = crate::theme::palettes()[1].theme(crate::model::preferences::StyleMode::Filled);
+        let theme =
+            crate::theme::palettes()[1].theme(crate::domain::model::preferences::StyleMode::Filled);
         app.app().set_theme(theme);
         let requested = Rc::new(RefCell::new(Vec::new()));
         let seen = requested.clone();
@@ -582,7 +583,7 @@ mod tests {
             .map(|index| {
                 Arc::new(Card {
                     id: ContentId::bilibili(format!("BV{index}"), 1),
-                    author_id: crate::model::source::AuthorId::bilibili(2),
+                    author_id: crate::domain::model::source::AuthorId::bilibili(2),
                     title: format!("视频 {index}"),
                     author: "作者".to_string(),
                     cover: format!("cover-{index}"),

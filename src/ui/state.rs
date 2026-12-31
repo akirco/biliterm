@@ -4,8 +4,8 @@
 //! Each group lives with the module that owns its widgets; this file keeps the
 //! aggregate the pages borrow. The view never calls the controller.
 
-use crate::model::Card;
-use crate::model::page::{Page, Screen};
+use crate::domain::model::Card;
+use crate::domain::model::page::{Page, Screen};
 use crate::ui::NavEntry;
 use crate::ui::components::MiniPlayer;
 use crate::ui::components::Tooltip;
@@ -173,7 +173,7 @@ impl Ui {
     pub(crate) fn remove_card(
         &self,
         app: &opentui::prelude::App,
-        id: &crate::model::source::ContentId,
+        id: &crate::domain::model::source::ContentId,
         empty: &str,
     ) -> bool {
         self.slots
