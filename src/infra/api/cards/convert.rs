@@ -1,108 +1,14 @@
-//! API answers to card lists: one mapping per endpoint, all pure.
+//! Pure mappings from endpoint payloads to [`Card`].
 
 use crate::domain::model::Card;
-use crate::domain::model::page::HistoryTab;
 use crate::domain::model::source::{AuthorId, ContentId};
 use crate::domain::text::{clean, normalize_pic, parse_clock};
-use crate::infra::api::{ApiError, expect_data};
-use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;
 use bili::user::UserVideoItem;
 use bili::video::{VideoHotItem, VideoRcmdItem, VideoRecommendItem};
-use serde::Deserialize;
 
-pub(crate) async fn fetch_search(
-    client: &BiliClient,
-    keyword: &str,
-    page: u32,
-) -> Result<Vec<Card>, ApiError> {
-    let response = client
-        .search()
-        .query(keyword, Some(i64::from(page)), Some(50), "video")
-        .await?;
-    let data = expect_data(response, "搜索")?;
-    let items = data
-        .result
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default();
-    let mut cards = Vec::with_capacity(items.len());
-    for item in items {
-        if let Ok(video) = SearchVideo::deserialize(item) {
-            cards.push(card_search(&video));
-        }
-    }
-    Ok(cards)
-}
-
-pub(crate) async fn fetch_history(
-    client: &BiliClient,
-    tab: HistoryTab,
-) -> Result<Vec<Card>, ApiError> {
-    if tab == HistoryTab::WatchLater {
-        let response = client.history().toview_list().await?;
-        let data = expect_data(response, "稍后再看")?;
-        Ok(data
-            .list
-            .into_iter()
-            .map(|item| card_toview(&item))
-            .collect())
-    } else {
-        let response = client.history().list(None, None, None, None).await?;
-        let data = expect_data(response, "历史")?;
-        Ok(data
-            .list
-            .into_iter()
-            .map(|item| card_history(&item))
-            .collect())
-    }
-}
-
-pub(crate) async fn fetch_user_videos(
-    client: &BiliClient,
-    mid: i64,
-    page: u32,
-) -> Result<Vec<Card>, ApiError> {
-    let response = client
-        .user()
-        .videos(mid, Some(i64::from(page)), None)
-        .await?;
-    let data = expect_data(response, "投稿")?;
-    Ok(data
-        .list
-        .vlist
-        .into_iter()
-        .map(|item| card_user_video(&item))
-        .collect())
-}
-
-pub(crate) async fn fetch_folder_items(
-    client: &BiliClient,
-    media_id: i64,
-    page: u32,
-) -> Result<Vec<Card>, ApiError> {
-    let response = client
-        .fav()
-        .resource_list(
-            media_id,
-            None,
-            None,
-            None,
-            Some(i64::from(page)),
-            None,
-            None,
-        )
-        .await?;
-    let data = expect_data(response, "收藏内容")?;
-    Ok(data
-        .medias
-        .into_iter()
-        .map(|item| card_fav(&item))
-        .collect())
-}
-
-pub(super) fn card_popular(item: &VideoHotItem) -> Card {
+pub(crate) fn card_popular(item: &VideoHotItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.owner.mid.0),
@@ -114,7 +20,7 @@ pub(super) fn card_popular(item: &VideoHotItem) -> Card {
     }
 }
 
-pub(super) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
+pub(crate) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
     // The recommendation feed mixes videos with promoted/ad entries and live
     // rooms. Ads have no real owner or statistics and would render as
     // "未知 UP / -- / 00:00"; live rooms have no bvid and cannot be opened.
@@ -142,7 +48,7 @@ pub(super) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
 /// A related video under the detail page's 相关 tab. Entries without a bvid
 /// cannot be opened, so they are dropped like the ad and live entries of the
 /// recommendation feed.
-pub(super) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
+pub(crate) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
     if item.bvid.is_empty() {
         return None;
     }
@@ -176,7 +82,7 @@ pub(super) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
     })
 }
 
-fn card_search(item: &SearchVideo) -> Card {
+pub(super) fn card_search(item: &SearchVideo) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.mid.0),
@@ -188,7 +94,7 @@ fn card_search(item: &SearchVideo) -> Card {
     }
 }
 
-fn card_history(item: &HistoryItem) -> Card {
+pub(super) fn card_history(item: &HistoryItem) -> Card {
     Card {
         id: ContentId::bilibili(item.history.bvid.clone(), item.history.oid),
         author_id: AuthorId::bilibili(item.author_mid.0),
@@ -200,7 +106,7 @@ fn card_history(item: &HistoryItem) -> Card {
     }
 }
 
-fn card_toview(item: &ToviewItem) -> Card {
+pub(super) fn card_toview(item: &ToviewItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.owner.mid.0),
@@ -212,7 +118,7 @@ fn card_toview(item: &ToviewItem) -> Card {
     }
 }
 
-fn card_user_video(item: &UserVideoItem) -> Card {
+pub(super) fn card_user_video(item: &UserVideoItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.mid.0),
@@ -224,7 +130,7 @@ fn card_user_video(item: &UserVideoItem) -> Card {
     }
 }
 
-fn card_fav(item: &bili::fav::FavResource) -> Card {
+pub(super) fn card_fav(item: &bili::fav::FavResource) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.id),
         author_id: AuthorId::bilibili(item.upper.mid.0),
