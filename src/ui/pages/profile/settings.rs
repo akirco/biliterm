@@ -42,33 +42,37 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     ctx.ui.layout.content.add(&scroll);
 }
 
+/// One clickable settings row: its current label, the hover highlight, and
+/// the action clicking it sends.
+fn setting_row(ctx: &ViewContext, theme: Theme, label: String, action: Action) -> View {
+    let app = &ctx.tui;
+    let row = View::new(app).row().padding_x(1);
+    row.add(&Text::new(app, label).fg(theme.foreground));
+    let (hover, _) = crate::ui::style::hover_colors(theme);
+    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
+    let actions = ctx.actions.clone();
+    row.on_click(move |_cx, _event| {
+        let _ = actions.send(action.clone());
+    });
+    row
+}
+
 /// The startup layout row: border mode or borderless.
 fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
     let current = ctx.settings.style_mode;
     let label = match current {
         StyleMode::Border => "边框模式",
         StyleMode::Filled => "无边框模式",
     };
-    let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, label).fg(theme.foreground));
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
     let next = match current {
         StyleMode::Border => StyleMode::Filled,
         StyleMode::Filled => StyleMode::Border,
     };
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetStyleMode(next));
-    });
-    row
+    setting_row(ctx, theme, label.to_string(), Action::SetStyleMode(next))
 }
 
 /// The sidebar position row: left, top, right, bottom.
 fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
     let current = ctx.settings.nav_position;
     let label = match current {
         NavPosition::Left => "左侧",
@@ -76,71 +80,50 @@ fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
         NavPosition::Right => "右侧",
         NavPosition::Bottom => "底部",
     };
-    let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, label).fg(theme.foreground));
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
-    let next = current.next();
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetNavPosition(next));
-    });
-    row
+    setting_row(
+        ctx,
+        theme,
+        label.to_string(),
+        Action::SetNavPosition(current.next()),
+    )
 }
 
 /// The cache lifetime row.
 fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
-    let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, ttl_label(ctx.settings.ttl_minutes)).fg(theme.foreground));
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
-    let next = crate::settings::next_ttl(ctx.settings.ttl_minutes);
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetTtl(next));
-    });
-    row
+    let current = ctx.settings.ttl_minutes;
+    setting_row(
+        ctx,
+        theme,
+        ttl_label(current),
+        Action::SetTtl(crate::settings::next_ttl(current)),
+    )
 }
 
 /// The external player row.
 fn mpv_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
     let current = ctx.settings.mpv_background;
     let label = if current {
         "开启（后台常驻）"
     } else {
         "关闭（单次启动）"
     };
-    let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, label).fg(theme.foreground));
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetMpvBackground(!current));
-    });
-    row
+    setting_row(
+        ctx,
+        theme,
+        label.to_string(),
+        Action::SetMpvBackground(!current),
+    )
 }
 
 /// The download concurrency row: 1, 3, 5, or 7 at a time.
 fn parallel_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
     let current = ctx.settings.download_parallel;
-    let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, format!("{current} 个")).fg(theme.foreground));
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
-    let next = crate::settings::next_download_parallel(current);
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetDownloadParallel(next));
-    });
-    row
+    setting_row(
+        ctx,
+        theme,
+        format!("{current} 个"),
+        Action::SetDownloadParallel(crate::settings::next_download_parallel(current)),
+    )
 }
 
 /// 30 reads as "30 分钟", 120 as "2 小时".
@@ -154,33 +137,18 @@ fn ttl_label(minutes: u32) -> String {
 
 /// The border style row: the name and a sample of the corners.
 fn border_row(ctx: &ViewContext, theme: Theme) -> View {
-    let app = &ctx.tui;
     let style = ctx.ui.prefs.border();
     let corners: String = style.chars()[..4]
         .iter()
         .map(|corner| format!("{corner} "))
         .collect();
-    let label = Text::new(
-        app,
-        format!(
-            "{}    {}",
-            crate::ui::style::border_style_name(style),
-            corners.trim_end()
-        ),
-    )
-    .fg(theme.foreground);
-    let row = View::new(app).row().padding_x(1);
-    row.add(&label);
-
-    let (hover, _) = crate::ui::style::hover_colors(theme);
-    crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-
-    let actions = ctx.actions.clone();
+    let label = format!(
+        "{}    {}",
+        crate::ui::style::border_style_name(style),
+        corners.trim_end()
+    );
     let next = crate::ui::style::border_kind(crate::ui::style::next_border_style(style));
-    row.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetBorderStyle(next));
-    });
-    row
+    setting_row(ctx, theme, label, Action::SetBorderStyle(next))
 }
 
 /// The theme cards, three to a row.
