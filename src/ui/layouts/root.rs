@@ -9,6 +9,7 @@ use crate::model::preferences::NavPosition;
 use crate::model::preferences::StyleMode;
 use crate::theme::Palette;
 use crate::ui::NAV;
+use crate::ui::appearance::Appearance;
 use crate::ui::components::MiniPlayer;
 use crate::ui::components::Nav;
 use crate::ui::components::Tooltip;
@@ -17,7 +18,6 @@ use crate::ui::context::ViewContext;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::dialogs::{help, login};
 use crate::ui::pages::{ScreenSlots, TrendingList};
-use crate::ui::prefs::Prefs;
 use crate::ui::state::Ui;
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
 use crate::ui::video::DetailSlots;
@@ -99,7 +99,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
         },
         tooltip,
         mini,
-        prefs: Prefs::new(border),
+        appearance: Appearance::new(border),
         hover: Rc::new(RefCell::new(Vec::new())),
         trending: Rc::new(RefCell::new(TrendingList::default())),
         search_input: Rc::new(RefCell::new(None)),
@@ -161,7 +161,7 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
 /// from its remembered payload.
 pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> bool {
     let theme = palette.theme(mode);
-    let border = ctx.ui.prefs.border();
+    let border = ctx.ui.appearance.border();
     ctx.tui.set_theme(theme);
 
     style_outer_panel(&ctx.ui.layout.side_panel, theme);

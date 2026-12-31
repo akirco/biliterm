@@ -119,7 +119,7 @@ pub(crate) fn grid_in_pane(
         &ctx.images,
         target,
         ctx.tui.theme(),
-        ctx.ui.prefs.border(),
+        ctx.ui.appearance.border(),
         cards,
         columns,
         viewport_width,

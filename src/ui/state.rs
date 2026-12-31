@@ -7,13 +7,13 @@
 use crate::model::Card;
 use crate::model::page::{Page, Screen};
 use crate::ui::NavEntry;
+use crate::ui::appearance::Appearance;
 use crate::ui::components::MiniPlayer;
 use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::layouts::root::Layout;
 use crate::ui::pages::{ScreenSlots, TrendingList};
-use crate::ui::prefs::Prefs;
 use crate::ui::video::DetailSlots;
 use opentui::prelude::*;
 use std::cell::RefCell;
@@ -28,7 +28,7 @@ pub(crate) struct Ui {
     pub(super) toast: Toast,
     pub(super) tooltip: Tooltip,
     pub(super) mini: MiniPlayer,
-    pub(super) prefs: Prefs,
+    pub(super) appearance: Appearance,
     /// The clickable views of the current page. Their hover handlers hold a
     /// `Weak` to this list instead of capturing the view they are registered
     /// on, which would keep a replaced page alive. Cleared on every render.
@@ -46,8 +46,8 @@ pub(crate) struct Ui {
 /// The semantic surface the controller and input adapters use to drive the
 /// view. Internal view modules still reach the widget groups directly.
 impl Ui {
-    pub(crate) fn prefs(&self) -> &Prefs {
-        &self.prefs
+    pub(crate) fn appearance(&self) -> &Appearance {
+        &self.appearance
     }
 
     /// Start drawing a new screen: drop the old screen's widgets, timers, and

@@ -40,7 +40,7 @@ pub(crate) fn fill_video_related(
             &ctx.images,
             panel,
             theme,
-            ctx.ui.prefs.border(),
+            ctx.ui.appearance.border(),
             cards,
             None,
             &ctx.ui.hover,

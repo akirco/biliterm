@@ -11,7 +11,7 @@ use opentui::prelude::*;
 pub(crate) fn split_page(ctx: &ViewContext, left_title: &str, right_title: &str) -> (View, View) {
     let theme = ctx.tui.theme();
     let body = View::new(&ctx.tui).row().gap(1).grow(1.0);
-    let border = ctx.ui.prefs.border();
+    let border = ctx.ui.appearance.border();
     let left = titled_panel(&ctx.tui, theme, left_title, border).width(SUB_LIST_WIDTH);
     let right = titled_panel(&ctx.tui, theme, right_title, border).grow(1.0);
     body.add(&left).add(&right);

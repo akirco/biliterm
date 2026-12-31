@@ -20,7 +20,7 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
     let theme = ctx.tui.theme();
     // The same field the comment box uses: a framed row in border mode, a
     // filled strip on the page in borderless mode.
-    let (holder, bar) = input_box(&ctx.tui, theme, Some(" 搜索 "), ctx.ui.prefs.border());
+    let (holder, bar) = input_box(&ctx.tui, theme, Some(" 搜索 "), ctx.ui.appearance.border());
     let input = Input::new(&ctx.tui)
         .placeholder("输入关键词，回车搜索")
         .grow(1.0);

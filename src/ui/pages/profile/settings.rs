@@ -13,7 +13,7 @@ use opentui::prelude::*;
 pub(super) fn render_settings(ctx: &ViewContext) {
     let app = &ctx.tui;
     let theme = app.theme();
-    let panel = titled_panel(app, theme, " 设置 ", ctx.ui.prefs.border())
+    let panel = titled_panel(app, theme, " 设置 ", ctx.ui.appearance.border())
         .padding(1)
         .gap(1);
     panel.add(&Text::new(app, "启动模式").bold().fg(theme.accent));
@@ -137,7 +137,7 @@ fn ttl_label(minutes: u32) -> String {
 
 /// The border style row: the name and a sample of the corners.
 fn border_row(ctx: &ViewContext, theme: Theme) -> View {
-    let style = ctx.ui.prefs.border();
+    let style = ctx.ui.appearance.border();
     let corners: String = style.chars()[..4]
         .iter()
         .map(|corner| format!("{corner} "))
@@ -188,7 +188,7 @@ fn theme_card(
             palette.surface
         });
     } else {
-        card.border(ctx.ui.prefs.border())
+        card.border(ctx.ui.appearance.border())
             .border_color(if selected {
                 theme.focus
             } else {

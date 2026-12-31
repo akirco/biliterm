@@ -59,7 +59,7 @@ pub(super) fn top_bar(ctx: &VideoPageCtx<'_>) -> View {
         8.0,
         3.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border(),
+        ctx.ui.appearance.border(),
     );
     {
         let actions = ctx.actions.clone();
@@ -79,7 +79,7 @@ pub(super) fn top_bar(ctx: &VideoPageCtx<'_>) -> View {
             10.0,
             6.0,
             &ctx.ui.hover,
-            ctx.ui.prefs.border(),
+            ctx.ui.appearance.border(),
         );
         follow_label.fg(if following {
             theme.accent

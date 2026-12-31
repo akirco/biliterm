@@ -125,7 +125,7 @@ pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
         add_notice(&ctx.tui, &ctx.ui.layout.content, theme, "暂无消息");
         return;
     }
-    let card = crate::ui::style::panel(&ctx.tui, theme, ctx.ui.prefs.border())
+    let card = crate::ui::style::panel(&ctx.tui, theme, ctx.ui.appearance.border())
         .grow(1.0)
         .padding(1)
         .column();

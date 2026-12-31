@@ -27,7 +27,7 @@ impl App {
     fn sync_appearance(&self) {
         let state = self.settings.borrow();
         self.ui
-            .prefs()
+            .appearance()
             .set_border(crate::ui::layout::border_style_of(state.border));
     }
 

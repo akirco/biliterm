@@ -39,7 +39,7 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
     }
     ctx.ui.layout.content.add(&tab_bar);
 
-    let panel = titled_panel(&ctx.tui, theme, " 下载 ", ctx.ui.prefs().border()).grow(1.0);
+    let panel = titled_panel(&ctx.tui, theme, " 下载 ", ctx.ui.appearance().border()).grow(1.0);
     ctx.ui.layout.content.add(&panel);
 
     let (items, empty_text): (Vec<DownloadItem>, &str) = if current == DownloadTab::Active {
@@ -83,7 +83,7 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
         &ctx.images,
         &panel,
         theme,
-        ctx.ui.prefs().border(),
+        ctx.ui.appearance().border(),
         &items,
         Some(ctx.ui.layout.viewport_width.get()),
         &ctx.ui.hover,

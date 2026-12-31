@@ -24,7 +24,7 @@ pub(crate) fn render_user(ctx: &ViewContext, profile: &Profile) {
         8.0,
         3.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border(),
+        ctx.ui.appearance.border(),
     );
     {
         let actions = ctx.actions.clone();
@@ -64,7 +64,7 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
         10.0,
         6.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border(),
+        ctx.ui.appearance.border(),
     );
     let actions = ctx.actions.clone();
     let name = profile.name.clone();
@@ -95,7 +95,7 @@ fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Opt
         10.0,
         6.0,
         &ctx.ui.hover,
-        ctx.ui.prefs.border(),
+        ctx.ui.appearance.border(),
     );
     label.fg(if following {
         theme.accent
