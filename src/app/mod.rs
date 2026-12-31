@@ -23,8 +23,8 @@ pub(crate) mod load;
 pub(crate) mod login;
 mod navigation;
 pub(crate) mod page;
-mod prefs;
 mod settings;
+mod settings_actions;
 #[cfg(test)]
 mod test_support;
 
