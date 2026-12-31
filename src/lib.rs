@@ -39,3 +39,6 @@ mod text;
 mod event;
 mod theme;
 mod ui;
+
+#[cfg(test)]
+mod test_support;
