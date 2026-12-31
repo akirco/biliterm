@@ -116,13 +116,13 @@ pub(crate) struct ViewContext {
     pub settings: SettingsView,
     pub viewer: Viewer,
     pub capabilities: Capabilities,
-    pub actions: AppProxy,
+    pub action_sender: AppProxy,
     pub images: Images,
     pub playback: PlaybackService,
 }
 
 impl ViewContext {
     pub(crate) fn send(&self, action: Action) {
-        let _ = self.actions.send(action);
+        let _ = self.action_sender.send(action);
     }
 }

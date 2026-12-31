@@ -1,7 +1,7 @@
 //! The real Bilibili implementation of [`Provider`]: every call becomes a
 //! request through the shared client.
 
-use super::{Answer, Provider};
+use super::{Answer, Provider, StreamSource};
 use crate::api::ApiError;
 use crate::api::auth::{LoginPoll, LoginQr};
 use crate::api::video::VideoPayload;
@@ -122,7 +122,7 @@ impl Provider for BiliProvider {
         })
     }
 
-    fn play_stream(&self, id: ContentId, cid: i64, quality: u8) -> Answer<(String, i64)> {
+    fn play_stream(&self, id: ContentId, cid: i64, quality: u8) -> Answer<StreamSource> {
         let client = self.client.clone();
         Box::pin(async move {
             let (bvid, _aid) = bili_video(&id)?;
@@ -180,7 +180,7 @@ impl Provider for BiliProvider {
         })
     }
 
-    fn toview_add(&self, id: ContentId) -> Answer<()> {
+    fn add_to_watch_later(&self, id: ContentId) -> Answer<()> {
         let client = self.client.clone();
         Box::pin(async move {
             let (bvid, _aid) = bili_video(&id)?;
@@ -198,7 +198,7 @@ impl Provider for BiliProvider {
         })
     }
 
-    fn delete_toview(&self, id: ContentId) -> Answer<()> {
+    fn remove_from_watch_later(&self, id: ContentId) -> Answer<()> {
         let client = self.client.clone();
         Box::pin(async move {
             let (_bvid, aid) = bili_video(&id)?;

@@ -2,6 +2,7 @@
 //! watch-history heartbeat.
 
 use crate::App;
+use crate::app::detail::PlaybackReport;
 use crate::model::Loaded;
 use crate::model::interaction::{Flag, VideoActions};
 use crate::model::source::{AuthorId, ContentId};
@@ -101,9 +102,9 @@ pub(crate) fn toggle_follow(app: &App, video: &ContentId, author: &AuthorId) {
     if !app.ensure_login() {
         return;
     }
-    let actions = known_actions(app, video);
-    let cached_following = actions.following.unwrap_or(false);
-    let next = !Flag::Following.get(actions, cached_following);
+    let video_actions = known_actions(app, video);
+    let cached_following = video_actions.following.unwrap_or(false);
+    let next = !Flag::Following.is_set(video_actions, cached_following);
     let message = if next { "已关注" } else { "已取消关注" };
     let author_for_request = author.clone();
     toggle_flag(
@@ -116,7 +117,7 @@ pub(crate) fn toggle_follow(app: &App, video: &ContentId, author: &AuthorId) {
     );
 }
 
-pub(crate) fn add_to_view(app: &App, video: &ContentId) {
+pub(crate) fn add_to_watch_later(app: &App, video: &ContentId) {
     if !app.ensure_login() {
         return;
     }
@@ -124,7 +125,7 @@ pub(crate) fn add_to_view(app: &App, video: &ContentId) {
     let toast = app.ui.toast();
     let tui = app.tui.clone();
     let video_for_request = video.clone();
-    let future = async move { provider.toview_add(video_for_request).await };
+    let future = async move { provider.add_to_watch_later(video_for_request).await };
     let _ = app.tui.spawn(future, move |_cx, result| match result {
         Ok(()) => notify_toast(&tui, &toast, "已添加到稍后再看"),
         Err(error) => notify_toast(&tui, &toast, &format!("添加失败：{error}")),
@@ -153,8 +154,14 @@ pub(crate) fn add_comment(app: &App, video: &ContentId, text: String) {
 /// watch-history heartbeat.
 pub(crate) fn playback_tick(app: &App, cid: i64, playing: bool, position: Duration) {
     let seconds = i64::try_from(position.as_secs()).unwrap_or(i64::MAX);
-    let (due, stopped) = app.detail.borrow_mut().record_playback(playing, position);
-    if (due || stopped) && app.capabilities().history_report && app.provider().is_logged_in() {
+    let PlaybackReport {
+        history_due,
+        playback_stopped,
+    } = app.detail.borrow_mut().record_playback(playing, position);
+    if (history_due || playback_stopped)
+        && app.capabilities().history_report
+        && app.provider().is_logged_in()
+    {
         let Some(video) = app.detail.borrow().video() else {
             return;
         };

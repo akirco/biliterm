@@ -1,9 +1,11 @@
 //! One function per sidebar page: the request, the login gate, and the
 //! mapping into `Loaded`. `fetch_page` only routes.
 
-use super::cards::{card_popular, card_recommend, fetch_history, fetch_search, fetch_user_videos};
+use super::cards::{
+    card_from_popular, card_from_recommend, fetch_history, fetch_search, fetch_user_videos,
+};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
-use super::{ApiError, expect_data};
+use super::{ApiError, require_data};
 use crate::model::page::{HistoryTab, MessageTab};
 use crate::model::source::AuthorId;
 use crate::model::{Folder, FollowUser, Loaded, Profile};
@@ -18,11 +20,11 @@ fn needs_login(page_name: &str) -> Loaded {
 
 pub(super) async fn recommend(client: &BiliClient) -> Result<Loaded, ApiError> {
     let response = client.video().rcmd(None).await?;
-    let data = expect_data(response, "推荐")?;
+    let data = require_data(response, "推荐")?;
     Ok(Loaded::Cards(
         data.item
             .into_iter()
-            .filter_map(|item| card_recommend(&item))
+            .filter_map(|item| card_from_recommend(&item))
             .map(Arc::new)
             .collect(),
     ))
@@ -33,11 +35,11 @@ pub(super) async fn popular(client: &BiliClient, page_no: u32) -> Result<Loaded,
         .video()
         .popular(Some(i64::from(page_no)), None)
         .await?;
-    let data = expect_data(response, "热门")?;
+    let data = require_data(response, "热门")?;
     Ok(Loaded::Cards(
         data.list
             .into_iter()
-            .map(|item| Arc::new(card_popular(&item)))
+            .map(|item| Arc::new(card_from_popular(&item)))
             .collect(),
     ))
 }
@@ -82,13 +84,13 @@ pub(super) async fn following(client: &BiliClient, page_no: u32) -> Result<Loade
         .user()
         .followings(uid, Some(i64::from(page_no)), Some(50))
         .await?;
-    let data = expect_data(response, "关注")?;
+    let data = require_data(response, "关注")?;
     let total = data.total;
     let users = data
         .list
         .into_iter()
         .map(|user| FollowUser {
-            mid: AuthorId::bilibili(user.mid.0),
+            author_id: AuthorId::bilibili(user.mid.0),
             name: user.uname,
             sign: user.sign,
         })
@@ -102,7 +104,7 @@ pub(super) async fn favorites(client: &BiliClient) -> Result<Loaded, ApiError> {
     }
     let uid = client.current_uid()?;
     let response = client.fav().folder_list_all(uid, None, None).await?;
-    let data = expect_data(response, "收藏夹")?;
+    let data = require_data(response, "收藏夹")?;
     let folders = data
         .list
         .into_iter()
@@ -148,7 +150,7 @@ async fn profile(
     following: Option<bool>,
 ) -> Result<Loaded, ApiError> {
     let response = client.user().info(mid).await?;
-    let user = expect_data(response, "用户信息")?;
+    let user = require_data(response, "用户信息")?;
     // The profile page still renders without the video list, so a failed
     // second call is not worth failing the page for.
     let videos = fetch_user_videos(client, mid, 1)
@@ -187,7 +189,7 @@ pub(crate) async fn fetch_trending_searches(
     limit: i64,
 ) -> Result<Vec<String>, ApiError> {
     let response = client.search().hot(limit).await?;
-    let data = expect_data(response, "热搜")?;
+    let data = require_data(response, "热搜")?;
     Ok(data
         .trending
         .list

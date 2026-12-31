@@ -4,6 +4,7 @@
 mod keys;
 
 use crate::App;
+use crate::model::Step;
 use crate::model::page::Screen;
 use keys::{BINDINGS, Keys};
 use opentui::prelude::App as Tui;
@@ -30,32 +31,32 @@ fn install_key_capture(tui: &Tui, app: &App) {
         }
         let trending_search = app.trending_search_open();
         let handled = if key.matches("shift+tab") {
-            if let Some(page) = app.cycle_nav(false) {
+            if let Some(page) = app.cycle_sidebar(Step::Back) {
                 app.go_to(page);
             }
             true
         } else if key.matches("tab") {
-            if let Some(page) = app.cycle_nav(true) {
+            if let Some(page) = app.cycle_sidebar(Step::Forward) {
                 app.go_to(page);
             }
             true
-        } else if (key.matches("down") && trending_search && app.move_trending(1))
-            || (key.matches("up") && trending_search && app.move_trending(-1))
-            || (key.matches("down") && app.move_grid_vertical(true))
-            || (key.matches("up") && app.move_grid_vertical(false))
+        } else if (key.matches("down") && trending_search && app.move_trending(Step::Forward))
+            || (key.matches("up") && trending_search && app.move_trending(Step::Back))
+            || (key.matches("down") && app.move_grid_vertical(Step::Forward))
+            || (key.matches("up") && app.move_grid_vertical(Step::Back))
         {
             true
         } else if key.matches("down") || key.matches("j") {
             if app.screen() == Screen::Video {
-                app.scroll_detail(true)
+                app.scroll_detail(Step::Forward)
             } else {
-                app.move_secondary(true)
+                app.move_secondary(Step::Forward)
             }
         } else if key.matches("up") || key.matches("k") {
             if app.screen() == Screen::Video {
-                app.scroll_detail(false)
+                app.scroll_detail(Step::Back)
             } else {
-                app.move_secondary(false)
+                app.move_secondary(Step::Back)
             }
         } else {
             false

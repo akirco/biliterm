@@ -60,7 +60,7 @@ impl App {
                 if added {
                     store::persist(&app.downloads.borrow());
                     if app.page.borrow().screen() == Screen::List(Page::Download) {
-                        crate::app::load::load(&app);
+                        crate::app::load::load_screen(&app);
                     }
                 }
             });
@@ -114,7 +114,7 @@ impl App {
                     app.downloads.borrow_mut().finish_active(&id, complete);
                     app.pump_downloads();
                     if app.page.borrow().screen() == Screen::List(Page::Download) {
-                        crate::app::load::load(&app);
+                        crate::app::load::load_screen(&app);
                     }
                 }
             });

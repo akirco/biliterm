@@ -8,7 +8,7 @@ use bili::search::SearchVideo;
 use bili::user::UserVideoItem;
 use bili::video::{VideoHotItem, VideoRcmdItem, VideoRecommendItem};
 
-pub(crate) fn card_popular(item: &VideoHotItem) -> Card {
+pub(crate) fn card_from_popular(item: &VideoHotItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.owner.mid.0),
@@ -20,7 +20,7 @@ pub(crate) fn card_popular(item: &VideoHotItem) -> Card {
     }
 }
 
-pub(crate) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
+pub(crate) fn card_from_recommend(item: &VideoRcmdItem) -> Option<Card> {
     // The recommendation feed mixes videos with promoted/ad entries and live
     // rooms. Ads have no real owner or statistics and would render as
     // "未知 UP / -- / 00:00"; live rooms have no bvid and cannot be opened.
@@ -48,7 +48,7 @@ pub(crate) fn card_recommend(item: &VideoRcmdItem) -> Option<Card> {
 /// A related video under the detail page's 相关 tab. Entries without a bvid
 /// cannot be opened, so they are dropped like the ad and live entries of the
 /// recommendation feed.
-pub(crate) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
+pub(crate) fn card_from_related(item: &VideoRecommendItem) -> Option<Card> {
     if item.bvid.is_empty() {
         return None;
     }
@@ -82,7 +82,7 @@ pub(crate) fn card_related(item: &VideoRecommendItem) -> Option<Card> {
     })
 }
 
-pub(super) fn card_search(item: &SearchVideo) -> Card {
+pub(super) fn card_from_search(item: &SearchVideo) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.mid.0),
@@ -94,7 +94,7 @@ pub(super) fn card_search(item: &SearchVideo) -> Card {
     }
 }
 
-pub(super) fn card_history(item: &HistoryItem) -> Card {
+pub(super) fn card_from_history(item: &HistoryItem) -> Card {
     Card {
         id: ContentId::bilibili(item.history.bvid.clone(), item.history.oid),
         author_id: AuthorId::bilibili(item.author_mid.0),
@@ -106,7 +106,7 @@ pub(super) fn card_history(item: &HistoryItem) -> Card {
     }
 }
 
-pub(super) fn card_toview(item: &ToviewItem) -> Card {
+pub(super) fn card_from_watch_later(item: &ToviewItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.owner.mid.0),
@@ -118,7 +118,7 @@ pub(super) fn card_toview(item: &ToviewItem) -> Card {
     }
 }
 
-pub(super) fn card_user_video(item: &UserVideoItem) -> Card {
+pub(super) fn card_from_user_video(item: &UserVideoItem) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.aid),
         author_id: AuthorId::bilibili(item.mid.0),
@@ -130,7 +130,7 @@ pub(super) fn card_user_video(item: &UserVideoItem) -> Card {
     }
 }
 
-pub(super) fn card_fav(item: &bili::fav::FavResource) -> Card {
+pub(super) fn card_from_favorite(item: &bili::fav::FavResource) -> Card {
     Card {
         id: ContentId::bilibili(item.bvid.clone(), item.id),
         author_id: AuthorId::bilibili(item.upper.mid.0),
@@ -163,7 +163,7 @@ mod tests {
             "owner": {"mid": 42, "name": "一个很长很长很长很长很长的作者名"},
             "stat": {"view": 12345},
         }));
-        let card = card_popular(&item);
+        let card = card_from_popular(&item);
         assert_eq!(card.id, ContentId::bilibili("BV1xx411c7mD", 7));
         assert_eq!(card.author_id, AuthorId::bilibili(42));
         assert_eq!(card.play, Some(12345));
@@ -188,7 +188,7 @@ mod tests {
             "owner": {"mid": 42, "name": "作者"},
             "stat": {"view": 12345},
         }));
-        let card = card_related(&item).expect("a video with a bvid is kept");
+        let card = card_from_related(&item).expect("a video with a bvid is kept");
         assert_eq!(card.id, ContentId::bilibili("BV1xx411c7mD", 7));
         assert_eq!(card.author_id, AuthorId::bilibili(42));
         assert_eq!(card.title, "相关");
@@ -197,7 +197,7 @@ mod tests {
         assert_eq!(card.duration, 754);
 
         let no_bvid: VideoRecommendItem = from_json(serde_json::json!({"aid": 7, "title": "t"}));
-        assert!(card_related(&no_bvid).is_none());
+        assert!(card_from_related(&no_bvid).is_none());
     }
 
     #[test]
@@ -208,13 +208,13 @@ mod tests {
             "owner": {"mid": 42, "name": "广告主"},
         }));
         assert!(
-            card_recommend(&ad).is_none(),
+            card_from_recommend(&ad).is_none(),
             "an ad has no real video behind it"
         );
 
         // No owner and no statistics: the same as an ad, it would render as
         // "未知 UP / -- / 00:00".
-        assert!(card_recommend(&from_json(serde_json::json!({}))).is_none());
+        assert!(card_from_recommend(&from_json(serde_json::json!({}))).is_none());
 
         // A live room has no bvid, so there is no video page to open.
         let live: VideoRcmdItem = from_json(serde_json::json!({
@@ -225,7 +225,7 @@ mod tests {
             "owner": {"mid": 42, "name": "主播"},
         }));
         assert!(
-            card_recommend(&live).is_none(),
+            card_from_recommend(&live).is_none(),
             "a live room has no video to open"
         );
 
@@ -236,7 +236,7 @@ mod tests {
             "title": "标题",
             "owner": {"mid": 42, "name": "作者"},
         }));
-        let card = card_recommend(&no_stat).expect("a video with an owner is kept");
+        let card = card_from_recommend(&no_stat).expect("a video with an owner is kept");
         assert_eq!(card.play, None);
         assert_eq!(card.author, "作者");
     }

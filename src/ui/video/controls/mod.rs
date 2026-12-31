@@ -17,10 +17,10 @@ use opentui::prelude::*;
 /// full render (which would reset the info and comment scroll positions).
 pub(crate) fn paint_flag(ui: &Ui, theme: Theme, flag: Flag, value: bool) {
     let slot = match flag {
-        Flag::Liked => &ui.detail.actions.like_label,
-        Flag::Coined => &ui.detail.actions.coin_label,
-        Flag::Favorited => &ui.detail.actions.favorite_label,
-        Flag::Following => &ui.detail.actions.follow_label,
+        Flag::Liked => &ui.detail.action_buttons.like_label,
+        Flag::Coined => &ui.detail.action_buttons.coin_label,
+        Flag::Favorited => &ui.detail.action_buttons.favorite_label,
+        Flag::Following => &ui.detail.action_buttons.follow_label,
     };
     let Some(label) = slot.borrow().clone() else {
         return;
@@ -62,9 +62,9 @@ pub(super) fn top_bar(ctx: &VideoPageCtx<'_>) -> View {
         ctx.ui.appearance.border(),
     );
     {
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         back.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::CloseVideo);
+            let _ = action_sender.send(Action::CloseVideo);
         });
     }
     top.add(&back);
@@ -86,12 +86,12 @@ pub(super) fn top_bar(ctx: &VideoPageCtx<'_>) -> View {
         } else {
             theme.foreground
         });
-        *ctx.ui.detail.actions.follow_label.borrow_mut() = Some(follow_label);
-        let actions = ctx.actions.clone();
+        *ctx.ui.detail.action_buttons.follow_label.borrow_mut() = Some(follow_label);
+        let action_sender = ctx.action_sender.clone();
         let video = ctx.video_id.clone();
         let author = ctx.author_id.clone();
         follow.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::ToggleFollow {
+            let _ = action_sender.send(Action::ToggleFollow {
                 video: video.clone(),
                 author: author.clone(),
             });

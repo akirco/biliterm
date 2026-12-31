@@ -5,7 +5,7 @@ mod selection;
 
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::source::AuthorId;
-use crate::model::{Loaded, Thread};
+use crate::model::{Loaded, Step, Thread};
 use crate::ui::view::PageView;
 use selection::{PageSelection, turn};
 use std::rc::Rc;
@@ -78,7 +78,7 @@ impl PageState {
             download_tab: self.download_tab,
             message_tab: self.message_tab,
             mine_tab: self.mine_tab,
-            following_mid: self.selection.following_mid(),
+            following_author: self.selection.following_author(),
             favorite_media_id: self.selection.favorite_media_id(),
             user_following: self.selection.user_following(),
             message: self.selection.message(),
@@ -128,8 +128,8 @@ impl PageState {
         self.last_loaded_page
     }
 
-    pub(crate) fn following_mid(&self) -> Option<AuthorId> {
-        self.selection.following_mid().as_deref().cloned()
+    pub(crate) fn following_author(&self) -> Option<AuthorId> {
+        self.selection.following_author().as_deref().cloned()
     }
 
     pub(crate) fn following_page(&self) -> u32 {
@@ -144,8 +144,8 @@ impl PageState {
         self.selection.favorite_media_id()
     }
 
-    pub(crate) fn user_mid(&self) -> Option<AuthorId> {
-        self.selection.user_mid()
+    pub(crate) fn user_author(&self) -> Option<AuthorId> {
+        self.selection.user_author()
     }
 
     pub(crate) fn user_back(&self) -> Screen {
@@ -224,8 +224,8 @@ impl PageState {
     }
 
     /// Pick a followed user and reset their upload list to the first page.
-    pub(crate) fn select_following(&mut self, mid: AuthorId) {
-        self.selection.select_following(mid);
+    pub(crate) fn select_following(&mut self, author: AuthorId) {
+        self.selection.select_following(author);
     }
 
     /// Pick a favorites folder and reset its contents to the first page.
@@ -245,19 +245,19 @@ impl PageState {
     }
 
     /// Turn one page of the selected followed user's uploads.
-    pub(crate) fn change_following_page(&mut self, delta: i32) {
-        self.selection.change_following_page(delta);
+    pub(crate) fn change_following_page(&mut self, step: Step) {
+        self.selection.change_following_page(step);
     }
 
     /// Turn a list page, using the page's own cursor for split pages.
-    pub(crate) fn turn_page(&mut self, page: Page, delta: i32) {
+    pub(crate) fn turn_page(&mut self, page: Page, step: Step) {
         match page {
             Page::Following => {
-                self.page_no = turn(self.page_no, delta);
+                self.page_no = turn(self.page_no, step);
                 self.selection.reset_following_page();
             }
-            Page::Favorites => self.selection.change_favorite_page(delta),
-            _ => self.page_no = turn(self.page_no, delta),
+            Page::Favorites => self.selection.change_favorite_page(step),
+            _ => self.page_no = turn(self.page_no, step),
         }
     }
 

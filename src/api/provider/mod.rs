@@ -23,6 +23,12 @@ use std::pin::Pin;
 /// thread.
 pub(crate) type Answer<T> = Pin<Box<dyn Future<Output = Result<T, ApiError>> + Send + 'static>>;
 
+/// The URL and size of a resolved playable stream.
+pub(crate) struct StreamSource {
+    pub url: String,
+    pub size: i64,
+}
+
 fn unsupported<T>(name: &str) -> Answer<T> {
     let name = name.to_string();
     Box::pin(async move { Err(ApiError::Message(format!("当前数据源不支持{name}"))) })
@@ -60,7 +66,7 @@ pub(crate) trait Provider: Send + Sync {
     fn comments(&self, _id: ContentId, _latest: bool) -> Answer<Vec<VideoComment>> {
         unsupported("评论")
     }
-    fn play_stream(&self, _id: ContentId, _cid: i64, _quality: u8) -> Answer<(String, i64)> {
+    fn play_stream(&self, _id: ContentId, _cid: i64, _quality: u8) -> Answer<StreamSource> {
         unsupported("播放流")
     }
     fn cover(&self, _url: String) -> Answer<Vec<u8>> {
@@ -86,13 +92,13 @@ pub(crate) trait Provider: Send + Sync {
     fn follow(&self, _author: AuthorId, _following: bool) -> Answer<()> {
         unsupported("关注")
     }
-    fn toview_add(&self, _id: ContentId) -> Answer<()> {
+    fn add_to_watch_later(&self, _id: ContentId) -> Answer<()> {
         unsupported("稍后再看")
     }
     fn delete_history(&self, _id: ContentId) -> Answer<()> {
         unsupported("删除历史")
     }
-    fn delete_toview(&self, _id: ContentId) -> Answer<()> {
+    fn remove_from_watch_later(&self, _id: ContentId) -> Answer<()> {
         unsupported("删除稍后再看")
     }
     fn delete_favorite(&self, _media_id: i64, _id: ContentId) -> Answer<()> {

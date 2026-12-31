@@ -42,11 +42,11 @@ pub(crate) fn render_favorites(ctx: &ViewContext, folders: &[Folder]) {
 
     // The change handler only asks the controller to select the folder; the
     // controller records the choice and debounces the reload.
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let ids: Vec<i64> = folders.iter().map(|folder| folder.media_id).collect();
     list.on_change(move |_cx, index, _option| {
         if let Some(id) = ids.get(index) {
-            let _ = actions.send(Action::SelectFolder(*id));
+            let _ = action_sender.send(Action::SelectFolder(*id));
         }
     });
 

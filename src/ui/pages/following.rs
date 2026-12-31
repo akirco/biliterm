@@ -33,13 +33,17 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
     let (left, right) = crate::ui::layouts::split_page(ctx, &title, " 投稿 ");
     // A borderless panel has no frame to carry its title, so the page number
     // goes in a header line above the list instead.
-    if theme.filled() {
+    if theme.is_filled() {
         left.add(&Text::new(&ctx.tui, title.trim()).bold().fg(theme.accent));
     }
-    let wanted_mid = ctx.page.following_mid.clone();
-    let selected_index = wanted_mid
+    let wanted_author = ctx.page.following_author.clone();
+    let selected_index = wanted_author
         .as_ref()
-        .and_then(|mid| users.iter().position(|user| &user.mid == mid.as_ref()))
+        .and_then(|author| {
+            users
+                .iter()
+                .position(|user| &user.author_id == author.as_ref())
+        })
         .unwrap_or(0);
     let options: Vec<String> = users
         .iter()
@@ -60,9 +64,9 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
 
     // The change handler asks the controller to select the user; the
     // controller records the choice and debounces the reload.
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     list.on_change(move |_cx, index, _option| {
-        let _ = actions.send(Action::SelectFollowing(index));
+        let _ = action_sender.send(Action::SelectFollowing(index));
     });
 
     right.add(&Text::new(&ctx.tui, "加载中…").fg(theme.muted));
@@ -99,7 +103,7 @@ fn user_header(
 
 /// The unfollow button in the header row: asks the controller to unfollow the
 /// selected user and refresh the page.
-fn unfollow_button(ctx: &ViewContext, mid: &AuthorId) -> View {
+fn unfollow_button(ctx: &ViewContext, author: &AuthorId) -> View {
     let theme = ctx.tui.theme();
     let (button, _) = text_button(
         &ctx.tui,
@@ -110,10 +114,10 @@ fn unfollow_button(ctx: &ViewContext, mid: &AuthorId) -> View {
         &ctx.ui.hover,
         ctx.ui.appearance.border(),
     );
-    let actions = ctx.actions.clone();
-    let mid = mid.clone();
+    let action_sender = ctx.action_sender.clone();
+    let author = author.clone();
     button.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::Unfollow(mid.clone()));
+        let _ = action_sender.send(Action::Unfollow(author.clone()));
     });
     button
 }
@@ -123,13 +127,13 @@ fn unfollow_button(ctx: &ViewContext, mid: &AuthorId) -> View {
 pub(crate) fn fill_user_videos(
     ctx: &ViewContext,
     target: &View,
-    mid: &AuthorId,
+    author: &AuthorId,
     name: &str,
     sign: &str,
     result: Result<Vec<Arc<Card>>, String>,
 ) {
     target.clear();
-    let button = unfollow_button(ctx, mid);
+    let button = unfollow_button(ctx, author);
     user_header(&ctx.tui, target, name, sign, Some(&button));
     super::fill_side_results(ctx, target, "该用户没有可见投稿", result);
 }

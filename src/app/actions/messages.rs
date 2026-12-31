@@ -9,7 +9,7 @@ use crate::model::page::{MessageTab, Page, PageRequest, PageTab};
 pub(crate) fn send(app: &App, talker: i64, text: &str) {
     let backend = app.provider();
     let cache = app.cache.clone();
-    let actions = app.ui.actions();
+    let action_sender = app.ui.action_sender();
     let text = text.to_string();
     let future = async move { backend.send_message(talker, text).await };
     let _ = app.tui.spawn(future, move |_cx, result| {
@@ -21,7 +21,7 @@ pub(crate) fn send(app: &App, talker: i64, text: &str) {
                 keyword: String::new(),
                 tab: PageTab::Messages(MessageTab::Sessions),
             });
-            let _ = actions.send(Action::LoadPage);
+            let _ = action_sender.send(Action::LoadPage);
         }
     });
 }

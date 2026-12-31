@@ -115,12 +115,12 @@ impl MiniPlayer {
             });
         }
 
-        let actions = app.proxy();
+        let action_sender = app.proxy();
         let drag: Rc<RefCell<Option<DragState>>> = Rc::new(RefCell::new(None));
         {
             let drag = drag.clone();
             let panel = panel.clone();
-            let restore = actions.clone();
+            let restore = action_sender.clone();
             frame.on_mouse(move |cx, event| match event.kind {
                 MouseEventKind::Down(MouseButton::Left) => {
                     let rect = panel.rect();
@@ -169,10 +169,10 @@ impl MiniPlayer {
                 _ => {}
             });
         }
-        let close_actions = actions;
+        let close_action_sender = action_sender;
         close_button.on_click(move |cx, _event| {
             cx.stop_propagation();
-            let _ = close_actions.send(Action::CloseMini);
+            let _ = close_action_sender.send(Action::CloseMini);
         });
         let close_label = close.clone();
         close_button.on_hover(move |cx, entered| {

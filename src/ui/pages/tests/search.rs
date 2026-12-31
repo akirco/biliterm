@@ -143,6 +143,7 @@ fn escape_blurs_the_search_field_then_clears_the_results() {
     let input = f
         .ctx
         .ui
+        .slots
         .search_input
         .borrow()
         .clone()

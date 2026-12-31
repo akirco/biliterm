@@ -15,7 +15,7 @@ use std::sync::Arc;
 #[derive(Clone)]
 pub(super) enum CardSource {
     /// One user's uploads, from the 关注 pane.
-    User { mid: AuthorId, page: u32 },
+    User { author_id: AuthorId, page: u32 },
     /// One favorites folder's contents.
     Folder { media_id: i64, page: u32 },
 }
@@ -23,7 +23,7 @@ pub(super) enum CardSource {
 impl CardSource {
     fn key(&self) -> String {
         match self {
-            Self::User { mid, page } => Cache::user_key(mid, *page),
+            Self::User { author_id, page } => Cache::user_key(author_id, *page),
             Self::Folder { media_id, page } => Cache::folder_key(*media_id, *page),
         }
     }

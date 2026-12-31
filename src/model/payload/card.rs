@@ -18,7 +18,7 @@ pub struct Card {
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct FollowUser {
-    pub mid: AuthorId,
+    pub author_id: AuthorId,
     pub name: String,
     pub sign: String,
 }

@@ -19,7 +19,7 @@ use std::time::Duration;
 pub(super) struct Player {
     pub row: View,
     /// The part picker (分P), only for a video with more than one part.
-    pub actions: View,
+    pub part_picker: View,
     pub status: Text,
 }
 
@@ -70,7 +70,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
     };
     let play_label = Text::new(app, play_glyph).fg(theme.foreground).width(1);
     play_button.add(&play_label);
-    let hover_color = if !theme.filled() {
+    let hover_color = if !theme.is_filled() {
         theme.border
     } else {
         theme.highlight_bg
@@ -98,7 +98,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
         let stream_watch = ui.detail.player.stream.clone();
         let cid_cell = ctx.cid.clone();
         let position_watch = ctx.position.clone();
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         let mut tick = 0u64;
         let mut bar_cache = BarCache::default();
         let timer = app.set_interval(Duration::from_millis(200), move |_cx| {
@@ -144,7 +144,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
 
             position_watch.set(position);
             let playing = info.is_some() && video_watch.is_playing();
-            let _ = actions.send(Action::PlaybackTick {
+            let _ = action_sender.send(Action::PlaybackTick {
                 cid: cid_cell.get(),
                 playing,
                 position,
@@ -170,15 +170,15 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
     *ui.detail.player.quality_label.borrow_mut() = Some(quality_label.clone());
     {
         let restart_hook = restart_hook.clone();
-        let weak_label = Rc::downgrade(&ui.detail.player.quality_label);
-        let actions = ctx.actions.clone();
+        let weak_label = ui.detail.player.quality_label.downgrade();
+        let action_sender = ctx.action_sender.clone();
         let playback = ctx.playback.clone();
         let stream_slot = ui.detail.player.stream.clone();
         let video_for_click = video_view;
         quality_label.on_click(move |_cx, _event| {
             let next = quality.get().next();
             quality.set(next);
-            let _ = actions.send(Action::SetQuality(next));
+            let _ = action_sender.send(Action::SetQuality(next));
             if let Some(label) = weak_label.upgrade().and_then(|slot| slot.borrow().clone()) {
                 label.set_text(next.label());
             }
@@ -201,8 +201,8 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
             }
         });
     }
-    let actions = View::new(app).row().gap(3);
-    actions.add(&quality_box);
+    let part_picker = View::new(app).row().gap(3);
+    part_picker.add(&quality_box);
     let status = Text::new(app, "").fg(theme.muted);
     status.visible(false);
     *ui.detail.player.play_label.borrow_mut() = Some(play_label);
@@ -218,7 +218,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
 
     Player {
         row: player_row,
-        actions,
+        part_picker,
         status,
     }
 }
@@ -227,9 +227,9 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>) -> Player {
 pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
     let handles = ctx.ui.playback(&ctx.playback);
     let playback = ctx.playback.clone();
-    let video_slot = Rc::downgrade(&ctx.ui.detail.player.video);
-    let play_label = Rc::downgrade(&ctx.ui.detail.player.play_label);
-    let status = Rc::downgrade(&ctx.ui.detail.player.status);
+    let video_slot = ctx.ui.detail.player.video.downgrade();
+    let play_label = ctx.ui.detail.player.play_label.downgrade();
+    let status = ctx.ui.detail.player.status.downgrade();
     ctx.video.clone().on_event(move |cx, event| match event {
         VideoEvent::Play => {
             if let Some(label) = play_label.upgrade().and_then(|slot| slot.borrow().clone()) {
@@ -281,7 +281,7 @@ pub(super) fn watch(ctx: &VideoPageCtx<'_>) {
                 if let Some(status) = &status {
                     status.visible(false);
                 }
-                let _ = handles.actions.send(Action::PlaybackEnded);
+                let _ = handles.action_sender.send(Action::PlaybackEnded);
             }
         }
         VideoEvent::Error(error) => {

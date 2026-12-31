@@ -46,7 +46,7 @@ impl App {
         // cache TTL when the player is stopped instead of minimized.
         self.leave_video_page();
         self.page.borrow_mut().enter(back);
-        load::load(self);
+        load::load_screen(self);
     }
 
     /// Clicking the mini window returns to the detail page with the same
@@ -65,7 +65,7 @@ impl App {
         }
         self.detail.borrow_mut().set_back(current);
         self.page.borrow_mut().enter(Screen::Video);
-        load::load(self);
+        load::load_screen(self);
     }
 
     /// Close the mini window and stop its playback.

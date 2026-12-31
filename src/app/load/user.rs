@@ -9,11 +9,11 @@ use crate::ui::page::{show_error, show_loading};
 use std::rc::Rc;
 
 pub(super) fn load(app: &App, force: bool, generation: Generation) {
-    let Some(mid) = app.page.borrow().user_mid() else {
+    let Some(author) = app.page.borrow().user_author() else {
         return;
     };
     // A cached homepage for this user renders without a request.
-    if !force && let Some(loaded) = app.cache.load_homepage(&mid) {
+    if !force && let Some(loaded) = app.cache.load_homepage(&author) {
         present(app, &Rc::new(loaded));
         return;
     }
@@ -22,8 +22,8 @@ pub(super) fn load(app: &App, force: bool, generation: Generation) {
 
     let backend = app.provider();
     let cache = app.cache.clone();
-    let author_for_request = mid.clone();
-    let author_for_cache = mid;
+    let author_for_request = author.clone();
+    let author_for_cache = author;
     let future = async move {
         let result = backend.user(author_for_request).await;
         // The write happens on the async thread, not on the UI thread.

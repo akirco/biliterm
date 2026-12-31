@@ -68,7 +68,7 @@ impl Cache {
         self.ttl_seconds.store(seconds.max(1), Ordering::Relaxed);
     }
 
-    fn fresh(&self, at: u64) -> bool {
+    fn is_fresh(&self, at: u64) -> bool {
         now().saturating_sub(at) < self.ttl_seconds.load(Ordering::Relaxed)
     }
 
@@ -191,7 +191,7 @@ impl Cache {
         let dir = self.dir()?;
         let key = keys::thread_key(talker);
         let entry: ThreadEntry = read_in(dir, &key)?;
-        if !self.fresh(entry.at) {
+        if !self.is_fresh(entry.at) {
             remove_in(dir, &key);
             return None;
         }
@@ -215,7 +215,7 @@ impl Cache {
     pub(crate) fn load_trending(&self) -> Option<Vec<String>> {
         let dir = self.dir()?;
         let entry: TrendingEntry = read_in(dir, keys::TRENDING_KEY)?;
-        if !self.fresh(entry.at) {
+        if !self.is_fresh(entry.at) {
             remove_in(dir, keys::TRENDING_KEY);
             return None;
         }
@@ -282,7 +282,7 @@ impl Cache {
     fn load_entry(&self, key: &str) -> Option<CachedPage> {
         let dir = self.dir()?;
         let page: CachedPage = read_in(dir, key)?;
-        if !self.fresh(page.at) {
+        if !self.is_fresh(page.at) {
             remove_in(dir, key);
             return None;
         }

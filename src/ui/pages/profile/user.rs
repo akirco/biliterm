@@ -27,9 +27,9 @@ pub(crate) fn render_user(ctx: &ViewContext, profile: &Profile) {
         ctx.ui.appearance.border(),
     );
     {
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         back.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::CloseUser);
+            let _ = action_sender.send(Action::CloseUser);
         });
     }
     top.add(&back);
@@ -43,7 +43,7 @@ pub(crate) fn render_user(ctx: &ViewContext, profile: &Profile) {
     top.add(&buttons);
     ctx.ui.layout.content.add(&top);
     // Without frames the buttons would sit right on the profile panel below.
-    if theme.filled() {
+    if theme.is_filled() {
         ctx.ui.layout.content.add(&View::new(app).height(1));
     }
 
@@ -56,7 +56,7 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
     if !ctx.capabilities.messages || ctx.viewer.current_uid.as_ref() == Some(&profile.uid) {
         return None;
     }
-    let uid = profile.uid.bilibili_mid()?;
+    let uid = profile.uid.as_bilibili_mid()?;
     let (button, _) = text_button(
         &ctx.tui,
         theme,
@@ -66,10 +66,10 @@ fn user_message_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Op
         &ctx.ui.hover,
         ctx.ui.appearance.border(),
     );
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let name = profile.name.clone();
     button.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::OpenMessage {
+        let _ = action_sender.send(Action::OpenMessage {
             uid,
             name: name.clone(),
         });
@@ -85,7 +85,7 @@ fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Opt
         return None;
     }
     let following = match ctx.page.user_following.as_ref() {
-        Some((mid, value)) if mid.as_ref() == &profile.uid => *value,
+        Some((author, value)) if author.as_ref() == &profile.uid => *value,
         _ => profile.following.unwrap_or(false),
     };
     let (button, label) = text_button(
@@ -104,10 +104,10 @@ fn user_follow_button(ctx: &ViewContext, theme: Theme, profile: &Profile) -> Opt
     });
     *ctx.ui.detail.user_follow_label.borrow_mut() = Some(label);
 
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let author = profile.uid.clone();
     button.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetUserFollowing {
+        let _ = action_sender.send(Action::SetUserFollowing {
             author: author.clone(),
             following: !following,
         });

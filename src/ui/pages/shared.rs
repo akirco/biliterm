@@ -6,9 +6,8 @@ use crate::model::Card;
 use crate::model::page::Screen;
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::{Grid, GridPosition};
+use crate::ui::slots::{Slot, cancel_timer};
 use opentui::prelude::*;
-use std::cell::RefCell;
-use std::rc::Rc;
 use std::sync::Arc;
 
 /// The widgets mounted by the current screen; whichever grid is active
@@ -16,25 +15,28 @@ use std::sync::Arc;
 /// the same handles and timers.
 #[derive(Clone, Default)]
 pub(crate) struct ScreenSlots {
-    pub active_grid: Rc<RefCell<Option<Grid>>>,
+    pub active_grid: Slot<Grid>,
     /// The side list of a two-pane page (followed users, favorite folders).
-    pub secondary: Rc<RefCell<Option<Select>>>,
+    pub secondary: Slot<Select>,
     /// The notification tabs' scroll area: replies and @ mentions wrap, so
     /// Up/Down scroll it instead of moving a selection.
-    pub notice_scroll: Rc<RefCell<Option<ScrollBox>>>,
+    pub notice_scroll: Slot<ScrollBox>,
     /// The download page's progress timer, cancelled when the page is left.
-    pub download_timer: Rc<RefCell<Option<TimerId>>>,
+    pub download_timer: Slot<TimerId>,
     /// The two panels of a split page: the side list and the content pane.
     /// A style switch reframes them in place; redrawing the page instead would
     /// refetch the pane and drop its selection.
-    pub split_panels: Rc<RefCell<Option<(View, View)>>>,
-    pub profile_panel: Rc<RefCell<Option<View>>>,
+    pub split_panels: Slot<(View, View)>,
+    pub profile_panel: Slot<View>,
     /// The side lists' shared debounce timer (关注 / 收藏夹 / 消息): wheel
     /// scrolling moves the selection faster than the right pane should reload.
-    pub list_timer: Rc<RefCell<Option<TimerId>>>,
+    pub list_timer: Slot<TimerId>,
+    /// The search field of the current render, so Escape can tell whether it
+    /// still has the focus.
+    pub search_input: Slot<Input>,
     /// Where the active grid was left when a video was opened, so returning
     /// to the list puts the viewport and selection back.
-    pub saved_grid: Rc<RefCell<Option<(Screen, GridPosition)>>>,
+    pub saved_grid: Slot<(Screen, GridPosition)>,
 }
 
 impl ScreenSlots {
@@ -42,17 +44,14 @@ impl ScreenSlots {
     /// The saved grid position survives because it belongs to the screen the
     /// user is returning to.
     pub(crate) fn reset(&self, tui: &opentui::prelude::App) {
-        self.active_grid.borrow_mut().take();
-        self.secondary.borrow_mut().take();
-        self.notice_scroll.borrow_mut().take();
-        self.split_panels.borrow_mut().take();
-        self.profile_panel.borrow_mut().take();
-        if let Some(timer) = self.download_timer.borrow_mut().take() {
-            tui.cancel_timer(timer);
-        }
-        if let Some(timer) = self.list_timer.borrow_mut().take() {
-            tui.cancel_timer(timer);
-        }
+        self.active_grid.clear();
+        self.secondary.clear();
+        self.notice_scroll.clear();
+        self.split_panels.clear();
+        self.profile_panel.clear();
+        self.search_input.clear();
+        cancel_timer(tui, &self.download_timer);
+        cancel_timer(tui, &self.list_timer);
     }
 }
 
@@ -127,16 +126,16 @@ pub(crate) fn grid_in_pane(
         &ctx.ui.tooltip,
     );
     if let Some(grid) = &grid {
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         grid.on_open(move |_app, card| {
-            let _ = actions.send(Action::OpenVideo(Box::new(card)));
+            let _ = action_sender.send(Action::OpenVideo(Box::new(card)));
         });
     }
     grid
 }
 
 pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
-    if ctx.settings.nav_position.horizontal() {
+    if ctx.settings.sidebar_position.is_horizontal() {
         4
     } else {
         3

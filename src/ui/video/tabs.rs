@@ -11,10 +11,9 @@ use crate::model::interaction::{CommentSort, DetailTab};
 use crate::ui::components::Tab;
 use crate::ui::layouts::Grid;
 use crate::ui::layouts::detail::DetailSide;
+use crate::ui::slots::Slot;
 use crate::ui::style::style_sort_tab;
 use opentui::prelude::*;
-use std::cell::RefCell;
-use std::rc::Rc;
 
 /// The panes a page tab switches between.
 #[derive(Clone)]
@@ -31,9 +30,9 @@ struct PagePanes {
     comments_underline: Text,
     related_label: Text,
     related_underline: Text,
-    scroll: Rc<RefCell<Option<ScrollBox>>>,
-    related_grid: Rc<RefCell<Option<Grid>>>,
-    active_grid: Rc<RefCell<Option<Grid>>>,
+    scroll: Slot<ScrollBox>,
+    related_grid: Slot<Grid>,
+    active_grid: Slot<Grid>,
 }
 
 impl PagePanes {
@@ -97,13 +96,13 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>, comments_box: &View, side: &DetailSi
         // the controller to fetch the comments again in that order.
         let sort_click = |tab: &Tab, order: CommentSort| {
             tab.hover(theme);
-            let actions = ctx.actions.clone();
+            let action_sender = ctx.action_sender.clone();
             let video = ctx.video_id.clone();
             let style = sort.style.clone();
             tab.view.on_click(move |cx, _event| {
                 let theme = cx.app().theme();
                 style.style(order, theme);
-                let _ = actions.send(Action::SetCommentSort {
+                let _ = action_sender.send(Action::SetCommentSort {
                     video: video.clone(),
                     order,
                 });
@@ -133,14 +132,14 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>, comments_box: &View, side: &DetailSi
         let input = Input::new(app).placeholder("评论框").grow(1.0);
         crate::ui::style::style_input(&input, theme);
         *ctx.ui.detail.content.comment_input.borrow_mut() = Some(input.clone());
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         let video = ctx.video_id.clone();
         input.on_submit(move |_cx, text| {
             let text = text.trim().to_string();
             if text.is_empty() {
                 return;
             }
-            let _ = actions.send(Action::AddComment {
+            let _ = action_sender.send(Action::AddComment {
                 video: video.clone(),
                 text,
             });
@@ -173,9 +172,9 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>, comments_box: &View, side: &DetailSi
     let page_click = |tab: &Tab, which: DetailTab| {
         tab.hover(theme);
         let panes = panes.clone();
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         tab.view.on_click(move |cx, _event| {
-            let _ = actions.send(Action::SetDetailTab(which));
+            let _ = action_sender.send(Action::SetDetailTab(which));
             panes.show(which, cx.app().theme());
         });
     };

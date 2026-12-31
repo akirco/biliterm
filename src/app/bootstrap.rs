@@ -51,7 +51,7 @@ pub fn run() -> opentui::Result<()> {
     event::install(&app);
     login::install(&app);
 
-    load::load(&app);
-    ui.focus_nav();
+    load::load_screen(&app);
+    ui.focus_sidebar();
     tui.run()
 }

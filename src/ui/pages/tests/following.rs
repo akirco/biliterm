@@ -22,7 +22,7 @@ fn the_following_title_shows_the_page_number() {
     render_following(
         &ctx.view_context(),
         &[FollowUser {
-            mid: AuthorId::bilibili(mid),
+            author_id: AuthorId::bilibili(mid),
             name: "甲".to_string(),
             sign: String::new(),
         }],
@@ -49,7 +49,7 @@ fn the_following_title_shows_the_page_number() {
     render_following(
         &ctx.view_context(),
         &[FollowUser {
-            mid: AuthorId::bilibili(mid),
+            author_id: AuthorId::bilibili(mid),
             name: "甲".to_string(),
             sign: String::new(),
         }],
@@ -76,12 +76,12 @@ fn scrolling_the_following_list_debounces_the_reload() {
     let ctx = f.ctx.with_provider(backend);
     let users = [
         FollowUser {
-            mid: AuthorId::bilibili(9_000_000_011),
+            author_id: AuthorId::bilibili(9_000_000_011),
             name: "甲".to_string(),
             sign: String::new(),
         },
         FollowUser {
-            mid: AuthorId::bilibili(9_000_000_012),
+            author_id: AuthorId::bilibili(9_000_000_012),
             name: "乙".to_string(),
             sign: String::new(),
         },
@@ -89,7 +89,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
     for user in &users {
         f.ctx
             .cache
-            .remove_cards(&crate::cache::Cache::user_key(&user.mid, 1));
+            .remove_cards(&crate::cache::Cache::user_key(&user.author_id, 1));
     }
     {
         let mut page = ctx.page.borrow_mut();
@@ -104,7 +104,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
     list.perform(opentui::prelude::SelectAction::MoveDown);
     f.app.advance(Duration::ZERO);
     assert_eq!(
-        ctx.page.borrow().following_mid(),
+        ctx.page.borrow().following_author(),
         Some(AuthorId::bilibili(9_000_000_012)),
         "the selection moves at once"
     );
@@ -150,7 +150,7 @@ fn a_side_pane_fills_from_the_backend_without_a_network() {
         &ctx,
         &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
-                mid: AuthorId::bilibili(mid),
+                author_id: AuthorId::bilibili(mid),
                 name: "测试UP".to_string(),
                 sign: String::new(),
             }],
@@ -178,7 +178,7 @@ fn the_following_pane_has_an_unfollow_button() {
         &ctx,
         &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
-                mid: AuthorId::bilibili(mid),
+                author_id: AuthorId::bilibili(mid),
                 name: "甲".to_string(),
                 sign: String::new(),
             }],
@@ -204,12 +204,12 @@ fn clicking_a_followed_user_selects_them() {
     let ctx = f.ctx.with_provider(backend);
     let users = [
         FollowUser {
-            mid: AuthorId::bilibili(1),
+            author_id: AuthorId::bilibili(1),
             name: "甲".to_string(),
             sign: String::new(),
         },
         FollowUser {
-            mid: AuthorId::bilibili(mid),
+            author_id: AuthorId::bilibili(mid),
             name: "乙".to_string(),
             sign: String::new(),
         },
@@ -226,7 +226,7 @@ fn clicking_a_followed_user_selects_them() {
     f.app.advance(Duration::ZERO);
     f.ctx.cache.remove_cards(&key);
     assert_eq!(
-        ctx.page.borrow().following_mid(),
+        ctx.page.borrow().following_author(),
         Some(AuthorId::bilibili(mid)),
         "the click should pick the user it landed on"
     );
@@ -257,7 +257,7 @@ fn a_style_switch_reframes_a_split_page() {
         &ctx,
         &std::rc::Rc::new(Loaded::Following(
             vec![FollowUser {
-                mid: AuthorId::bilibili(mid),
+                author_id: AuthorId::bilibili(mid),
                 name: "甲".to_string(),
                 sign: String::new(),
             }],

@@ -19,9 +19,9 @@ pub(crate) fn render_history(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opt
         let view = Tab::new(&ctx.tui, theme, name, tab == current, width);
         view.hover(theme);
 
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         view.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetHistoryTab(tab));
+            let _ = action_sender.send(Action::SetHistoryTab(tab));
         });
         tab_bar.add(&view.view);
     }

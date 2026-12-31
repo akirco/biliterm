@@ -3,18 +3,18 @@
 
 use crate::model::page::{Page, Screen};
 use crate::model::source::AuthorId;
-use crate::model::{Loaded, Thread};
+use crate::model::{Loaded, Step, Thread};
 use std::rc::Rc;
 
 pub(super) struct PageSelection {
-    following_mid: Option<Rc<AuthorId>>,
+    following_author: Option<Rc<AuthorId>>,
     following_page: u32,
     favorite_media_id: Option<i64>,
     favorite_page: u32,
     /// The user whose homepage is open, and the screen it returns to.
-    user_mid: Option<AuthorId>,
+    user_author: Option<AuthorId>,
     user_back: Screen,
-    /// The follow state a homepage toggled this session, with the mid it
+    /// The follow state a homepage toggled this session, with the author it
     /// belongs to. The cached profile may still carry the older relation.
     user_following: Option<(Rc<AuthorId>, bool)>,
     /// The conversation the 消息 page has open. The id and the name are always
@@ -25,11 +25,11 @@ pub(super) struct PageSelection {
 impl Default for PageSelection {
     fn default() -> Self {
         Self {
-            following_mid: None,
+            following_author: None,
             following_page: 1,
             favorite_media_id: None,
             favorite_page: 1,
-            user_mid: None,
+            user_author: None,
             user_back: Screen::List(Page::Recommend),
             user_following: None,
             message: None,
@@ -38,8 +38,8 @@ impl Default for PageSelection {
 }
 
 impl PageSelection {
-    pub(super) fn following_mid(&self) -> Option<Rc<AuthorId>> {
-        self.following_mid.clone()
+    pub(super) fn following_author(&self) -> Option<Rc<AuthorId>> {
+        self.following_author.clone()
     }
 
     pub(super) fn following_page(&self) -> u32 {
@@ -54,8 +54,8 @@ impl PageSelection {
         self.favorite_media_id
     }
 
-    pub(super) fn user_mid(&self) -> Option<AuthorId> {
-        self.user_mid.clone()
+    pub(super) fn user_author(&self) -> Option<AuthorId> {
+        self.user_author.clone()
     }
 
     pub(super) fn user_back(&self) -> Screen {
@@ -75,12 +75,11 @@ impl PageSelection {
     pub(super) fn normalize(&mut self, loaded: &Loaded) {
         match loaded {
             Loaded::Following(users, _) if !users.is_empty() => {
-                let missing = self
-                    .following_mid
-                    .as_ref()
-                    .is_none_or(|mid| !users.iter().any(|user| &user.mid == mid.as_ref()));
+                let missing = self.following_author.as_ref().is_none_or(|author| {
+                    !users.iter().any(|user| &user.author_id == author.as_ref())
+                });
                 if missing {
-                    self.following_mid = Some(Rc::new(users[0].mid.clone()));
+                    self.following_author = Some(Rc::new(users[0].author_id.clone()));
                 }
             }
             Loaded::Favorites(folders) if !folders.is_empty() => {
@@ -99,8 +98,8 @@ impl PageSelection {
     }
 
     /// Pick a followed user and reset their upload list to the first page.
-    pub(super) fn select_following(&mut self, mid: AuthorId) {
-        self.following_mid = Some(Rc::new(mid));
+    pub(super) fn select_following(&mut self, author: AuthorId) {
+        self.following_author = Some(Rc::new(author));
         self.following_page = 1;
     }
 
@@ -116,26 +115,26 @@ impl PageSelection {
     }
 
     /// Turn one page of the selected followed user's uploads.
-    pub(super) fn change_following_page(&mut self, delta: i32) {
-        self.following_page = turn(self.following_page, delta);
+    pub(super) fn change_following_page(&mut self, step: Step) {
+        self.following_page = turn(self.following_page, step);
     }
 
     pub(super) fn reset_following_page(&mut self) {
         self.following_page = 1;
     }
 
-    pub(super) fn change_favorite_page(&mut self, delta: i32) {
-        self.favorite_page = turn(self.favorite_page, delta);
+    pub(super) fn change_favorite_page(&mut self, step: Step) {
+        self.favorite_page = turn(self.favorite_page, step);
     }
 
     /// Open a user's homepage over the current screen, remembering where to
     /// return.
     pub(super) fn open_user(&mut self, author: AuthorId, back: Screen) {
         // A different user starts from the relation its profile carries.
-        if self.user_mid.as_ref() != Some(&author) {
+        if self.user_author.as_ref() != Some(&author) {
             self.user_following = None;
         }
-        self.user_mid = Some(author);
+        self.user_author = Some(author);
         self.user_back = back;
     }
 
@@ -146,10 +145,9 @@ impl PageSelection {
 }
 
 /// Advance a page cursor, never going below page one.
-pub(super) fn turn(page: u32, delta: i32) -> u32 {
-    if delta < 0 {
-        page.saturating_sub(1).max(1)
-    } else {
-        page.saturating_add(1)
+pub(super) fn turn(page: u32, step: Step) -> u32 {
+    match step {
+        Step::Back => page.saturating_sub(1).max(1),
+        Step::Forward => page.saturating_add(1),
     }
 }

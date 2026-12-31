@@ -60,7 +60,7 @@ fn hover_part(ctx: &VideoPageCtx<'_>, row: &View, cid: i64, highlight: Color) {
 fn switch_parts(ctx: &VideoPageCtx<'_>, rows: &Rc<Vec<(i64, View)>>, highlight: Color) {
     let cid_cell = ctx.cid.clone();
     let video = ctx.video.clone();
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let playback = ctx.playback.clone();
     let stream_slot = ctx.ui.detail.player.stream.clone();
     let play = ctx.ui.detail.player.play.clone();
@@ -70,7 +70,7 @@ fn switch_parts(ctx: &VideoPageCtx<'_>, rows: &Rc<Vec<(i64, View)>>, highlight: 
         let cid = *cid;
         let cid_cell = cid_cell.clone();
         let video = video.clone();
-        let actions = actions.clone();
+        let action_sender = action_sender.clone();
         let playback = playback.clone();
         let stream_slot = stream_slot.clone();
         let play = play.clone();
@@ -87,7 +87,7 @@ fn switch_parts(ctx: &VideoPageCtx<'_>, rows: &Rc<Vec<(i64, View)>>, highlight: 
                     Color::TRANSPARENT
                 });
             }
-            let _ = actions.send(Action::SelectPart(cid));
+            let _ = action_sender.send(Action::SelectPart(cid));
             playback.stop(&mut stream_slot.borrow_mut());
             if video.info().is_some() {
                 video.close();

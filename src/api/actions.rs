@@ -1,11 +1,11 @@
 //! Account mutations: the write endpoints the pages trigger, with errors kept
 //! typed until the controller turns them into text.
 
-use crate::api::{ApiError, expect_data};
+use crate::api::{ApiError, require_data};
 use bili::BiliClient;
 use bili::BiliResponse;
 
-fn ok<T>(response: &BiliResponse<T>, endpoint: &str) -> Result<(), ApiError> {
+fn check_response<T>(response: &BiliResponse<T>, endpoint: &str) -> Result<(), ApiError> {
     if response.code == 0 {
         Ok(())
     } else {
@@ -18,12 +18,12 @@ fn ok<T>(response: &BiliResponse<T>, endpoint: &str) -> Result<(), ApiError> {
 
 pub(crate) async fn like(client: &BiliClient, aid: i64, liked: bool) -> Result<(), ApiError> {
     let response = client.action().like_video(aid, liked).await?;
-    ok(&response, "点赞")
+    check_response(&response, "点赞")
 }
 
 pub(crate) async fn coin(client: &BiliClient, aid: i64) -> Result<(), ApiError> {
     let response = client.action().coin_video(aid, Some(1), None).await?;
-    ok(&response, "投币")
+    check_response(&response, "投币")
 }
 
 pub(crate) async fn favorite(
@@ -33,7 +33,7 @@ pub(crate) async fn favorite(
 ) -> Result<(), ApiError> {
     let uid = client.current_uid()?;
     let folders = client.fav().folder_list_all(uid, None, None).await?;
-    let data = expect_data(folders, "收藏夹列表")?;
+    let data = require_data(folders, "收藏夹列表")?;
     let response = if favorited {
         // Clearing the star takes the video out of every folder, like the web
         // player.
@@ -58,7 +58,7 @@ pub(crate) async fn favorite(
             .ok_or_else(|| ApiError::Message("没有可用的收藏夹".to_string()))?;
         client.fav().add(aid, folder.id).await?
     };
-    ok(&response, "收藏")
+    check_response(&response, "收藏")
 }
 
 pub(crate) async fn follow(client: &BiliClient, mid: i64, following: bool) -> Result<(), ApiError> {
@@ -67,22 +67,24 @@ pub(crate) async fn follow(client: &BiliClient, mid: i64, following: bool) -> Re
     } else {
         client.user().unfollow(mid).await?
     };
-    ok(&response, "关注")
+    check_response(&response, "关注")
 }
 
+/// Bilibili's endpoint calls watch later "toview"; this adapter keeps that name.
 pub(crate) async fn toview_add(client: &BiliClient, bvid: &str) -> Result<(), ApiError> {
     let response = client.history().toview_add(None, Some(bvid)).await?;
-    ok(&response, "稍后再看")
+    check_response(&response, "稍后再看")
 }
 
 pub(crate) async fn delete_history(client: &BiliClient, aid: i64) -> Result<(), ApiError> {
     let response = client.history().delete(aid).await?;
-    ok(&response, "删除历史")
+    check_response(&response, "删除历史")
 }
 
+/// Bilibili's endpoint calls watch later "toview"; this adapter keeps that name.
 pub(crate) async fn delete_toview(client: &BiliClient, aid: i64) -> Result<(), ApiError> {
     let response = client.history().toview_del(Some(aid), None).await?;
-    ok(&response, "删除稍后再看")
+    check_response(&response, "删除稍后再看")
 }
 
 pub(crate) async fn delete_favorite(
@@ -94,7 +96,7 @@ pub(crate) async fn delete_favorite(
         .fav()
         .resource_deal(aid, 2, None, Some(&media_id.to_string()))
         .await?;
-    ok(&response, "删除收藏")
+    check_response(&response, "删除收藏")
 }
 
 pub(crate) async fn report_history(
@@ -104,7 +106,7 @@ pub(crate) async fn report_history(
     seconds: i64,
 ) -> Result<(), ApiError> {
     let response = client.history().report(aid, cid, seconds).await?;
-    ok(&response, "历史记录")
+    check_response(&response, "历史记录")
 }
 
 pub(crate) async fn send_message(
@@ -113,10 +115,10 @@ pub(crate) async fn send_message(
     text: &str,
 ) -> Result<(), ApiError> {
     let response = client.message().send(talker, text).await?;
-    ok(&response, "发送消息")
+    check_response(&response, "发送消息")
 }
 
 pub(crate) async fn add_comment(client: &BiliClient, aid: i64, text: &str) -> Result<(), ApiError> {
     let response = client.comment().add(1, aid, text, None, None, None).await?;
-    ok(&response, "发表评论")
+    check_response(&response, "发表评论")
 }

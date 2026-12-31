@@ -8,7 +8,7 @@ use std::rc::Rc;
 /// The background a clickable block takes while the pointer is over it, and
 /// the one it goes back to.
 pub(crate) fn hover_colors(theme: Theme) -> (Color, Color) {
-    if theme.filled() {
+    if theme.is_filled() {
         (theme.highlight_bg, theme.surface)
     } else {
         // Border mode paints nothing itself, so the hover uses the border
@@ -22,7 +22,7 @@ pub(crate) fn hover_colors(theme: Theme) -> (Color, Color) {
 /// the pointer: the border tone in border mode, the highlight in filled mode.
 /// Idle is transparent, so the card or panel behind it shows through.
 pub(crate) fn action_hover(theme: Theme) -> (Color, Color) {
-    if theme.filled() {
+    if theme.is_filled() {
         (theme.highlight_bg, Color::TRANSPARENT)
     } else {
         (theme.border, Color::TRANSPARENT)

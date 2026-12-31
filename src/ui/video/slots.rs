@@ -6,6 +6,7 @@ use crate::model::stream::Stream;
 use crate::ui::components::toast::Toast;
 use crate::ui::context::PlaybackService;
 use crate::ui::layouts::Grid;
+use crate::ui::slots::{Slot, cancel_timer};
 use crate::ui::state::Ui;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
@@ -21,57 +22,112 @@ pub(crate) type PlaybackHook = Rc<RefCell<Option<PlaybackAction>>>;
 /// not restart the player or empty the progress bar.
 #[derive(Clone, Default)]
 pub(crate) struct PlayerSlots {
-    pub video: Rc<RefCell<Option<VideoView>>>,
+    pub video: Slot<VideoView>,
     /// The progress bar's two halves, with the video they were drawn for.
-    pub bar: Rc<RefCell<Option<(ContentId, Text, Text)>>>,
-    pub timer: Rc<RefCell<Option<TimerId>>>,
+    pub bar: Slot<(ContentId, Text, Text)>,
+    pub timer: Slot<TimerId>,
     /// The play action and the album of the current render: the single event
     /// handler on the player reads these slots.
-    pub play: Rc<RefCell<Option<PlaybackAction>>>,
+    pub play: Slot<PlaybackAction>,
     /// The download feeding the player, kept across re-renders so a theme
     /// change does not restart it.
-    pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
+    pub stream: Slot<Arc<Stream>>,
     /// The play glyph and status line of the current render.
-    pub play_label: Rc<RefCell<Option<Text>>>,
-    pub status: Rc<RefCell<Option<Text>>>,
+    pub play_label: Slot<Text>,
+    pub status: Slot<Text>,
     /// The quality label of the current render; its click handler reads it
     /// through a `Weak` so it does not capture the text it is registered on.
-    pub quality_label: Rc<RefCell<Option<Text>>>,
+    pub quality_label: Slot<Text>,
     /// The current part's cid, shared with the controller's background extras.
     pub cid: Rc<Cell<i64>>,
     /// The known length in seconds, shared with the background extras.
     pub known_length: Rc<Cell<u64>>,
 }
 
+impl PlayerSlots {
+    /// Drop the widgets rebuilt on every detail render, keeping the player and
+    /// its download.
+    fn clear_page(&self) {
+        self.bar.clear();
+        self.play_label.clear();
+        self.status.clear();
+        self.quality_label.clear();
+    }
+
+    /// Stop the player and cancel its timer.
+    fn close(&self, tui: &opentui::prelude::App) {
+        if let Some(player) = self.video.take() {
+            player.close();
+        }
+        self.play.clear();
+        cancel_timer(tui, &self.timer);
+        self.clear_page();
+    }
+
+    /// Drop the play action and page widgets while keeping the player alive for
+    /// the mini window.
+    fn park(&self) {
+        self.play.clear();
+        self.clear_page();
+    }
+}
+
+/// The player's clock and cid cells for a seeded detail page.
+pub(crate) struct VideoSeed {
+    pub known_length: Rc<Cell<u64>>,
+    pub part_cid: Rc<Cell<i64>>,
+}
+
 /// The action buttons' labels. A toggle repaints its own button through these
 /// instead of rebuilding the page.
 #[derive(Clone, Default)]
-pub(crate) struct ActionSlots {
-    pub like_label: Rc<RefCell<Option<Text>>>,
-    pub coin_label: Rc<RefCell<Option<Text>>>,
-    pub favorite_label: Rc<RefCell<Option<Text>>>,
+pub(crate) struct ActionButtons {
+    pub like_label: Slot<Text>,
+    pub coin_label: Slot<Text>,
+    pub favorite_label: Slot<Text>,
     /// The follow button's label, so the relation answer can repaint it
     /// without rebuilding the page.
-    pub follow_label: Rc<RefCell<Option<Text>>>,
+    pub follow_label: Slot<Text>,
     /// The autoplay toggle's label, repainted when it is clicked.
-    pub autoplay_label: Rc<RefCell<Option<Text>>>,
+    pub autoplay_label: Slot<Text>,
+}
+
+impl ActionButtons {
+    fn clear(&self) {
+        self.like_label.clear();
+        self.coin_label.clear();
+        self.favorite_label.clear();
+        self.follow_label.clear();
+        self.autoplay_label.clear();
+    }
 }
 
 /// The scrollable content panes of the current render, so an action can patch
 /// them in place.
 #[derive(Clone, Default)]
 pub(crate) struct ContentSlots {
-    pub scroll: Rc<RefCell<Option<ScrollBox>>>,
+    pub scroll: Slot<ScrollBox>,
     /// The info column and the comment list of the current render.
-    pub info_col: Rc<RefCell<Option<View>>>,
-    pub comments_box: Rc<RefCell<Option<View>>>,
+    pub info_col: Slot<View>,
+    pub comments_box: Slot<View>,
     /// The related pane and its grid: the background extras refill both, and
     /// the grid is the active one while the 相关 tab is showing.
-    pub related_panel: Rc<RefCell<Option<View>>>,
-    pub related_grid: Rc<RefCell<Option<Grid>>>,
+    pub related_panel: Slot<View>,
+    pub related_grid: Slot<Grid>,
     /// The comment field of the current render. Escape checks whether it has
     /// the focus before it closes the page.
-    pub comment_input: Rc<RefCell<Option<Input>>>,
+    pub comment_input: Slot<Input>,
+}
+
+impl ContentSlots {
+    fn clear(&self) {
+        self.scroll.clear();
+        self.info_col.clear();
+        self.comments_box.clear();
+        self.related_panel.clear();
+        self.related_grid.clear();
+        self.comment_input.clear();
+    }
 }
 
 /// The video page's live widgets, grouped by what owns them; kept across
@@ -80,60 +136,39 @@ pub(crate) struct ContentSlots {
 #[derive(Clone, Default)]
 pub(crate) struct DetailSlots {
     pub player: PlayerSlots,
-    pub actions: ActionSlots,
+    pub action_buttons: ActionButtons,
     pub content: ContentSlots,
     /// The follow button's label on a user homepage, kept apart from the video
     /// page's so the two screens never repaint each other's button.
-    pub user_follow_label: Rc<RefCell<Option<Text>>>,
+    pub user_follow_label: Slot<Text>,
 }
 
 impl DetailSlots {
     /// Drop the widgets, timer, and player of the video page. The controller
     /// stops the download and resets its own media state.
     fn clear_video(&self, tui: &opentui::prelude::App, hover: &Rc<RefCell<Vec<View>>>) {
-        let player = self.player.video.borrow_mut().take();
-        if let Some(player) = player {
-            player.close();
-        }
-        self.player.play.borrow_mut().take();
-        let timer = self.player.timer.borrow_mut().take();
-        if let Some(timer) = timer {
-            tui.cancel_timer(timer);
-        }
+        self.player.close(tui);
         self.clear_page(hover);
     }
 
     /// Drop the detail page's widgets while keeping the player, its timer, and
     /// its download alive for the mini window.
     fn park_video(&self, hover: &Rc<RefCell<Vec<View>>>) {
-        self.player.play.borrow_mut().take();
+        self.player.park();
         self.clear_page(hover);
     }
 
-    /// Drop the widgets that belong to the detail page itself, leaving the
-    /// player, timer, and stream slots alone.
+    /// Drop the action and content widgets of the detail page, leaving the
+    /// player's player-lifetime slots alone.
     fn clear_page(&self, hover: &Rc<RefCell<Vec<View>>>) {
-        self.player.bar.borrow_mut().take();
-        self.player.play_label.borrow_mut().take();
-        self.player.status.borrow_mut().take();
-        self.player.quality_label.borrow_mut().take();
-        self.actions.like_label.borrow_mut().take();
-        self.actions.coin_label.borrow_mut().take();
-        self.actions.favorite_label.borrow_mut().take();
-        self.actions.follow_label.borrow_mut().take();
-        self.actions.autoplay_label.borrow_mut().take();
-        self.content.scroll.borrow_mut().take();
-        self.content.info_col.borrow_mut().take();
-        self.content.comments_box.borrow_mut().take();
-        self.content.related_panel.borrow_mut().take();
-        self.content.related_grid.borrow_mut().take();
-        self.content.comment_input.borrow_mut().take();
+        self.action_buttons.clear();
+        self.content.clear();
         hover.borrow_mut().clear();
     }
 
     /// Drop the follow label of a user homepage.
     fn clear_user(&self) {
-        self.user_follow_label.borrow_mut().take();
+        self.user_follow_label.clear();
     }
 }
 
@@ -144,9 +179,9 @@ impl DetailSlots {
 /// tree again.
 #[derive(Clone)]
 pub(crate) struct PlaybackHandles {
-    pub stream: Rc<RefCell<Option<Arc<Stream>>>>,
+    pub stream: Slot<Arc<Stream>>,
     pub playback: PlaybackService,
-    pub actions: AppProxy,
+    pub action_sender: AppProxy,
     pub toast: Toast,
 }
 
@@ -157,7 +192,7 @@ impl Ui {
         PlaybackHandles {
             stream: self.detail.player.stream.clone(),
             playback: playback.clone(),
-            actions: self.actions.clone(),
+            action_sender: self.action_sender.clone(),
             toast: self.toast.clone(),
         }
     }
@@ -230,10 +265,10 @@ impl Ui {
     }
 
     /// The player's clock and cid cells for a seeded detail page.
-    pub(crate) fn video_seed(&self) -> (Rc<Cell<u64>>, Rc<Cell<i64>>) {
-        (
-            self.detail.player.known_length.clone(),
-            self.detail.player.cid.clone(),
-        )
+    pub(crate) fn video_seed(&self) -> VideoSeed {
+        VideoSeed {
+            known_length: self.detail.player.known_length.clone(),
+            part_cid: self.detail.player.cid.clone(),
+        }
     }
 }

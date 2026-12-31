@@ -226,14 +226,14 @@ fn the_profile_page_switches_to_the_settings_tab() {
     );
 }
 
-/// The nav row names the place the sidebar is in right now, so a `z` move
+/// The sidebar row names the place the sidebar is in right now, so a `z` move
 /// shows up on the settings tab too.
 #[test]
-fn the_settings_row_names_the_nav_place() {
+fn the_settings_row_names_the_sidebar_place() {
     let f = fixture();
     f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
     f.ctx
-        .set_nav_position(crate::model::preferences::NavPosition::Bottom);
+        .set_sidebar_position(crate::model::preferences::SidebarPosition::Bottom);
     render_mine(
         &f.ctx.view_context(),
         &Profile {
@@ -294,7 +294,7 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
     let _ = f
         .ctx
         .ui
-        .actions
+        .action_sender
         .send(crate::action::Action::SetMineTab(MineTab::Settings));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
@@ -302,7 +302,11 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
 
     // A settings change repaints without an active grid; repaint must also
     // release the page borrow before re-presenting the profile.
-    let _ = f.ctx.ui.actions.send(crate::action::Action::SetTheme(1));
+    let _ = f
+        .ctx
+        .ui
+        .action_sender
+        .send(crate::action::Action::SetTheme(1));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
     assert!(screen.contains("● Dracula"), "{screen}");

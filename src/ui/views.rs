@@ -6,7 +6,7 @@
 use crate::model::Thread;
 use crate::model::interaction::{CommentSort, DetailTab, VideoActions};
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
-use crate::model::preferences::{NavPosition, StyleMode};
+use crate::model::preferences::{SidebarPosition, StyleMode};
 use crate::model::source::{AuthorId, ContentId};
 use crate::quality::Quality;
 use std::collections::HashMap;
@@ -24,7 +24,7 @@ pub(crate) struct PageView {
     pub download_tab: DownloadTab,
     pub message_tab: MessageTab,
     pub mine_tab: MineTab,
-    pub following_mid: Option<Rc<AuthorId>>,
+    pub following_author: Option<Rc<AuthorId>>,
     pub favorite_media_id: Option<i64>,
     pub user_following: Option<(Rc<AuthorId>, bool)>,
     pub message: Option<Rc<Thread>>,
@@ -47,7 +47,7 @@ impl Default for PageView {
             download_tab: DownloadTab::default(),
             message_tab: MessageTab::default(),
             mine_tab: MineTab::default(),
-            following_mid: None,
+            following_author: None,
             favorite_media_id: None,
             user_following: None,
             message: None,
@@ -68,7 +68,7 @@ pub(crate) struct DetailView {
     pub autoplay: bool,
     pub volume: f32,
     pub muted: bool,
-    pub actions: Rc<HashMap<ContentId, VideoActions>>,
+    pub video_actions: Rc<HashMap<ContentId, VideoActions>>,
 }
 
 impl Default for DetailView {
@@ -84,7 +84,7 @@ impl Default for DetailView {
             autoplay: false,
             volume: 1.0,
             muted: false,
-            actions: Rc::new(HashMap::new()),
+            video_actions: Rc::new(HashMap::new()),
         }
     }
 }
@@ -94,7 +94,7 @@ impl Default for DetailView {
 pub(crate) struct SettingsView {
     pub theme_index: usize,
     pub style_mode: StyleMode,
-    pub nav_position: NavPosition,
+    pub sidebar_position: SidebarPosition,
     pub ttl_minutes: u32,
     pub mpv_background: bool,
     pub download_parallel: u8,

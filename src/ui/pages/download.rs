@@ -31,9 +31,9 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
     for (tab, name, cells) in tabs {
         let view = Tab::new(&ctx.tui, theme, &name, tab == current, cells);
         view.hover(theme);
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         view.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetDownloadTab(tab));
+            let _ = action_sender.send(Action::SetDownloadTab(tab));
         });
         tab_bar.add(&view.view);
     }
@@ -91,9 +91,9 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
     );
     if let Some(grid) = &grid {
         grid.lock_columns();
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         grid.on_open(move |_app, card| {
-            let _ = actions.send(Action::OpenVideo(Box::new(card)));
+            let _ = action_sender.send(Action::OpenVideo(Box::new(card)));
         });
         if current == DownloadTab::Active {
             let grid = grid.clone();

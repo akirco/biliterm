@@ -11,7 +11,7 @@
 
 use crate::model::preferences::{
     BorderKind, DEFAULT_DOWNLOAD_PARALLEL, DEFAULT_MPV_BACKGROUND, DEFAULT_TTL_MINUTES,
-    NavPosition, StyleMode,
+    SidebarPosition, StyleMode,
 };
 use crate::paths;
 use serde::{Deserialize, Serialize};
@@ -20,8 +20,8 @@ use serde::{Deserialize, Serialize};
 pub struct Settings {
     #[serde(default)]
     pub style_mode: StyleMode,
-    #[serde(default)]
-    pub nav_position: NavPosition,
+    #[serde(default, alias = "nav_position")]
+    pub sidebar_position: SidebarPosition,
     /// The palette's display name. Empty (or unknown) means the first palette.
     #[serde(default)]
     pub theme: String,
@@ -55,7 +55,7 @@ impl Default for Settings {
     fn default() -> Self {
         Self {
             style_mode: StyleMode::default(),
-            nav_position: NavPosition::default(),
+            sidebar_position: SidebarPosition::default(),
             theme: String::new(),
             border: BorderKind::default(),
             cache_ttl_minutes: DEFAULT_TTL_MINUTES,
@@ -111,7 +111,7 @@ mod tests {
     fn an_empty_file_falls_back_to_the_defaults() {
         let settings: Settings = serde_json::from_str("{}").expect("the defaults fill in");
         assert_eq!(settings.style_mode, StyleMode::Border);
-        assert_eq!(settings.nav_position, NavPosition::Left);
+        assert_eq!(settings.sidebar_position, SidebarPosition::Left);
         assert_eq!(settings.theme, "");
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60);
@@ -119,12 +119,20 @@ mod tests {
         assert_eq!(settings.download_parallel, 3);
     }
 
+    /// Files written before the sidebar rename still load their position.
+    #[test]
+    fn the_old_nav_position_key_still_loads() {
+        let json = r#"{"nav_position":"right"}"#;
+        let settings: Settings = serde_json::from_str(json).expect("the old key is an alias");
+        assert_eq!(settings.sidebar_position, SidebarPosition::Right);
+    }
+
     #[test]
     fn an_older_file_keeps_the_fields_it_had() {
-        let json = r#"{"style_mode":"filled","nav_position":"right"}"#;
+        let json = r#"{"style_mode":"filled","sidebar_position":"right"}"#;
         let settings: Settings = serde_json::from_str(json).expect("the new fields default");
         assert_eq!(settings.style_mode, StyleMode::Filled);
-        assert_eq!(settings.nav_position, NavPosition::Right);
+        assert_eq!(settings.sidebar_position, SidebarPosition::Right);
         assert_eq!(settings.theme, "");
         assert_eq!(settings.border, BorderKind::Single);
         assert_eq!(settings.cache_ttl_minutes, 60, "the old file has no TTL");
@@ -144,7 +152,7 @@ mod tests {
         let _ = std::fs::remove_file(&path);
         let settings = Settings {
             style_mode: StyleMode::Filled,
-            nav_position: NavPosition::Top,
+            sidebar_position: SidebarPosition::Top,
             theme: "Nord".to_string(),
             border: BorderKind::Heavy,
             cache_ttl_minutes: 15,
@@ -154,7 +162,7 @@ mod tests {
         save_to(&path, &settings);
         let back = load_from(&path);
         assert_eq!(back.style_mode, StyleMode::Filled);
-        assert_eq!(back.nav_position, NavPosition::Top);
+        assert_eq!(back.sidebar_position, SidebarPosition::Top);
         assert_eq!(back.theme, "Nord");
         assert_eq!(back.border, BorderKind::Heavy);
         assert_eq!(back.cache_ttl_minutes, 15);
@@ -167,7 +175,7 @@ mod tests {
     fn every_choice_round_trips() {
         let settings = Settings {
             style_mode: StyleMode::Filled,
-            nav_position: NavPosition::Bottom,
+            sidebar_position: SidebarPosition::Bottom,
             theme: "Dracula".to_string(),
             border: BorderKind::Rounded,
             cache_ttl_minutes: 120,
@@ -177,7 +185,7 @@ mod tests {
         let json = serde_json::to_string(&settings).expect("serialize");
         let back: Settings = serde_json::from_str(&json).expect("deserialize");
         assert_eq!(back.style_mode, StyleMode::Filled);
-        assert_eq!(back.nav_position, NavPosition::Bottom);
+        assert_eq!(back.sidebar_position, SidebarPosition::Bottom);
         assert_eq!(back.theme, "Dracula");
         assert_eq!(back.border, BorderKind::Rounded);
         assert_eq!(back.cache_ttl_minutes, 120);

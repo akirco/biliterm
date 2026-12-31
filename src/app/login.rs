@@ -234,10 +234,10 @@ pub(crate) fn install(app: &App) {
                 notify(app, &ui, "登录成功");
                 match target {
                     Some(page) => {
-                        let _ = ui.actions().send(Action::GoTo(page));
+                        let _ = ui.action_sender().send(Action::GoTo(page));
                     }
                     None => {
-                        let _ = ui.actions().send(Action::RefreshPage);
+                        let _ = ui.action_sender().send(Action::RefreshPage);
                     }
                 }
             }

@@ -11,12 +11,13 @@ mod state;
 mod test_support;
 
 use crate::model::Card;
+use crate::model::Step;
 use crate::model::source::ContentId;
 use crate::theme::ThemeExt;
 use crate::ui::components::add_notice;
 use geometry::card_percent;
 use opentui::prelude::*;
-use state::GridInner;
+use state::{GridInner, ScrollOffset};
 use std::rc::Rc;
 use std::time::{Duration, Instant};
 
@@ -31,7 +32,7 @@ impl Grid {
     pub fn set_theme(&self, theme: Theme, border: BorderStyle) {
         let inner = &self.inner;
         inner.theme.set(theme);
-        inner.grid.gap(if !theme.filled() { 0 } else { 1 });
+        inner.grid.gap(if !theme.is_filled() { 0 } else { 1 });
         for card in inner.cards.borrow().iter() {
             card.set_theme(theme, border);
         }
@@ -59,7 +60,7 @@ impl Grid {
         inner.percent.set(percent);
         inner.grid.clear();
         let theme = inner.theme.get();
-        inner.grid.gap(if !theme.filled() { 0 } else { 1 });
+        inner.grid.gap(if !theme.is_filled() { 0 } else { 1 });
         for chunk in inner.cards.borrow().chunks(columns) {
             let row = row(app, inner.row_height);
             for card in chunk {
@@ -103,8 +104,9 @@ impl Grid {
 
     /// Where this grid is scrolled and which card is selected.
     pub(crate) fn position(&self) -> GridPosition {
+        let (x, y) = self.inner.scroll.scroll_position();
         GridPosition {
-            scroll: self.inner.scroll.scroll_position(),
+            scroll: ScrollOffset { x, y },
             selected: self.inner.selected.get(),
         }
     }
@@ -119,7 +121,7 @@ impl Grid {
         self.inner.apply();
         self.inner
             .scroll
-            .scroll_to(position.scroll.0, position.scroll.1);
+            .scroll_to(position.scroll.x, position.scroll.y);
         self.inner.sync_visible();
     }
 
@@ -142,7 +144,7 @@ impl Grid {
         inner.last_click.set(None);
         let theme = inner.theme.get();
         inner.grid.clear();
-        inner.grid.gap(if !theme.filled() { 0 } else { 1 });
+        inner.grid.gap(if !theme.is_filled() { 0 } else { 1 });
         let columns = inner.columns.get();
         let percent = inner.percent.get();
         for chunk in inner.cards.borrow().chunks(columns) {
@@ -220,14 +222,18 @@ impl Grid {
 
     /// Move the selection and the viewport by one page: as many rows as fit
     /// on screen, for PageUp/PageDown style scrolling.
-    pub fn page(&self, forward: bool) {
+    pub fn page(&self, step: Step) {
         let inner = &self.inner;
         let len = inner.cards.borrow().len();
         if len == 0 {
             return;
         }
         let height = f64::from(inner.scroll.rect().height);
-        let gap = if inner.theme.get().filled() { 1.0 } else { 0.0 };
+        let gap = if inner.theme.get().is_filled() {
+            1.0
+        } else {
+            0.0
+        };
         let pitch = f64::from(inner.row_height) + gap;
         if height <= 0.0 || pitch <= 0.0 {
             return;
@@ -236,10 +242,9 @@ impl Grid {
         let rows = (height / pitch).floor().max(1.0) as usize;
         let selected = inner.selected.get();
         let row = selected / columns;
-        let next_row = if forward {
-            row.saturating_add(rows).min((len - 1) / columns)
-        } else {
-            row.saturating_sub(rows)
+        let next_row = match step {
+            Step::Forward => row.saturating_add(rows).min((len - 1) / columns),
+            Step::Back => row.saturating_sub(rows),
         };
         let index = (next_row * columns).min(len - 1);
         inner.selected.set(index);

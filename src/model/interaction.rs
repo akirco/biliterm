@@ -27,21 +27,21 @@ pub(crate) enum Flag {
 impl Flag {
     /// The current value. The follow state falls back to the detail's cached
     /// relation when neither the server nor a click has answered yet.
-    pub(crate) fn get(self, actions: VideoActions, cached_following: bool) -> bool {
+    pub(crate) fn is_set(self, video_actions: VideoActions, cached_following: bool) -> bool {
         match self {
-            Self::Liked => actions.liked,
-            Self::Coined => actions.coined,
-            Self::Favorited => actions.favorited,
-            Self::Following => actions.following.unwrap_or(cached_following),
+            Self::Liked => video_actions.liked,
+            Self::Coined => video_actions.coined,
+            Self::Favorited => video_actions.favorited,
+            Self::Following => video_actions.following.unwrap_or(cached_following),
         }
     }
 
-    pub(crate) fn set(self, actions: &mut VideoActions, value: bool) {
+    pub(crate) fn set(self, video_actions: &mut VideoActions, value: bool) {
         match self {
-            Self::Liked => actions.liked = value,
-            Self::Coined => actions.coined = value,
-            Self::Favorited => actions.favorited = value,
-            Self::Following => actions.following = Some(value),
+            Self::Liked => video_actions.liked = value,
+            Self::Coined => video_actions.coined = value,
+            Self::Favorited => video_actions.favorited = value,
+            Self::Following => video_actions.following = Some(value),
         }
     }
 }

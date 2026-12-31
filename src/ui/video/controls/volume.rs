@@ -54,8 +54,8 @@ pub(super) fn volume_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
         },
         &ctx.ui.tooltip,
     );
-    let click_actions = ctx.actions.clone();
-    let wheel_actions = ctx.actions.clone();
+    let click_sender = ctx.action_sender.clone();
+    let wheel_sender = ctx.action_sender.clone();
     let click_video = ctx.video.clone();
     let wheel_video = ctx.video.clone();
     let click_label = label.clone();
@@ -83,8 +83,8 @@ pub(super) fn volume_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
             theme.foreground
         });
         click_tip.refresh(cx.app());
-        let _ = click_actions.send(Action::SetVolume(volume));
-        let _ = click_actions.send(Action::SetMuted(muted));
+        let _ = click_sender.send(Action::SetVolume(volume));
+        let _ = click_sender.send(Action::SetMuted(muted));
     });
     let wheel_label = label;
     let wheel_state = state;
@@ -114,8 +114,8 @@ pub(super) fn volume_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
             theme.foreground
         });
         wheel_tip.refresh(cx.app());
-        let _ = wheel_actions.send(Action::SetVolume(volume));
-        let _ = wheel_actions.send(Action::SetMuted(muted));
+        let _ = wheel_sender.send(Action::SetVolume(volume));
+        let _ = wheel_sender.send(Action::SetMuted(muted));
     });
     button
 }

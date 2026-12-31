@@ -1,44 +1,44 @@
-//! The left-hand navigation: one bordered item per page.
+//! The sidebar: one bordered item per page.
 
 use crate::model::page::Page;
 use crate::theme::ThemeExt;
-use crate::ui::NavEntry;
+use crate::ui::SidebarEntry;
 use opentui::prelude::*;
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
-type NavClick = Rc<RefCell<Option<Box<dyn Fn(Page)>>>>;
+type SidebarClick = Rc<RefCell<Option<Box<dyn Fn(Page)>>>>;
 
-/// Left-hand navigation. Every item is a bordered box; the selected item is
+/// The sidebar. Every item is a bordered box; the selected item is
 /// marked by a highlighted border instead of a filled background.
 #[derive(Clone)]
-pub struct Nav {
+pub struct Sidebar {
     view: View,
     tui: App,
-    entries: Rc<RefCell<Vec<NavEntry>>>,
-    items: Rc<RefCell<Vec<NavItem>>>,
+    entries: Rc<RefCell<Vec<SidebarEntry>>>,
+    items: Rc<RefCell<Vec<SidebarItem>>>,
     selected: Rc<Cell<usize>>,
     hovered: Rc<Cell<Option<usize>>>,
     theme: Rc<Cell<Theme>>,
     border: Rc<Cell<BorderStyle>>,
     horizontal: Rc<Cell<bool>>,
-    click: NavClick,
+    click: SidebarClick,
 }
 
-struct NavItem {
+struct SidebarItem {
     border: View,
     label: Text,
 }
 
-impl Nav {
-    pub fn new(app: &App, entries: &[NavEntry], theme: Theme, border: BorderStyle) -> Self {
+impl Sidebar {
+    pub fn new(app: &App, entries: &[SidebarEntry], theme: Theme, border: BorderStyle) -> Self {
         let view = View::new(app)
             .column()
             .gap(0)
             .grow(1.0)
             .justify(Justify::Center)
             .focusable(true);
-        let nav = Self {
+        let sidebar = Self {
             view,
             tui: app.clone(),
             entries: Rc::new(RefCell::new(Vec::new())),
@@ -50,18 +50,18 @@ impl Nav {
             horizontal: Rc::new(Cell::new(false)),
             click: Rc::new(RefCell::new(None)),
         };
-        nav.set_entries(entries);
-        nav
+        sidebar.set_entries(entries);
+        sidebar
     }
 
     /// Rebuild the rail for a new set of pages, e.g. after switching source.
-    pub fn set_entries(&self, entries: &[NavEntry]) {
+    pub fn set_entries(&self, entries: &[SidebarEntry]) {
         let theme = self.theme.get();
         let border = self.border.get();
         *self.entries.borrow_mut() = entries.to_vec();
         self.view.clear();
         let mut items = Vec::with_capacity(entries.len());
-        for (_, icon, label) in entries {
+        for entry in entries {
             let item = View::new(&self.tui)
                 .height(3)
                 .shrink(0.0)
@@ -69,10 +69,11 @@ impl Nav {
                 .border_color(theme.border)
                 .justify(Justify::Center)
                 .align_items(Align::Center);
-            let text = Text::new(&self.tui, format!("{icon} {label}")).fg(theme.foreground);
+            let text = Text::new(&self.tui, format!("{} {}", entry.icon, entry.label))
+                .fg(theme.foreground);
             item.add(&text);
             self.view.add(&item);
-            items.push(NavItem {
+            items.push(SidebarItem {
                 border: item,
                 label: text,
             });
@@ -81,24 +82,24 @@ impl Nav {
         self.hovered.set(None);
         // One click and one hover handler per item. Hover repaints the whole
         // rail, so the item it left and the one it entered both update.
-        for (index, (page, _, _)) in entries.iter().enumerate() {
+        for (index, entry) in entries.iter().enumerate() {
             let item = self.items.borrow()[index].border.clone();
             let click = self.click.clone();
-            let page = *page;
+            let page = entry.page;
             item.on_click(move |_cx, _event| {
                 if let Some(handler) = click.borrow().as_ref() {
                     handler(page);
                 }
             });
             let hovered = self.hovered.clone();
-            let nav = self.clone();
+            let sidebar = self.clone();
             item.on_hover(move |_cx, entered| {
                 if entered {
                     hovered.set(Some(index));
                 } else if hovered.get() == Some(index) {
                     hovered.set(None);
                 }
-                nav.refresh();
+                sidebar.refresh();
             });
         }
         self.apply_layout();
@@ -114,7 +115,11 @@ impl Nav {
 
     /// The pages currently on the rail, in display order.
     pub fn pages(&self) -> Vec<Page> {
-        self.entries.borrow().iter().map(|entry| entry.0).collect()
+        self.entries
+            .borrow()
+            .iter()
+            .map(|entry| entry.page)
+            .collect()
     }
 
     /// Highlight the item for `page`, if the rail shows it.
@@ -123,7 +128,7 @@ impl Nav {
             .entries
             .borrow()
             .iter()
-            .position(|entry| entry.0 == page)
+            .position(|entry| entry.page == page)
         else {
             return;
         };
@@ -158,7 +163,7 @@ impl Nav {
         let theme = self.theme.get();
         let selected = self.selected.get();
         let hovered = self.hovered.get();
-        let filled = theme.filled();
+        let filled = theme.is_filled();
         for (position, item) in self.items.borrow().iter().enumerate() {
             let active = position == selected;
             let highlighted = active || hovered == Some(position);
@@ -198,7 +203,7 @@ impl Nav {
 
     fn apply_layout(&self) {
         let horizontal = self.horizontal.get();
-        let filled = self.theme.get().filled();
+        let filled = self.theme.get().is_filled();
         if horizontal {
             self.view.row().gap(0).grow(0.0).justify(Justify::Center);
         } else {

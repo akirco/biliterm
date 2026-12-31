@@ -13,11 +13,11 @@ pub(crate) fn play_external(app: &App, video: ContentId, cid: i64, quality: Qual
     let toast = app.ui.toast();
     let title = title.to_string();
     let future = async move {
-        let (url, _size) = provider
+        let source = provider
             .play_stream(video, cid, quality.qn())
             .await
             .map_err(|error| error.to_string())?;
-        crate::external::play(&url, &title, background).await
+        crate::external::play(&source.url, &title, background).await
     };
     let _ = app.tui.spawn(future, move |cx, result| match result {
         Ok(()) => notify_toast(cx.app(), &toast, "已交给 mpv"),

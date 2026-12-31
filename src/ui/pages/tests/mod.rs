@@ -36,3 +36,4 @@ mod list;
 mod messages;
 mod profile;
 mod search;
+mod slots;

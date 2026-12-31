@@ -34,11 +34,11 @@ pub(crate) fn fill_video_info(
     let author_row = View::new(app).row().width(Length::Auto);
     author_row.add(&author);
     {
-        let actions = app.proxy();
-        let mid = detail.author_id.clone();
+        let action_sender = app.proxy();
+        let author = detail.author_id.clone();
         author_row.on_click(move |cx, _event| {
             cx.stop_propagation();
-            let _ = actions.send(Action::OpenUser(mid.clone()));
+            let _ = action_sender.send(Action::OpenUser(author.clone()));
         });
     }
     // A background under the pointer, like the action buttons have.

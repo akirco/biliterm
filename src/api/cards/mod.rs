@@ -3,10 +3,13 @@
 
 mod convert;
 
-use convert::{card_fav, card_history, card_search, card_toview, card_user_video};
-pub(super) use convert::{card_popular, card_recommend, card_related};
+use convert::{
+    card_from_favorite, card_from_history, card_from_search, card_from_user_video,
+    card_from_watch_later,
+};
+pub(super) use convert::{card_from_popular, card_from_recommend, card_from_related};
 
-use crate::api::{ApiError, expect_data};
+use crate::api::{ApiError, require_data};
 use crate::model::Card;
 use crate::model::page::HistoryTab;
 use bili::BiliClient;
@@ -22,7 +25,7 @@ pub(crate) async fn fetch_search(
         .search()
         .query(keyword, Some(i64::from(page)), Some(50), "video")
         .await?;
-    let data = expect_data(response, "搜索")?;
+    let data = require_data(response, "搜索")?;
     let items = data
         .result
         .as_array()
@@ -31,7 +34,7 @@ pub(crate) async fn fetch_search(
     let mut cards = Vec::with_capacity(items.len());
     for item in items {
         if let Ok(video) = SearchVideo::deserialize(item) {
-            cards.push(card_search(&video));
+            cards.push(card_from_search(&video));
         }
     }
     Ok(cards)
@@ -43,19 +46,19 @@ pub(crate) async fn fetch_history(
 ) -> Result<Vec<Card>, ApiError> {
     if tab == HistoryTab::WatchLater {
         let response = client.history().toview_list().await?;
-        let data = expect_data(response, "稍后再看")?;
+        let data = require_data(response, "稍后再看")?;
         Ok(data
             .list
             .into_iter()
-            .map(|item| card_toview(&item))
+            .map(|item| card_from_watch_later(&item))
             .collect())
     } else {
         let response = client.history().list(None, None, None, None).await?;
-        let data = expect_data(response, "历史")?;
+        let data = require_data(response, "历史")?;
         Ok(data
             .list
             .into_iter()
-            .map(|item| card_history(&item))
+            .map(|item| card_from_history(&item))
             .collect())
     }
 }
@@ -69,12 +72,12 @@ pub(crate) async fn fetch_user_videos(
         .user()
         .videos(mid, Some(i64::from(page)), None)
         .await?;
-    let data = expect_data(response, "投稿")?;
+    let data = require_data(response, "投稿")?;
     Ok(data
         .list
         .vlist
         .into_iter()
-        .map(|item| card_user_video(&item))
+        .map(|item| card_from_user_video(&item))
         .collect())
 }
 
@@ -95,10 +98,10 @@ pub(crate) async fn fetch_folder_items(
             None,
         )
         .await?;
-    let data = expect_data(response, "收藏内容")?;
+    let data = require_data(response, "收藏内容")?;
     Ok(data
         .medias
         .into_iter()
-        .map(|item| card_fav(&item))
+        .map(|item| card_from_favorite(&item))
         .collect())
 }

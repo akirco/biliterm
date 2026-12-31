@@ -13,13 +13,10 @@ use crate::model::interaction::Flag;
 use crate::model::page::Screen;
 use crate::model::source::ContentId;
 use crate::ui::detail::{fill_video_comments, fill_video_info, fill_video_related, paint_flag};
+use crate::ui::view::VideoSeed;
 use opentui::prelude::*;
-use std::cell::Cell;
 use std::rc::Rc;
 use std::sync::Arc;
-
-/// The player's clock and the cid cell, which only a seeded page needs.
-type Seed = (Rc<Cell<u64>>, Rc<Cell<i64>>);
 
 /// Start the background fetch for the video page that was just rendered from a
 /// card seed.
@@ -74,7 +71,7 @@ fn fetch_into(
     info: &VideoDetail,
     info_col: View,
     comments_box: View,
-    seed: Option<Seed>,
+    seed: Option<VideoSeed>,
     rebuild_parts: bool,
 ) {
     let backend = app.provider();
@@ -92,7 +89,8 @@ fn fetch_into(
         // The user may have left this video before the answer arrived.
         {
             let page = page.borrow();
-            if page.screen() != Screen::Video || !detail_state.borrow().video_is(&expected) {
+            if page.screen() != Screen::Video || !detail_state.borrow().is_current_video(&expected)
+            {
                 return;
             }
         }
@@ -126,11 +124,11 @@ fn fetch_into(
                     );
                 }
             }
-            if let Some((length, _)) = &seed
+            if let Some(seed) = &seed
                 && extras.duration > 0
             {
                 updated.duration = extras.duration as u64;
-                length.set(updated.duration);
+                seed.known_length.set(updated.duration);
             }
         }
         let comments = match comments {
@@ -140,10 +138,10 @@ fn fetch_into(
             }
             Err(error) => Err(error.to_string()),
         };
-        if let Some((_, cid)) = &seed
+        if let Some(seed) = &seed
             && updated.cid > 0
         {
-            cid.set(updated.cid);
+            seed.part_cid.set(updated.cid);
         }
         fill_video_info(&info_col, app, &updated, &hover, &app_for_done.ui.tooltip());
         fill_video_comments(

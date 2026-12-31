@@ -18,7 +18,7 @@ pub(crate) fn add(app: &App, card: &Card) {
     }
     notify_toast(&app.tui, &toast, "已加入下载队列");
     if app.page.borrow().screen() == Screen::List(Page::Download) {
-        crate::app::load::load(app);
+        crate::app::load::load_screen(app);
     }
 }
 
@@ -45,7 +45,7 @@ pub(crate) fn add_all(app: &App, cards: &[Card]) {
     }
     notify_toast(&app.tui, &toast, &format!("已加入下载队列：{added} 个视频"));
     if app.page.borrow().screen() == Screen::List(Page::Download) {
-        crate::app::load::load(app);
+        crate::app::load::load_screen(app);
     }
 }
 
@@ -57,6 +57,6 @@ pub(crate) fn cancel(app: &App, id: &ContentId) {
     let toast = app.ui.toast();
     notify_toast(&app.tui, &toast, "已取消下载");
     if app.page.borrow().screen() == Screen::List(Page::Download) {
-        crate::app::load::load(app);
+        crate::app::load::load_screen(app);
     }
 }

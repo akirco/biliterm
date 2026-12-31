@@ -40,7 +40,7 @@ impl RelatedCard {
             .row()
             .gap(1)
             .align_items(Align::Start);
-        if !theme.filled() {
+        if !theme.is_filled() {
             view.border(border).border_color(theme.border);
         } else {
             // The related cards sit inside the side panel, which is already
@@ -105,7 +105,7 @@ impl RelatedCard {
     }
 
     pub(crate) fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view
                 .border(border)
                 .border_color(theme.border)
@@ -124,7 +124,7 @@ impl RelatedCard {
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
         let highlighted = selected || hovered;
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view.border_color(if highlighted {
                 theme.focus
             } else {

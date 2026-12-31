@@ -5,13 +5,13 @@
 //! the app to render a page headlessly.
 
 use crate::action::Action;
-use crate::model::preferences::NavPosition;
+use crate::model::preferences::SidebarPosition;
 use crate::model::preferences::StyleMode;
 use crate::theme::Palette;
-use crate::ui::NAV;
+use crate::ui::SIDEBAR;
 use crate::ui::appearance::Appearance;
 use crate::ui::components::MiniPlayer;
-use crate::ui::components::Nav;
+use crate::ui::components::Sidebar;
 use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::context::ViewContext;
@@ -32,10 +32,10 @@ const SIDEBAR_WIDTH: f32 = 14.0;
 /// The sidebar, the content panel it frames, and the measurements they share.
 #[derive(Clone)]
 pub(crate) struct Layout {
-    pub nav: Nav,
+    pub sidebar: Sidebar,
     pub side_panel: View,
     /// The column that holds the content; swapping it with the sidebar is how
-    /// the nav moves to the right.
+    /// the sidebar moves to the right.
     pub main_panel: View,
     pub content: View,
     pub viewport_width: Rc<Cell<u32>>,
@@ -44,17 +44,17 @@ pub(crate) struct Layout {
 pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
     app.root().row();
 
-    let nav = Nav::new(app, &NAV, theme, border);
-    let actions = app.proxy();
-    nav.on_click(move |page| {
-        let _ = actions.send(Action::GoTo(page));
+    let sidebar = Sidebar::new(app, &SIDEBAR, theme, border);
+    let action_sender = app.proxy();
+    sidebar.on_click(move |page| {
+        let _ = action_sender.send(Action::GoTo(page));
     });
     let side_panel = outer_panel(app, theme)
         .width(SIDEBAR_WIDTH)
         .title(" bili ")
         .padding(1)
         .column();
-    side_panel.add(nav.view());
+    side_panel.add(sidebar.view());
 
     let main_panel = View::new(app).grow(1.0).column();
     let content = outer_panel(app, theme).grow(1.0).padding(1).column();
@@ -80,7 +80,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
 
     Ui {
         layout: Layout {
-            nav,
+            sidebar,
             side_panel,
             main_panel,
             content,
@@ -102,8 +102,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
         appearance: Appearance::new(border),
         hover: Rc::new(RefCell::new(Vec::new())),
         trending: Rc::new(RefCell::new(TrendingList::default())),
-        search_input: Rc::new(RefCell::new(None)),
-        actions: app.proxy(),
+        action_sender: app.proxy(),
     }
 }
 
@@ -112,8 +111,8 @@ pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
 /// Put the sidebar where the preference asks for and shape it for that place:
 /// a column beside the content, or a bar above or below it. The controller
 /// only flips the preference; the frame changes here.
-pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
-    let bar = position.horizontal();
+pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: SidebarPosition) {
+    let bar = position.is_horizontal();
     let root = tui.root();
     if bar {
         root.column();
@@ -128,23 +127,23 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
     // The root lays its children out in order, so putting a panel first is
     // how the two swap places.
     let first = match position {
-        NavPosition::Right | NavPosition::Bottom => &ui.layout.main_panel,
-        NavPosition::Left | NavPosition::Top => &ui.layout.side_panel,
+        SidebarPosition::Right | SidebarPosition::Bottom => &ui.layout.main_panel,
+        SidebarPosition::Left | SidebarPosition::Top => &ui.layout.side_panel,
     };
     root.insert(0, first);
-    ui.layout.nav.set_horizontal(bar);
-    // The toast floats over the content, not the sidebar: with the nav on the
+    ui.layout.sidebar.set_horizontal(bar);
+    // The toast floats over the content, not the sidebar: with the sidebar on the
     // right it moves left by the sidebar's width. A bar leaves the top right
     // corner to the content.
-    let offset = if position == NavPosition::Right {
+    let offset = if position == SidebarPosition::Right {
         SIDEBAR_WIDTH + 1.0
     } else {
         1.0
     };
     ui.toast.view.position(Edge::Right, offset);
     // The mini player floats over the content as well: keep it clear of the
-    // sidebar when the nav sits on the right or at the bottom.
-    let bottom = if position == NavPosition::Bottom {
+    // sidebar when the sidebar sits on the right or at the bottom.
+    let bottom = if position == SidebarPosition::Bottom {
         6.0
     } else {
         1.0
@@ -169,7 +168,7 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
     style_toast(&ctx.ui.toast.view, &ctx.ui.toast.text, theme, border);
     ctx.ui.tooltip.style(theme, border);
     ctx.ui.mini.style(theme);
-    ctx.ui.layout.nav.set_theme(theme, border);
+    ctx.ui.layout.sidebar.set_theme(theme, border);
     login::style(&ctx.ui, theme);
     help::style(&ctx.tui, &ctx.ui, theme);
     if let Some(panel) = ctx.ui.slots.profile_panel.borrow().as_ref() {
@@ -235,7 +234,7 @@ mod tests {
             "the sidebar starts as a column on the left"
         );
 
-        ctx.set_nav_position(NavPosition::Top);
+        ctx.set_sidebar_position(SidebarPosition::Top);
         app.render();
         let side = ctx.ui.layout.side_panel.rect();
         let main = ctx.ui.layout.main_panel.rect();
@@ -244,7 +243,7 @@ mod tests {
             "on top the sidebar is a bar above the content"
         );
 
-        ctx.set_nav_position(NavPosition::Right);
+        ctx.set_sidebar_position(SidebarPosition::Right);
         app.render();
         let side = ctx.ui.layout.side_panel.rect();
         let main = ctx.ui.layout.main_panel.rect();
@@ -253,7 +252,7 @@ mod tests {
             "on the right the sidebar is a column after the content"
         );
 
-        ctx.set_nav_position(NavPosition::Bottom);
+        ctx.set_sidebar_position(SidebarPosition::Bottom);
         app.render();
         let side = ctx.ui.layout.side_panel.rect();
         let main = ctx.ui.layout.main_panel.rect();
@@ -262,7 +261,7 @@ mod tests {
             "at the bottom the sidebar is a bar under the content"
         );
 
-        ctx.set_nav_position(NavPosition::Left);
+        ctx.set_sidebar_position(SidebarPosition::Left);
         app.render();
         let side = ctx.ui.layout.side_panel.rect();
         let main = ctx.ui.layout.main_panel.rect();
@@ -275,23 +274,26 @@ mod tests {
     /// `z` walks the same cycle but leaves the saved place alone, so the next
     /// launch still opens where the settings row left it.
     #[test]
-    fn the_shortcut_cycles_the_nav_without_saving_it() {
+    fn the_shortcut_cycles_the_sidebar_without_saving_it() {
         let (app, ctx) = fixture();
-        ctx.remember_nav_position(NavPosition::Right);
+        ctx.remember_sidebar_position(SidebarPosition::Right);
 
-        ctx.cycle_nav_position();
+        ctx.cycle_sidebar_position();
         app.render();
-        assert_eq!(ctx.settings.borrow().nav_position, NavPosition::Bottom);
         assert_eq!(
-            ctx.settings.borrow().nav_saved,
-            NavPosition::Right,
+            ctx.settings.borrow().sidebar_position,
+            SidebarPosition::Bottom
+        );
+        assert_eq!(
+            ctx.settings.borrow().sidebar_saved,
+            SidebarPosition::Right,
             "z must not change the saved place"
         );
         let side = ctx.ui.layout.side_panel.rect();
         let main = ctx.ui.layout.main_panel.rect();
         assert!(
             side.screen_y > main.screen_y,
-            "the shortcut should move the nav as well as record it"
+            "the shortcut should move the sidebar as well as record it"
         );
     }
 }

@@ -6,12 +6,13 @@
 use super::App;
 use crate::action::Action;
 use crate::model::Card;
+use crate::model::Step;
 use crate::model::page::{DownloadTab, Page};
 
 impl App {
     /// Send one view-to-controller message.
     pub(crate) fn send_action(&self, action: Action) {
-        let _ = self.ui.actions().send(action);
+        let _ = self.ui.action_sender().send(action);
     }
 
     pub(crate) fn login_dialog_open(&self) -> bool {
@@ -38,12 +39,12 @@ impl App {
         crate::ui::dialog::help::close(&self.ui);
     }
 
-    pub(crate) fn cycle_nav(&self, forward: bool) -> Option<Page> {
-        self.ui.cycle_nav(forward)
+    pub(crate) fn cycle_sidebar(&self, step: Step) -> Option<Page> {
+        self.ui.cycle_sidebar(step)
     }
 
-    pub(crate) fn focus_nav(&self) {
-        self.ui.focus_nav();
+    pub(crate) fn focus_sidebar(&self) {
+        self.ui.focus_sidebar();
     }
 
     pub(crate) fn search_focused(&self) -> bool {
@@ -54,36 +55,36 @@ impl App {
         self.ui.comment_focused()
     }
 
-    pub(crate) fn move_trending(&self, delta: i32) -> bool {
-        crate::ui::page::move_trending(&self.view_context(), delta)
+    pub(crate) fn move_trending(&self, step: Step) -> bool {
+        crate::ui::page::move_trending(&self.view_context(), step)
     }
 
-    pub(crate) fn turn_trending_page(&self, delta: i32) -> bool {
-        crate::ui::page::turn_trending_page(&self.view_context(), delta)
+    pub(crate) fn turn_trending_page(&self, step: Step) -> bool {
+        crate::ui::page::turn_trending_page(&self.view_context(), step)
     }
 
     pub(crate) fn trending_picked(&self) -> Option<String> {
         self.ui.trending_picked()
     }
 
-    pub(crate) fn move_grid_vertical(&self, forward: bool) -> bool {
-        self.ui.move_grid_vertical(forward)
+    pub(crate) fn move_grid_vertical(&self, step: Step) -> bool {
+        self.ui.move_grid_vertical(step)
     }
 
-    pub(crate) fn move_grid_horizontal(&self, forward: bool) -> bool {
-        self.ui.move_grid_horizontal(forward)
+    pub(crate) fn move_grid_horizontal(&self, step: Step) -> bool {
+        self.ui.move_grid_horizontal(step)
     }
 
-    pub(crate) fn move_secondary(&self, forward: bool) -> bool {
-        self.ui.move_secondary(forward)
+    pub(crate) fn move_secondary(&self, step: Step) -> bool {
+        self.ui.move_secondary(step)
     }
 
-    pub(crate) fn scroll_detail(&self, forward: bool) -> bool {
-        self.ui.scroll_detail(forward)
+    pub(crate) fn scroll_detail(&self, step: Step) -> bool {
+        self.ui.scroll_detail(step)
     }
 
-    pub(crate) fn page_grid(&self, forward: bool) -> bool {
-        self.ui.page_grid(forward)
+    pub(crate) fn page_grid(&self, step: Step) -> bool {
+        self.ui.page_grid(step)
     }
 
     pub(crate) fn scroll_top(&self) -> bool {
@@ -115,6 +116,6 @@ impl App {
     }
 
     pub(crate) fn refetch(&self) {
-        crate::app::load::refetch(self);
+        crate::app::load::refetch_screen(self);
     }
 }

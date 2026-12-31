@@ -105,6 +105,56 @@ fn leaving_a_playing_video_keeps_it_in_a_mini_window_and_click_returns() {
     ctx.cache.remove_video(&id);
 }
 
+/// Leaving the detail page drops the widgets that belong to that render while
+/// keeping the live player, its timer, and its download for the mini window.
+#[test]
+fn leaving_the_video_page_drops_the_page_widgets_but_keeps_the_player() {
+    let (app, ctx, id) = playing_fixture("BVminiSlots");
+    let stream = Arc::new(crate::model::stream::Stream::test_stream(1, 4));
+    *ctx.ui.detail.player.stream.borrow_mut() = Some(stream);
+    assert!(ctx.ui.detail.player.bar.borrow().is_some());
+    assert!(ctx.ui.detail.player.play_label.borrow().is_some());
+    assert!(ctx.ui.detail.player.quality_label.borrow().is_some());
+    assert!(ctx.ui.detail.player.status.borrow().is_some());
+    assert!(ctx.ui.detail.action_buttons.like_label.borrow().is_some());
+    assert!(
+        ctx.ui
+            .detail
+            .action_buttons
+            .autoplay_label
+            .borrow()
+            .is_some()
+    );
+    assert!(ctx.ui.detail.content.info_col.borrow().is_some());
+    assert!(ctx.ui.detail.content.comments_box.borrow().is_some());
+
+    ctx.close_video();
+    app.render();
+    assert_eq!(ctx.screen(), Screen::List(Page::Download));
+    assert!(ctx.ui.mini_active());
+    assert!(ctx.ui.detail.player.bar.borrow().is_none());
+    assert!(ctx.ui.detail.player.play_label.borrow().is_none());
+    assert!(ctx.ui.detail.player.quality_label.borrow().is_none());
+    assert!(ctx.ui.detail.player.status.borrow().is_none());
+    assert!(ctx.ui.detail.action_buttons.like_label.borrow().is_none());
+    assert!(
+        ctx.ui
+            .detail
+            .action_buttons
+            .autoplay_label
+            .borrow()
+            .is_none()
+    );
+    assert!(ctx.ui.detail.content.info_col.borrow().is_none());
+    assert!(ctx.ui.detail.content.comments_box.borrow().is_none());
+    assert!(ctx.ui.detail.content.related_panel.borrow().is_none());
+    assert!(ctx.ui.detail.content.comment_input.borrow().is_none());
+    assert!(ctx.ui.detail.player.video.borrow().is_some());
+    assert!(ctx.ui.detail.player.timer.borrow().is_some());
+    assert!(ctx.ui.detail.player.stream.borrow().is_some());
+    ctx.cache.remove_video(&id);
+}
+
 /// Dragging the mini window moves it under the pointer without treating the
 /// gesture as a click that returns to the detail page.
 #[test]

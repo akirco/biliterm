@@ -4,11 +4,11 @@ use opentui::prelude::*;
 /// Which of the two layouts a theme paints.
 pub trait ThemeExt {
     /// Filled mode: panels are blocks with a background instead of frames.
-    fn filled(&self) -> bool;
+    fn is_filled(&self) -> bool;
 }
 
 impl ThemeExt for Theme {
-    fn filled(&self) -> bool {
+    fn is_filled(&self) -> bool {
         self.surface.a > 0
     }
 }
@@ -90,7 +90,7 @@ impl Palette {
 }
 
 /// Palettes adapted from pigma. Border mode keeps panels transparent; filled
-/// mode uses bg for the page and surface/selection for cards and nav items.
+/// mode uses bg for the page and surface/selection for cards and sidebar items.
 ///
 /// Built once: the color helpers are not `const`, and every caller only reads.
 pub fn palettes() -> &'static [Palette] {
@@ -318,7 +318,7 @@ mod tests {
         let theme = palette.theme(StyleMode::Border);
         assert_eq!(theme.background.a, 0, "the page shows the terminal");
         assert_eq!(theme.surface.a, 0, "panels are frames, not blocks");
-        assert!(!theme.filled());
+        assert!(!theme.is_filled());
         // A dialog still needs one opaque color to hide the page behind it.
         assert!(theme.input_bg.a > 0);
     }
@@ -327,7 +327,7 @@ mod tests {
     fn filled_mode_paints_the_page_and_its_panels() {
         let palette = palettes()[0];
         let theme = palette.theme(StyleMode::Filled);
-        assert!(theme.filled());
+        assert!(theme.is_filled());
         assert_eq!(theme.background, palette.bg);
         assert_eq!(theme.surface, palette.surface);
     }

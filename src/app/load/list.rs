@@ -1,7 +1,7 @@
 //! Loading a list page: cache first, otherwise request it and present the
 //! answer. An empty page past the first steps back one page.
 
-use super::{load_inner, present, spawn_answer};
+use super::{load_screen_inner, present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
@@ -67,7 +67,7 @@ pub(super) fn load(
             && matches!(&result, Ok(Loaded::Cards(cards)) if cards.is_empty())
         {
             app.page.borrow_mut().set_page_no(page_no - 1);
-            load_inner(app, false);
+            load_screen_inner(app, false);
             return;
         }
         match result {

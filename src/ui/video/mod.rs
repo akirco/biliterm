@@ -11,7 +11,7 @@ pub(crate) use comments::fill_video_comments;
 pub(crate) use controls::paint_flag;
 pub(crate) use info::fill_video_info;
 pub(crate) use related::fill_video_related;
-pub(crate) use slots::DetailSlots;
+pub(crate) use slots::{DetailSlots, VideoSeed};
 
 use crate::action::Action;
 use crate::model::VideoDetail;
@@ -70,7 +70,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
     // comes from the detail, so a cached page shows 已关注 without a request.
     let known_actions = ctx
         .detail
-        .actions
+        .video_actions
         .get(&detail.id)
         .copied()
         .unwrap_or(VideoActions {
@@ -161,7 +161,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
         // theme changes and loads, and the handler must not pile up.
         player::watch(&page_ctx);
     }
-    player.actions.add(&controls::buttons(&page_ctx));
+    player.part_picker.add(&controls::buttons(&page_ctx));
     cover_box.add(&player.row);
 
     tabs::build(&page_ctx, &comments_box, &frame.side);
@@ -171,7 +171,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
     *ui.detail.content.info_col.borrow_mut() = Some(frame.side.info_col.clone());
     *ui.detail.content.comments_box.borrow_mut() = Some(comments_box);
     *ui.detail.content.related_panel.borrow_mut() = Some(frame.side.related_panel.clone());
-    cover_box.add(&player.actions);
+    cover_box.add(&player.part_picker);
     cover_box.add(&player.status);
 
     // The player keeps the file it had open. When it has none yet, the file
@@ -182,7 +182,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
             cover_box.clear();
             cover_box.add(&video_view);
             cover_box.add(&player.row);
-            cover_box.add(&player.actions);
+            cover_box.add(&player.part_picker);
             cover_box.add(&player.status);
             if video_view.open(&path).is_ok() {
                 if restore_position > Duration::ZERO {
@@ -198,7 +198,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
                 cover_box.clear();
                 cover_box.add(&cover_image);
                 cover_box.add(&player.row);
-                cover_box.add(&player.actions);
+                cover_box.add(&player.part_picker);
                 cover_box.add(&player.status);
                 ctx.send(Action::ClearPlayback);
             }
@@ -208,7 +208,7 @@ pub(crate) fn render_video_detail(ctx: &ViewContext, detail: &VideoDetail) {
         cover_box.clear();
         cover_box.add(&video_view);
         cover_box.add(&player.row);
-        cover_box.add(&player.actions);
+        cover_box.add(&player.part_picker);
         cover_box.add(&player.status);
     }
     // The tabs have already pointed the arrow keys at the pane they show.

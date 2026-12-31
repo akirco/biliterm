@@ -6,6 +6,7 @@
 
 use crate::App;
 use crate::action::Action;
+use crate::model::Step;
 use crate::model::page::{DownloadTab, Page, Screen};
 use opentui::prelude::*;
 
@@ -15,10 +16,10 @@ type Handler = fn(&mut Cx<'_>, &Keys);
 /// The page keys, in the order they are tried.
 pub(super) const BINDINGS: &[(&str, Handler)] = &[
     ("q", quit),
-    ("escape", escape),
-    ("?", help_dialog),
-    ("shift+p", previous_upload_page),
-    ("shift+n", next_upload_page),
+    ("escape", back_or_focus_sidebar),
+    ("?", toggle_help),
+    ("shift+p", previous_following_videos_page),
+    ("shift+n", next_following_videos_page),
     ("p", previous_page),
     ("h", previous_page),
     ("n", next_page),
@@ -27,15 +28,15 @@ pub(super) const BINDINGS: &[(&str, Handler)] = &[
     ("d", download_selected),
     ("shift+d", download_all),
     ("ctrl+space", queue_playlist),
-    ("space", space),
-    ("z", toggle_sidebar),
-    ("r", refresh),
+    ("space", toggle_play_or_play_selected),
+    ("z", cycle_sidebar_position),
+    ("r", refresh_page_or_delete_downloaded),
     ("shift+r", delete_selected),
-    ("/", search),
+    ("/", open_search),
     ("t", next_theme),
     ("b", toggle_style),
-    ("left", grid_left),
-    ("right", grid_right),
+    ("left", move_grid_left),
+    ("right", move_grid_right),
     ("g", scroll_top),
     ("shift+g", scroll_bottom),
 ];
@@ -56,11 +57,11 @@ fn quit(cx: &mut Cx<'_>, _keys: &Keys) {
     cx.quit();
 }
 
-fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
+fn back_or_focus_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
     // A focused text field gives the focus up first: Escape should not close
     // the page out from under a comment that is being typed.
     if keys.app.comment_focused() {
-        keys.app.focus_nav();
+        keys.app.focus_sidebar();
         return;
     }
     let screen = keys.app.screen();
@@ -68,7 +69,7 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
     // field is not focused, Escape clears the results and shows the trending list.
     if screen == Screen::List(Page::Search) {
         if keys.app.search_focused() {
-            keys.app.focus_nav();
+            keys.app.focus_sidebar();
             return;
         }
         if !keys.app.trending_search_open() {
@@ -79,42 +80,42 @@ fn escape(_cx: &mut Cx<'_>, keys: &Keys) {
     match screen {
         Screen::Video => keys.app.close_video(),
         Screen::User => keys.app.close_user(),
-        Screen::List(_) => keys.app.focus_nav(),
+        Screen::List(_) => keys.app.focus_sidebar(),
     }
 }
 
-fn help_dialog(_cx: &mut Cx<'_>, keys: &Keys) {
+fn toggle_help(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.app.toggle_help();
 }
 
-fn previous_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.app.change_following_videos(-1);
+fn previous_following_videos_page(_cx: &mut Cx<'_>, keys: &Keys) {
+    keys.app.change_following_videos(Step::Back);
 }
 
-fn next_upload_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.app.change_following_videos(1);
+fn next_following_videos_page(_cx: &mut Cx<'_>, keys: &Keys) {
+    keys.app.change_following_videos(Step::Forward);
 }
 
 fn previous_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.app.trending_search_open() && keys.app.turn_trending_page(-1) {
+    if keys.app.trending_search_open() && keys.app.turn_trending_page(Step::Back) {
         return;
     }
     // On the download page n/p scroll the list by a viewport instead of
     // turning an API page.
-    if keys.app.screen() == Screen::List(Page::Download) && keys.app.page_grid(false) {
+    if keys.app.screen() == Screen::List(Page::Download) && keys.app.page_grid(Step::Back) {
         return;
     }
-    keys.app.change_page(-1);
+    keys.app.change_page(Step::Back);
 }
 
 fn next_page(_cx: &mut Cx<'_>, keys: &Keys) {
-    if keys.app.trending_search_open() && keys.app.turn_trending_page(1) {
+    if keys.app.trending_search_open() && keys.app.turn_trending_page(Step::Forward) {
         return;
     }
-    if keys.app.screen() == Screen::List(Page::Download) && keys.app.page_grid(true) {
+    if keys.app.screen() == Screen::List(Page::Download) && keys.app.page_grid(Step::Forward) {
         return;
     }
-    keys.app.change_page(1);
+    keys.app.change_page(Step::Forward);
 }
 
 fn open_selected(_cx: &mut Cx<'_>, keys: &Keys) {
@@ -146,7 +147,7 @@ fn queue_playlist(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.app.send_action(Action::QueuePlaylist);
 }
 
-fn space(_cx: &mut Cx<'_>, keys: &Keys) {
+fn toggle_play_or_play_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     if keys.app.screen() == Screen::Video {
         keys.app.toggle_play();
         return;
@@ -157,11 +158,11 @@ fn space(_cx: &mut Cx<'_>, keys: &Keys) {
 /// `z`: the next sidebar position, for this run only. The settings row is
 /// what saves a position, so a quick look at another layout does not change
 /// the next launch. The settings tab names the place, so it is redrawn.
-fn toggle_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
-    keys.app.toggle_sidebar();
+fn cycle_sidebar_position(_cx: &mut Cx<'_>, keys: &Keys) {
+    keys.app.cycle_sidebar_position();
 }
 
-fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
+fn refresh_page_or_delete_downloaded(_cx: &mut Cx<'_>, keys: &Keys) {
     // The 已下载 tab has no server page to refresh; `r` deletes the selected
     // downloaded file and its record, like `Shift+R`.
     let downloaded = keys.app.screen() == Screen::List(Page::Download)
@@ -177,7 +178,7 @@ fn delete_selected(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.app.send_action(Action::DeleteSelected);
 }
 
-fn search(_cx: &mut Cx<'_>, keys: &Keys) {
+fn open_search(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.app.go_to(Page::Search);
 }
 
@@ -189,12 +190,12 @@ fn toggle_style(_cx: &mut Cx<'_>, keys: &Keys) {
     keys.app.toggle_style();
 }
 
-fn grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.app.move_grid_horizontal(false);
+fn move_grid_left(_cx: &mut Cx<'_>, keys: &Keys) {
+    let _ = keys.app.move_grid_horizontal(Step::Back);
 }
 
-fn grid_right(_cx: &mut Cx<'_>, keys: &Keys) {
-    let _ = keys.app.move_grid_horizontal(true);
+fn move_grid_right(_cx: &mut Cx<'_>, keys: &Keys) {
+    let _ = keys.app.move_grid_horizontal(Step::Forward);
 }
 
 fn scroll_top(_cx: &mut Cx<'_>, keys: &Keys) {

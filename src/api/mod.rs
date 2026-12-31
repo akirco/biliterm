@@ -20,7 +20,7 @@ mod video;
 
 pub(crate) use auth::LoginPoll;
 pub(crate) use provider::Answer;
-pub(crate) use provider::{BiliProvider, Provider};
+pub(crate) use provider::{BiliProvider, Provider, StreamSource};
 pub(crate) use registry::Providers;
 pub(crate) use video::VideoPayload;
 
@@ -44,7 +44,7 @@ impl From<ApiError> for String {
 
 /// Unwrap the `data` field, naming the endpoint when it is empty. Every fetch
 /// used to repeat the same four-line `ok_or_else` block.
-pub(super) fn expect_data<T>(
+pub(super) fn require_data<T>(
     response: bili::BiliResponse<T>,
     endpoint: &str,
 ) -> Result<T, ApiError> {

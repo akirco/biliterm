@@ -41,5 +41,6 @@ pub(crate) mod view {
         ActiveDownload, DownloadView, Images, PlaybackService, ViewContext,
     };
     pub(crate) use super::super::state::Ui;
+    pub(crate) use super::super::video::VideoSeed;
     pub(crate) use super::super::views::{DetailView, PageView, SettingsView, Viewer};
 }

@@ -3,7 +3,7 @@
 A Bilibili terminal UI built with Rust, [OpenTUI](https://github.com/anomalyco/opentui), and the
 [`bili`](https://github.com/akirco/bili) API library (pinned to a rev in `Cargo.toml`).
 
-The layout follows the reference design: a fixed left navigation rail, a border-only main content
+The layout follows the reference design: a fixed left sidebar, a border-only main content
 panel, and no filled backgrounds. Recommendation, popular, search, history, following, favorites,
 and profile pages use the real Bilibili web APIs. Cover images are rendered natively with OpenTUI's
 `ImageView` (Kitty / Sixel / half blocks), with play count, danmaku count, and duration overlaid

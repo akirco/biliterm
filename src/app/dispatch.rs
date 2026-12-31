@@ -29,30 +29,30 @@ fn handle(app: &App, action: &Action) {
         Action::CloseMini => app.close_mini(),
         Action::OpenUser(author) => app.open_user(author.clone()),
         Action::CloseUser => app.close_user(),
-        Action::LoadPage => load::load(app),
-        Action::RefreshPage => load::refetch(app),
+        Action::LoadPage => load::load_screen(app),
+        Action::RefreshPage => load::refetch_screen(app),
         Action::GoTo(page) => app.go_to(*page),
         Action::OpenMessage { uid, name } => app.open_message(*uid, name.clone()),
 
         Action::SubmitSearch(text) => {
             app.page.borrow_mut().submit_search(text);
-            load::load(app);
+            load::load_screen(app);
         }
         Action::ClearSearch => {
             app.page.borrow_mut().clear_search();
-            load::load(app);
+            load::load_screen(app);
         }
         Action::SetHistoryTab(index) => {
             app.page.borrow_mut().set_history_tab(*index);
-            load::load(app);
+            load::load_screen(app);
         }
         Action::SetDownloadTab(index) => {
             app.page.borrow_mut().set_download_tab(*index);
-            load::load(app);
+            load::load_screen(app);
         }
         Action::SetMessageTab(index) => {
             app.page.borrow_mut().set_message_tab(*index);
-            load::load(app);
+            load::load_screen(app);
         }
         Action::SetMineTab(index) => {
             app.page.borrow_mut().set_mine_tab(*index);
@@ -62,22 +62,22 @@ fn handle(app: &App, action: &Action) {
             {
                 load::present(app, &loaded);
             } else {
-                load::load(app);
+                load::load_screen(app);
             }
         }
         Action::SelectFollowing(index) => {
-            let mid = {
+            let author = {
                 let page = app.page.borrow();
                 let loaded = page.loaded();
                 match loaded.as_deref() {
                     Some(Loaded::Following(users, _)) => {
-                        users.get(*index).map(|user| user.mid.clone())
+                        users.get(*index).map(|user| user.author_id.clone())
                     }
                     _ => None,
                 }
             };
-            if let Some(mid) = mid {
-                app.page.borrow_mut().select_following(mid);
+            if let Some(author) = author {
+                app.page.borrow_mut().select_following(author);
                 load::debounce_reload(app, Screen::List(Page::Following));
             }
         }
@@ -168,7 +168,7 @@ fn handle(app: &App, action: &Action) {
                 crate::ui::page::paint_follow_label(&app.ui, app.tui.theme(), value);
             });
         }
-        Action::AddToView { video } => actions::video::add_to_view(app, video),
+        Action::AddToWatchLater { video } => actions::video::add_to_watch_later(app, video),
         Action::AddComment { video, text } => actions::video::add_comment(app, video, text.clone()),
         Action::PlayExternal {
             video,
@@ -179,7 +179,7 @@ fn handle(app: &App, action: &Action) {
 
         Action::SetStyleMode(mode) => app.apply_style_mode(*mode),
         Action::SetTheme(index) => app.apply_theme(*index),
-        Action::SetNavPosition(position) => app.apply_nav_position(*position),
+        Action::SetSidebarPosition(position) => app.apply_sidebar_position(*position),
         Action::SetTtl(minutes) => app.apply_ttl(*minutes),
         Action::SetMpvBackground(enabled) => app.apply_mpv_background(*enabled),
         Action::SetDownloadParallel(count) => app.apply_download_parallel(*count),

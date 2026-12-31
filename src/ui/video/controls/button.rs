@@ -73,12 +73,12 @@ pub(super) fn coin_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.actions.coin_label.borrow_mut() = Some(coin_label);
+    *ctx.ui.detail.action_buttons.coin_label.borrow_mut() = Some(coin_label);
     attach_tip(&coin, "投币", &ctx.ui.tooltip);
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let video = ctx.video_id.clone();
     coin.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::Coin {
+        let _ = action_sender.send(Action::Coin {
             video: video.clone(),
         });
     });
@@ -94,12 +94,12 @@ pub(super) fn like_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.actions.like_label.borrow_mut() = Some(like_label);
+    *ctx.ui.detail.action_buttons.like_label.borrow_mut() = Some(like_label);
     attach_tip(&like, "点赞", &ctx.ui.tooltip);
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let video = ctx.video_id.clone();
     like.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::ToggleLike {
+        let _ = action_sender.send(Action::ToggleLike {
             video: video.clone(),
         });
     });
@@ -116,12 +116,12 @@ pub(super) fn favorite_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.actions.favorite_label.borrow_mut() = Some(favorite_label);
+    *ctx.ui.detail.action_buttons.favorite_label.borrow_mut() = Some(favorite_label);
     attach_tip(&favorite, "收藏", &ctx.ui.tooltip);
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let video = ctx.video_id.clone();
     favorite.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::ToggleFavorite {
+        let _ = action_sender.send(Action::ToggleFavorite {
             video: video.clone(),
         });
     });
@@ -133,10 +133,10 @@ pub(super) fn later_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let (later, _) = action_button(app, theme, "\u{f017}", true, &ctx.ui.hover);
     attach_tip(&later, "稍后再看", &ctx.ui.tooltip);
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let video = ctx.video_id.clone();
     later.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::AddToView {
+        let _ = action_sender.send(Action::AddToWatchLater {
             video: video.clone(),
         });
     });
@@ -147,7 +147,7 @@ pub(super) fn external_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let app = &ctx.tui;
     let quality = ctx.quality.clone();
     let cid_cell = ctx.cid.clone();
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     let video = ctx.video_id.clone();
     let title = ctx.info.title.clone();
     // A circled play, so the mpv button reads as a player and not as another
@@ -155,7 +155,7 @@ pub(super) fn external_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let (external, _) = action_button(app, theme, "\u{f144}", true, &ctx.ui.hover);
     attach_tip(&external, "外部播放器", &ctx.ui.tooltip);
     external.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::PlayExternal {
+        let _ = action_sender.send(Action::PlayExternal {
             video: video.clone(),
             cid: cid_cell.get(),
             quality: quality.get(),
@@ -181,7 +181,7 @@ pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     } else {
         theme.foreground
     });
-    *ctx.ui.detail.actions.autoplay_label.borrow_mut() = Some(label.clone());
+    *ctx.ui.detail.action_buttons.autoplay_label.borrow_mut() = Some(label.clone());
     let tip_enabled = enabled.clone();
     attach_tip_with(
         &button,
@@ -194,14 +194,14 @@ pub(super) fn autoplay_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
         },
         &ctx.ui.tooltip,
     );
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     button.on_click(move |cx, _event| {
         let next = !enabled.get();
         enabled.set(next);
         let theme = cx.app().theme();
         label.set_text(autoplay_icon(next));
         label.fg(if next { theme.accent } else { theme.foreground });
-        let _ = actions.send(Action::SetAutoplay(next));
+        let _ = action_sender.send(Action::SetAutoplay(next));
     });
     button
 }

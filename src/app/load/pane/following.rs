@@ -7,7 +7,7 @@ use crate::model::page::{Page, Screen};
 use opentui::prelude::View;
 
 pub(super) fn load(app: &App, right: &View) {
-    let (mid, name, sign, page) = {
+    let (author, name, sign, page) = {
         let page_state = app.page.borrow();
         if page_state.screen() != Screen::List(Page::Following) {
             return;
@@ -18,14 +18,14 @@ pub(super) fn load(app: &App, right: &View) {
         let Loaded::Following(users, _) = loaded.as_ref() else {
             return;
         };
-        let Some(mid) = page_state.following_mid() else {
+        let Some(author) = page_state.following_author() else {
             return;
         };
-        let Some(user) = users.iter().find(|user| user.mid == mid) else {
+        let Some(user) = users.iter().find(|user| user.author_id == author) else {
             return;
         };
         (
-            mid,
+            author,
             user.name.clone(),
             user.sign.clone(),
             page_state.following_page(),
@@ -33,17 +33,17 @@ pub(super) fn load(app: &App, right: &View) {
     };
     let backend = app.provider();
     let source = CardSource::User {
-        mid: mid.clone(),
+        author_id: author.clone(),
         page,
     };
-    let mid_for_request = mid.clone();
+    let author_for_request = author.clone();
     fetch::cards(
         app,
         right,
         &source,
-        async move { backend.user_videos(mid_for_request, page).await },
+        async move { backend.user_videos(author_for_request, page).await },
         move |ctx, target, result| {
-            crate::ui::page::fill_user_videos(ctx, target, &mid, &name, &sign, result);
+            crate::ui::page::fill_user_videos(ctx, target, &author, &name, &sign, result);
         },
     );
 }

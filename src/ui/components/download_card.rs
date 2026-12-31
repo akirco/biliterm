@@ -73,7 +73,7 @@ fn card_button(
     let hover_label = label.clone();
     crate::ui::style::hover_live(button.clone(), hover, move |view, entered, theme| {
         if entered {
-            if theme.filled() {
+            if theme.is_filled() {
                 // The card behind is already on highlight_bg while hovered, so
                 // the button needs its own contrasting band to read.
                 view.bg(theme.accent);
@@ -88,10 +88,10 @@ fn card_button(
             hover_label.fg(theme.foreground);
         }
     });
-    let actions = app.proxy();
+    let action_sender = app.proxy();
     button.on_click(move |cx, _event| {
         cx.stop_propagation();
-        let _ = actions.send(action.clone());
+        let _ = action_sender.send(action.clone());
     });
     (button, label)
 }
@@ -128,7 +128,7 @@ impl DownloadCard {
             .row()
             .gap(1)
             .align_items(Align::Start);
-        if !theme.filled() {
+        if !theme.is_filled() {
             view.border(border).border_color(theme.border);
         } else {
             // Like the related cards, sit on the nested field tone inside the
@@ -222,7 +222,7 @@ impl DownloadCard {
     }
 
     pub(crate) fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view
                 .border(border)
                 .border_color(theme.border)
@@ -256,7 +256,7 @@ impl DownloadCard {
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
         let highlighted = selected || hovered;
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view.border_color(if highlighted {
                 theme.focus
             } else {

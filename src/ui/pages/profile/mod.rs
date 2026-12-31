@@ -41,7 +41,7 @@ fn profile_body(ctx: &ViewContext, profile: &Profile, theme: Theme, title: &str)
     // Borderless panels and cards have no frame of their own, so the uploads
     // would sit right against the profile above them; one blank row keeps the
     // same distance the frames give.
-    if theme.filled() {
+    if theme.is_filled() {
         ctx.ui.layout.content.add(&View::new(&ctx.tui).height(1));
     }
 

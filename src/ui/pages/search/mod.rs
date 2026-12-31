@@ -29,7 +29,7 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
     if !keyword.is_empty() {
         input.set_value(&keyword);
     }
-    *ctx.ui.search_input.borrow_mut() = Some(input.clone());
+    *ctx.ui.slots.search_input.borrow_mut() = Some(input.clone());
     bar.add(&input);
     ctx.ui.layout.content.add(&holder);
 
@@ -57,7 +57,7 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
     // The handler turns Enter into a search command; the controller records
     // the query and loads the page.
     let trending = ctx.ui.trending.clone();
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     input.on_submit(move |_cx, text| {
         let text = text.trim().to_string();
         let text = if text.is_empty() {
@@ -68,9 +68,9 @@ pub(crate) fn render_search(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opti
         if text.is_empty() {
             return;
         }
-        let _ = actions.send(Action::SubmitSearch(text));
+        let _ = action_sender.send(Action::SubmitSearch(text));
     });
     // The field does not take the focus on entry: a click does, and Escape
     // gives it back to the sidebar. Until then the keys belong to the page.
-    ctx.ui.layout.nav.focus();
+    ctx.ui.layout.sidebar.focus();
 }

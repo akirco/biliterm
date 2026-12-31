@@ -111,7 +111,7 @@ fn closing_a_video_restarts_its_ttl() {
     cache.restart_video(&ContentId::bilibili("BV1xx411c7mD", 1));
     let back = cache.load_entry(&key).expect("restart should keep it");
     assert!(
-        cache.fresh(back.at),
+        cache.is_fresh(back.at),
         "the TTL should start again at the restart"
     );
     let _ = std::fs::remove_dir_all(&dir);

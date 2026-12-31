@@ -44,10 +44,10 @@ pub(super) fn open_stream(
                 }
                 view.play();
                 let _ = handles
-                    .actions
+                    .action_sender
                     .send(Action::PlaybackOpened(stream.path.clone()));
                 if !shown {
-                    let _ = handles.actions.send(Action::LoadPage);
+                    let _ = handles.action_sender.send(Action::LoadPage);
                 }
                 return;
             }
@@ -111,9 +111,9 @@ fn open_local(
             }
             view.play();
             let _ = handles
-                .actions
+                .action_sender
                 .send(Action::PlaybackOpened(path.to_path_buf()));
-            let _ = handles.actions.send(Action::LoadPage);
+            let _ = handles.action_sender.send(Action::LoadPage);
             true
         }
         Err(error) => {
@@ -143,7 +143,9 @@ pub(super) fn toggle(ctx: &VideoPageCtx<'_>) -> PlaybackAction {
             } else {
                 video.play();
             }
-            let _ = handles.actions.send(Action::SetPlaying(video.is_playing()));
+            let _ = handles
+                .action_sender
+                .send(Action::SetPlaying(video.is_playing()));
             return;
         }
         if video.is_playing() {

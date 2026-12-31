@@ -2,6 +2,7 @@
 //! them, and the highlight Enter runs.
 
 use crate::action::Action;
+use crate::model::Step;
 use crate::ui::context::ViewContext;
 use crate::ui::state::Ui;
 use opentui::prelude::*;
@@ -100,12 +101,12 @@ pub(super) fn render_trending(ctx: &ViewContext) {
     });
 
     let trending_slot = ctx.ui.trending.clone();
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     list.on_select(move |_cx, index, _option| {
         let Some(word) = pick_trending_word(&trending_slot, index) else {
             return;
         };
-        let _ = actions.send(Action::SubmitSearch(word));
+        let _ = action_sender.send(Action::SubmitSearch(word));
     });
 
     let trending = ctx.ui.trending.borrow();
@@ -188,9 +189,9 @@ fn build_trending_page(ctx: &ViewContext) {
     list.select(selected);
 }
 
-/// Move the trending highlight by delta rows. Returns false when the search
+/// Move the trending highlight one step. Returns false when the search
 /// page has nothing to move, so the caller can try the next handler.
-pub(crate) fn move_trending(ctx: &ViewContext, delta: i32) -> bool {
+pub(crate) fn move_trending(ctx: &ViewContext, step: Step) -> bool {
     if !ctx.page.trending_search_open() {
         return false;
     }
@@ -200,10 +201,9 @@ pub(crate) fn move_trending(ctx: &ViewContext, delta: i32) -> bool {
     if list.option_count() == 0 {
         return false;
     }
-    let action = if delta < 0 {
-        SelectAction::MoveUp
-    } else {
-        SelectAction::MoveDown
+    let action = match step {
+        Step::Back => SelectAction::MoveUp,
+        Step::Forward => SelectAction::MoveDown,
     };
     list.perform(action);
     true
@@ -211,7 +211,7 @@ pub(crate) fn move_trending(ctx: &ViewContext, delta: i32) -> bool {
 
 /// Turn the trending list's page. Returns false when the search page is not
 /// showing it, so the caller can turn the results page instead.
-pub(crate) fn turn_trending_page(ctx: &ViewContext, delta: i32) -> bool {
+pub(crate) fn turn_trending_page(ctx: &ViewContext, step: Step) -> bool {
     if !ctx.page.trending_search_open() {
         return false;
     }
@@ -222,7 +222,7 @@ pub(crate) fn turn_trending_page(ctx: &ViewContext, delta: i32) -> bool {
         }
         (trending.pages(TRENDING_PAGE_SIZE), trending.page)
     };
-    let next = (page as i32 + delta).clamp(1, pages as i32) as usize;
+    let next = (page as i32 + step.delta()).clamp(1, pages as i32) as usize;
     if next == page {
         return true;
     }

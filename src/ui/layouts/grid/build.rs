@@ -161,7 +161,7 @@ impl Grid {
             .axes(false, true)
             .scrollbars(true);
         let grid = View::new(app).column();
-        grid.gap(if !theme.filled() { 0 } else { 1 });
+        grid.gap(if !theme.is_filled() { 0 } else { 1 });
         if matches!(style, CardStyle::Related | CardStyle::Download) {
             // Keep the cards off the scrollbar on the right edge.
             grid.padding_edge(Edge::Right, 1);

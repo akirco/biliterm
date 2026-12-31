@@ -14,6 +14,13 @@ use std::time::{Duration, Instant};
 /// How often the watch progress is reported while playing.
 const REPORT_INTERVAL: Duration = Duration::from_secs(15);
 
+/// What one playback tick means for the watch-history heartbeat.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) struct PlaybackReport {
+    pub history_due: bool,
+    pub playback_stopped: bool,
+}
+
 /// It carries no generation of its own: a detail is a screen of the page it was
 /// opened from, so `PageState::generation` decides what is stale.
 pub struct DetailState {
@@ -39,7 +46,7 @@ pub struct DetailState {
     /// Where the playback was, so a re-render can continue from there.
     position: Duration,
     /// Which of the action buttons were already used, by content id.
-    actions: Rc<HashMap<ContentId, VideoActions>>,
+    video_actions: Rc<HashMap<ContentId, VideoActions>>,
     /// Whether a finished video should continue with the first related one.
     /// Off by default and kept across videos until the user changes it.
     autoplay_related: bool,
@@ -65,7 +72,7 @@ impl Default for DetailState {
             media: None,
             playing: false,
             position: Duration::ZERO,
-            actions: Rc::new(HashMap::new()),
+            video_actions: Rc::new(HashMap::new()),
             autoplay_related: false,
             volume: 1.0,
             muted: false,
@@ -89,7 +96,7 @@ impl DetailState {
             autoplay: self.autoplay_related,
             volume: self.volume,
             muted: self.muted,
-            actions: self.actions.clone(),
+            video_actions: self.video_actions.clone(),
         }
     }
 
@@ -109,7 +116,7 @@ impl DetailState {
         self.video.clone()
     }
 
-    pub(crate) fn video_is(&self, video: &ContentId) -> bool {
+    pub(crate) fn is_current_video(&self, video: &ContentId) -> bool {
         self.video.as_ref() == Some(video)
     }
 
@@ -191,22 +198,22 @@ impl DetailState {
 
     /// Remember the new value of one action button for `video`.
     pub(crate) fn record_action(&mut self, video: &ContentId, flag: Flag, value: bool) {
-        let actions = Rc::make_mut(&mut self.actions);
-        let entry = actions.entry(video.clone()).or_default();
+        let video_actions = Rc::make_mut(&mut self.video_actions);
+        let entry = video_actions.entry(video.clone()).or_default();
         flag.set(entry, value);
     }
 
     /// The action state already recorded for `video`, if any.
     pub(crate) fn video_actions(&self, video: &ContentId) -> Option<VideoActions> {
-        self.actions.get(video).copied()
+        self.video_actions.get(video).copied()
     }
 
     /// Record the relation from a detail payload, but only the first time: an
     /// action the user already took this session wins. Returns whether this was
     /// the unknown relation.
     pub(crate) fn observe_following(&mut self, video: &ContentId, following: bool) -> bool {
-        let actions = Rc::make_mut(&mut self.actions);
-        let entry = actions.entry(video.clone()).or_default();
+        let video_actions = Rc::make_mut(&mut self.video_actions);
+        let entry = video_actions.entry(video.clone()).or_default();
         let unknown = entry.following.is_none();
         if unknown {
             entry.following = Some(following);
@@ -216,18 +223,21 @@ impl DetailState {
 
     /// Record one playback tick and decide whether the watch history is due
     /// (started or still playing after the interval) or stopped.
-    pub(crate) fn record_playback(&mut self, playing: bool, position: Duration) -> (bool, bool) {
+    pub(crate) fn record_playback(&mut self, playing: bool, position: Duration) -> PlaybackReport {
         self.position = position;
         self.playing = playing;
-        let due = playing
+        let history_due = playing
             && self
                 .last_report
                 .is_none_or(|at: Instant| at.elapsed() >= REPORT_INTERVAL);
-        let stopped = !playing && self.reported_playing;
-        if due || stopped {
+        let playback_stopped = !playing && self.reported_playing;
+        if history_due || playback_stopped {
             self.last_report = Some(Instant::now());
         }
         self.reported_playing = playing;
-        (due, stopped)
+        PlaybackReport {
+            history_due,
+            playback_stopped,
+        }
     }
 }

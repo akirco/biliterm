@@ -19,9 +19,9 @@ fn message_tabs(ctx: &ViewContext) {
     ] {
         let view = Tab::new(&ctx.tui, theme, name, tab == current, cells);
         view.hover(theme);
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         view.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetMessageTab(tab));
+            let _ = action_sender.send(Action::SetMessageTab(tab));
         });
         tab_bar.add(&view.view);
     }
@@ -99,10 +99,10 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
 
     // The change handler asks the controller to select the thread; the
     // controller records the new selection and debounces the reload.
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     list.on_change(move |_cx, index, _| {
         if let Some(&talker) = entries.get(index) {
-            let _ = actions.send(Action::SelectThread(talker));
+            let _ = action_sender.send(Action::SelectThread(talker));
         }
     });
 
@@ -206,14 +206,14 @@ pub(crate) fn fill_thread(
 
     let input = Input::new(app).placeholder("输入消息，回车发送").grow(1.0);
     {
-        let actions = ctx.actions.clone();
+        let action_sender = ctx.action_sender.clone();
         let talker = thread.talker;
         input.on_submit(move |_cx, text| {
             let text = text.trim().to_string();
             if text.is_empty() {
                 return;
             }
-            let _ = actions.send(Action::SendMessage { talker, text });
+            let _ = action_sender.send(Action::SendMessage { talker, text });
         });
     }
     target.add(&input);

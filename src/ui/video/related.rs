@@ -49,9 +49,9 @@ pub(crate) fn fill_video_related(
         if let Some(grid) = &grid {
             // A sidebar move must not reflow this narrow pane into columns.
             grid.lock_columns();
-            let actions = ctx.actions.clone();
+            let action_sender = ctx.action_sender.clone();
             grid.on_open(move |_app, card| {
-                let _ = actions.send(Action::OpenVideo(Box::new(card)));
+                let _ = action_sender.send(Action::OpenVideo(Box::new(card)));
             });
         }
         grid

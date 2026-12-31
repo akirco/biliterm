@@ -1,6 +1,6 @@
 //! Message sessions and their text content.
 
-use crate::api::{ApiError, expect_data};
+use crate::api::{ApiError, require_data};
 use crate::model::{MessageLine, MessageThread, NoticeItem};
 use crate::text::{clean, strip_control};
 use bili::message::{Message, Session};
@@ -34,7 +34,7 @@ pub(super) async fn fetch_sessions(client: &BiliClient) -> Result<Vec<MessageThr
             params,
         )
         .await?;
-    let data = expect_data(response, "消息会话")?;
+    let data = require_data(response, "消息会话")?;
     let session_list = data.session_list.unwrap_or_default();
     // The session list only names the system accounts (创作助手, 社区中心). A
     // conversation with a person comes back with the id alone, so the
@@ -131,7 +131,7 @@ pub(crate) async fn fetch_messages(
             params,
         )
         .await?;
-    let data = expect_data(response, "消息记录")?;
+    let data = require_data(response, "消息记录")?;
     let uid = client.current_uid()?;
     Ok(data
         .messages
@@ -146,8 +146,8 @@ pub(crate) async fn fetch_messages(
 
 /// Replies and @-mentions, merged newest first.
 pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
-    let replies = expect_data(client.message().replies(Some(20)).await?, "回复与@")?;
-    let ats = expect_data(client.message().ats(Some(20)).await?, "回复与@")?;
+    let replies = require_data(client.message().replies(Some(20)).await?, "回复与@")?;
+    let ats = require_data(client.message().ats(Some(20)).await?, "回复与@")?;
     let mut items = Vec::with_capacity(replies.items.len() + ats.items.len());
     for item in replies.items {
         items.push(NoticeItem {
@@ -174,7 +174,7 @@ pub(super) async fn fetch_replies(client: &BiliClient) -> Result<Vec<NoticeItem>
 /// Likes the current user received. The feed keeps the recent page under
 /// `total` (and a short `latest` copy); fall back to `latest` when it is empty.
 pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
-    let data = expect_data(client.message().likes(Some(20)).await?, "收到喜欢")?;
+    let data = require_data(client.message().likes(Some(20)).await?, "收到喜欢")?;
     let items = if data.total.items.is_empty() {
         data.latest.items
     } else {
@@ -212,7 +212,7 @@ pub(super) async fn fetch_likes(client: &BiliClient) -> Result<Vec<NoticeItem>, 
 /// Recent followers of the current account, newest first.
 pub(super) async fn fetch_fans(client: &BiliClient) -> Result<Vec<NoticeItem>, ApiError> {
     let uid = client.current_uid()?;
-    let data = expect_data(
+    let data = require_data(
         client.user().followers(uid, Some(1), Some(50)).await?,
         "新增粉丝",
     )?;

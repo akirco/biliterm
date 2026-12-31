@@ -8,7 +8,7 @@
 use crate::model::Card;
 use crate::model::interaction::{CommentSort, DetailTab};
 use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
-use crate::model::preferences::{BorderKind, NavPosition, StyleMode};
+use crate::model::preferences::{BorderKind, SidebarPosition, StyleMode};
 use crate::model::source::{AuthorId, Capabilities, ContentId};
 use crate::quality::Quality;
 use std::sync::Arc;
@@ -92,7 +92,7 @@ pub(crate) enum Action {
         author: AuthorId,
         following: bool,
     },
-    AddToView {
+    AddToWatchLater {
         video: Arc<ContentId>,
     },
     AddComment {
@@ -109,7 +109,7 @@ pub(crate) enum Action {
     // Preferences.
     SetStyleMode(StyleMode),
     SetTheme(usize),
-    SetNavPosition(NavPosition),
+    SetSidebarPosition(SidebarPosition),
     SetTtl(u32),
     SetMpvBackground(bool),
     SetDownloadParallel(u8),
@@ -141,7 +141,7 @@ impl Action {
             Action::Coin { .. } => capabilities.coin,
             Action::ToggleFavorite { .. } => capabilities.favorite,
             Action::ToggleFollow { .. } | Action::SetUserFollowing { .. } => capabilities.follow,
-            Action::AddToView { .. } => capabilities.watch_later,
+            Action::AddToWatchLater { .. } => capabilities.watch_later,
             Action::AddDownload(_)
             | Action::AddDownloads(_)
             | Action::CancelDownload(_)
@@ -175,7 +175,7 @@ impl Action {
             | Action::ClearPlayback
             | Action::SetStyleMode(_)
             | Action::SetTheme(_)
-            | Action::SetNavPosition(_)
+            | Action::SetSidebarPosition(_)
             | Action::SetTtl(_)
             | Action::SetMpvBackground(_)
             | Action::SetDownloadParallel(_)

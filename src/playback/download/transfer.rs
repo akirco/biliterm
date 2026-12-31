@@ -1,6 +1,6 @@
 //! The asynchronous transfer: fetch the stream URL, write bytes, resume.
 
-use crate::api::Provider;
+use crate::api::{Provider, StreamSource};
 use crate::model::stream::Stream;
 use crate::paths;
 use bili::BiliClient;
@@ -27,10 +27,11 @@ pub(super) async fn download(
     cid: i64,
     quality: u8,
 ) {
-    let (url, size) = match provider.play_stream(stream.id.clone(), cid, quality).await {
-        Ok(value) => value,
-        Err(error) => return stream.fail(error),
-    };
+    let StreamSource { url, size } =
+        match provider.play_stream(stream.id.clone(), cid, quality).await {
+            Ok(source) => source,
+            Err(error) => return stream.fail(error),
+        };
     if stopped(stream) {
         return;
     }

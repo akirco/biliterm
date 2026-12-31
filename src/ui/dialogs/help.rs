@@ -12,7 +12,7 @@ use super::{Frame, frame};
 
 /// The shortcut dialog: a centered panel over the page, hidden by default.
 #[derive(Clone)]
-pub(crate) struct HelpUi {
+pub(crate) struct HelpDialog {
     pub overlay: View,
     pub panel: View,
     /// The fill of the panel; the border ring around it stays transparent.
@@ -46,7 +46,7 @@ const SHORTCUTS: &[(&str, &str)] = &[
 ];
 
 /// Build the dialog once at startup; it stays hidden until `?`.
-pub fn dialog(app: &App, theme: Theme, border: BorderStyle) -> HelpUi {
+pub fn dialog(app: &App, theme: Theme, border: BorderStyle) -> HelpDialog {
     let Frame {
         overlay,
         panel,
@@ -55,7 +55,7 @@ pub fn dialog(app: &App, theme: Theme, border: BorderStyle) -> HelpUi {
     let body = View::new(app).column();
     fill_body(app, &body, theme);
     inner.add(&body);
-    HelpUi {
+    HelpDialog {
         overlay,
         panel,
         inner,

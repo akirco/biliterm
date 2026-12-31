@@ -7,7 +7,10 @@ pub(crate) mod page;
 mod payload;
 pub(crate) mod preferences;
 pub(crate) mod source;
+mod step;
 pub(crate) mod stream;
+
+pub(crate) use step::Step;
 
 pub(crate) use payload::{
     Card, Folder, FollowUser, Loaded, MessageLine, MessageThread, NoticeItem, Profile, Thread,

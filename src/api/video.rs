@@ -1,7 +1,7 @@
 //! The detail page's answers: comment trees, the playable stream, and the
 //! counters shown beside the player.
 
-use crate::api::{ApiError, expect_data};
+use crate::api::{ApiError, StreamSource, require_data};
 use crate::model::VideoPart;
 use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Card, VideoComment};
@@ -51,7 +51,7 @@ pub(crate) async fn fetch_comments(
 ) -> Result<Vec<VideoComment>, ApiError> {
     let mode = if latest { 2 } else { 3 };
     let response = client.comment().list_wbi(1, aid, Some(mode), None).await?;
-    let replies = expect_data(response, "评论列表")?
+    let replies = require_data(response, "评论列表")?
         .replies
         .unwrap_or_default();
     let authors = authors_of(&replies);
@@ -123,7 +123,7 @@ fn parent_author(reply: &CommentReply, authors: &Authors) -> Option<String> {
 /// queue entry was kept.
 pub(crate) async fn fetch_video_card(client: &BiliClient, bvid: &str) -> Result<Card, ApiError> {
     let response = client.video().info(VideoRef::Bvid(bvid)).await?;
-    let info = expect_data(response, "视频信息")?;
+    let info = require_data(response, "视频信息")?;
     Ok(Card {
         id: ContentId::bilibili(info.bvid, info.aid),
         author_id: AuthorId::bilibili(info.owner.mid.0),
@@ -141,12 +141,12 @@ pub(crate) async fn fetch_play_stream(
     bvid: &str,
     cid: i64,
     quality: u8,
-) -> Result<(String, i64), ApiError> {
+) -> Result<StreamSource, ApiError> {
     let cid = if cid > 0 {
         cid
     } else {
         let response = client.video().info(VideoRef::Bvid(bvid)).await?;
-        let info = expect_data(response, "视频信息")?;
+        let info = require_data(response, "视频信息")?;
         info.cid
     };
     let request = PlayurlRequest {
@@ -157,13 +157,16 @@ pub(crate) async fn fetch_play_stream(
         fourk: None,
     };
     let response = client.video().playurl(request).await?;
-    let data = expect_data(response, "playurl")?;
+    let data = require_data(response, "playurl")?;
     let item = data.durl.first().ok_or_else(|| {
         ApiError::Message(
             "该视频只有 DASH 流，内置播放器无法直接播放；可用 mpv 按钮观看".to_string(),
         )
     })?;
-    Ok((item.url.clone(), item.size))
+    Ok(StreamSource {
+        url: item.url.clone(),
+        size: item.size,
+    })
 }
 
 /// The counters beside the player, and the comments under it.
@@ -180,7 +183,7 @@ pub(crate) async fn fetch_video_extras(
 ) -> VideoPayload {
     let comments = fetch_comments(client, aid, latest).await;
     let extras = match client.video().info(VideoRef::Bvid(bvid)).await {
-        Ok(response) => expect_data(response, "视频详情").ok(),
+        Ok(response) => require_data(response, "视频详情").ok(),
         Err(_) => None,
     };
     let extras = match extras {
@@ -241,12 +244,12 @@ async fn fetch_related(client: &BiliClient, bvid: &str) -> Vec<Arc<Card>> {
     let Ok(response) = client.video().related(VideoRef::Bvid(bvid)).await else {
         return Vec::new();
     };
-    let Ok(items) = expect_data(response, "相关视频") else {
+    let Ok(items) = require_data(response, "相关视频") else {
         return Vec::new();
     };
     items
         .iter()
-        .filter_map(super::cards::card_related)
+        .filter_map(super::cards::card_from_related)
         .map(Arc::new)
         .collect()
 }

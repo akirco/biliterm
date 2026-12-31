@@ -36,10 +36,17 @@ pub(super) struct GridInner {
     pub(super) last_click: Cell<Option<(usize, Instant)>>,
 }
 
+/// A grid's scroll offset.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub(super) struct ScrollOffset {
+    pub(super) x: f64,
+    pub(super) y: f64,
+}
+
 /// Where a grid was left: the scroll offset and the selected card.
 #[derive(Clone, Copy, Debug, PartialEq)]
 pub(crate) struct GridPosition {
-    pub(super) scroll: (f64, f64),
+    pub(super) scroll: ScrollOffset,
     pub(super) selected: usize,
 }
 
@@ -86,7 +93,11 @@ impl GridInner {
         if height <= 0.0 {
             return;
         }
-        let gap = if self.theme.get().filled() { 1.0 } else { 0.0 };
+        let gap = if self.theme.get().is_filled() {
+            1.0
+        } else {
+            0.0
+        };
         let pitch = f64::from(self.row_height) + gap;
         if pitch <= 0.0 {
             return;

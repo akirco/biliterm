@@ -96,7 +96,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
     };
     ctx.cache.store_page(&request, &Loaded::Cards(cards));
     ctx.page.borrow_mut().enter(Screen::List(Page::History));
-    crate::app::load::load(&ctx);
+    crate::app::load::load_screen(&ctx);
     f.app.render();
     let grid = ctx
         .ui
@@ -458,7 +458,7 @@ fn switching_to_the_downloaded_tab_redraws_the_download_page() {
         queue.add(card("BVdone", "已经完成"));
         queue.mark_completed(&crate::model::source::ContentId::bilibili("BVdone", 1));
     }
-    crate::app::load::load(&f.ctx);
+    crate::app::load::load_screen(&f.ctx);
     let screen = f.app.render().text();
     assert!(
         !screen.contains("已经完成"),
@@ -467,7 +467,7 @@ fn switching_to_the_downloaded_tab_redraws_the_download_page() {
     let _ = f
         .ctx
         .ui
-        .actions()
+        .action_sender()
         .send(crate::action::Action::SetDownloadTab(
             DownloadTab::Downloaded,
         ));

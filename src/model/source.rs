@@ -77,7 +77,7 @@ impl std::fmt::Display for ContentId {
 }
 
 impl AuthorId {
-    pub(crate) fn bilibili_mid(&self) -> Option<i64> {
+    pub(crate) fn as_bilibili_mid(&self) -> Option<i64> {
         match self {
             Self::Bilibili(mid) => Some(*mid),
             Self::YouTube(_) => None,

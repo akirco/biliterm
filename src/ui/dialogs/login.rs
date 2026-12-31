@@ -11,7 +11,7 @@ use opentui::prelude::*;
 
 /// The QR login dialog: a centered panel over the page, hidden by default.
 #[derive(Clone)]
-pub(crate) struct LoginUi {
+pub(crate) struct LoginDialog {
     pub overlay: View,
     pub panel: View,
     /// The fill of the panel; the border ring around it stays transparent.
@@ -22,7 +22,7 @@ pub(crate) struct LoginUi {
 }
 
 /// Build the dialog once at startup; it stays hidden until it is needed.
-pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginUi {
+pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginDialog {
     let Frame {
         overlay,
         panel,
@@ -45,7 +45,7 @@ pub(crate) fn dialog(app: &App, theme: Theme, border: BorderStyle) -> LoginUi {
     let status = Text::new(app, "正在获取二维码…").fg(theme.muted);
     let hint = Text::new(app, "Esc 取消 · r 重新获取二维码").fg(theme.muted);
     inner.add(&qr).add(&status).add(&hint);
-    LoginUi {
+    LoginDialog {
         overlay,
         panel,
         inner,
@@ -116,7 +116,7 @@ pub(crate) fn status(ui: &Ui, theme: Theme, text: &str, tone: Tone) {
 ///
 /// The panel is sized from the art: a QR that is wider than the panel would be
 /// clipped, and a clipped QR cannot be scanned.
-pub(crate) fn show_qr(login: &LoginUi, url: &str) -> bool {
+pub(crate) fn show_qr(login: &LoginDialog, url: &str) -> bool {
     let Ok(code) =
         qrcode::QrCode::with_error_correction_level(url.as_bytes(), qrcode::types::EcLevel::L)
     else {

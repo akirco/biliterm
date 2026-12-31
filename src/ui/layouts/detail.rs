@@ -60,7 +60,7 @@ pub(crate) fn build(app: &App, theme: Theme, top: &View, border: BorderStyle) ->
         .justify(Justify::End)
         .gap(3)
         .padding_edge(Edge::Right, 1);
-    if theme.filled() {
+    if theme.is_filled() {
         // Borderless mode: no border to separate the tabs from the top, so
         // they get a row of space above them like the cover box has.
         tab_bar.padding_edge(Edge::Top, 1);

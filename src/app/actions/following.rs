@@ -6,7 +6,7 @@ use crate::model::page::{Page, PageRequest, PageTab};
 use crate::model::source::AuthorId;
 use crate::ui::toast::notify_toast;
 
-/// Unfollow `mid` and refresh the list, dropping the cached pages so the user
+/// Unfollow the author and refresh the list, dropping the cached pages so the user
 /// leaves the list instead of being served from disk.
 pub(crate) fn unfollow(app: &App, author: AuthorId) {
     if !app.ensure_login() {
@@ -15,7 +15,7 @@ pub(crate) fn unfollow(app: &App, author: AuthorId) {
     let backend = app.provider();
     let cache = app.cache.clone();
     let toast = app.ui.toast();
-    let actions = app.ui.actions();
+    let action_sender = app.ui.action_sender();
     let weak = app.weak();
     let future = async move { backend.follow(author, false).await };
     let _ = app.tui.spawn(future, move |cx, result| match result {
@@ -33,7 +33,7 @@ pub(crate) fn unfollow(app: &App, author: AuthorId) {
                 });
             }
             notify_toast(cx.app(), &toast, "已取消关注");
-            let _ = actions.send(Action::RefreshPage);
+            let _ = action_sender.send(Action::RefreshPage);
         }
         Err(error) => notify_toast(cx.app(), &toast, &format!("取关失败：{error}")),
     });

@@ -55,7 +55,7 @@ pub(crate) fn debounce_reload(app: &App, screen: Screen) {
             if let Some(app) = weak.upgrade() {
                 let same_screen = app.page.borrow().screen() == screen;
                 if same_screen {
-                    load(&app);
+                    load_screen(&app);
                 }
             }
         });
@@ -83,16 +83,16 @@ pub(crate) fn present(app: &App, loaded: &Rc<Loaded>) {
 
 /// Render a page: serve it from the cache when it is there, otherwise fetch it
 /// and draw it when the answer arrives.
-pub(crate) fn load(app: &App) {
-    load_inner(app, false);
+pub(crate) fn load_screen(app: &App) {
+    load_screen_inner(app, false);
 }
 
 /// Fetch the page again, ignoring the cache.
-pub(crate) fn refetch(app: &App) {
-    load_inner(app, true);
+pub(crate) fn refetch_screen(app: &App) {
+    load_screen_inner(app, true);
 }
 
-fn load_inner(app: &App, force: bool) {
+fn load_screen_inner(app: &App, force: bool) {
     let (screen, page_no, keyword, tab) = {
         let page_state = app.page.borrow();
         let tab = match page_state.screen() {

@@ -57,7 +57,7 @@ fn delete_history(app: &App, card: Card) {
     let remove_id = id.clone();
     let future = async move {
         if tab == HistoryTab::WatchLater {
-            provider.delete_toview(id).await
+            provider.remove_from_watch_later(id).await
         } else {
             provider.delete_history(id).await
         }
@@ -139,7 +139,7 @@ pub(crate) fn download(app: &App, id: &ContentId) {
     // cards leave in place, keeping the scroll position.
     let empty_tab = app.downloads.borrow().downloaded().is_empty();
     if tab == DownloadTab::Active || was_active || empty_tab {
-        crate::app::load::load(app);
+        crate::app::load::load_screen(app);
     } else {
         app.ui.remove_card(&app.tui, id, "还没有已下载的视频");
         remove_loaded_card(app, id);

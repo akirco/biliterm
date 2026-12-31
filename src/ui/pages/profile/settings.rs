@@ -2,7 +2,7 @@
 //! cards.
 
 use crate::action::Action;
-use crate::model::preferences::NavPosition;
+use crate::model::preferences::SidebarPosition;
 use crate::model::preferences::StyleMode;
 use crate::theme::ThemeExt;
 use crate::ui::context::ViewContext;
@@ -19,7 +19,7 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     panel.add(&Text::new(app, "启动模式").bold().fg(theme.accent));
     panel.add(&mode_row(ctx, theme));
     panel.add(&Text::new(app, "导航位置").bold().fg(theme.accent));
-    panel.add(&nav_row(ctx, theme));
+    panel.add(&sidebar_row(ctx, theme));
     panel.add(&Text::new(app, "缓存时长").bold().fg(theme.accent));
     panel.add(&ttl_row(ctx, theme));
     if ctx.capabilities.external_play {
@@ -50,9 +50,9 @@ fn setting_row(ctx: &ViewContext, theme: Theme, label: String, action: Action) -
     row.add(&Text::new(app, label).fg(theme.foreground));
     let (hover, _) = crate::ui::style::hover_colors(theme);
     crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     row.on_click(move |_cx, _event| {
-        let _ = actions.send(action.clone());
+        let _ = action_sender.send(action.clone());
     });
     row
 }
@@ -72,19 +72,19 @@ fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
 }
 
 /// The sidebar position row: left, top, right, bottom.
-fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
-    let current = ctx.settings.nav_position;
+fn sidebar_row(ctx: &ViewContext, theme: Theme) -> View {
+    let current = ctx.settings.sidebar_position;
     let label = match current {
-        NavPosition::Left => "左侧",
-        NavPosition::Top => "顶部",
-        NavPosition::Right => "右侧",
-        NavPosition::Bottom => "底部",
+        SidebarPosition::Left => "左侧",
+        SidebarPosition::Top => "顶部",
+        SidebarPosition::Right => "右侧",
+        SidebarPosition::Bottom => "底部",
     };
     setting_row(
         ctx,
         theme,
         label.to_string(),
-        Action::SetNavPosition(current.next()),
+        Action::SetSidebarPosition(current.next()),
     )
 }
 
@@ -181,7 +181,7 @@ fn theme_card(
         .height(4)
         .padding_x(1)
         .column();
-    if theme.filled() {
+    if theme.is_filled() {
         card.border_sides(Sides::NONE).padding_y(1).bg(if selected {
             theme.highlight_bg
         } else {
@@ -213,9 +213,9 @@ fn theme_card(
     }
     card.add(&swatches);
 
-    let actions = ctx.actions.clone();
+    let action_sender = ctx.action_sender.clone();
     card.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::SetTheme(index));
+        let _ = action_sender.send(Action::SetTheme(index));
     });
     card
 }

@@ -43,7 +43,7 @@ impl VideoCard {
             .height(CARD_HEIGHT)
             .padding_x(1)
             .column();
-        if !theme.filled() {
+        if !theme.is_filled() {
             view.border(border).border_color(theme.border);
         } else {
             view.bg(theme.surface).padding_y(1);
@@ -70,11 +70,11 @@ impl VideoCard {
         let author_row = View::new(app).row().width(Length::Auto);
         author_row.add(&author_label);
         {
-            let actions = app.proxy();
-            let mid = card.author_id.clone();
+            let action_sender = app.proxy();
+            let author = card.author_id.clone();
             author_row.on_click(move |cx, _event| {
                 cx.stop_propagation();
-                let _ = actions.send(Action::OpenUser(mid.clone()));
+                let _ = action_sender.send(Action::OpenUser(author.clone()));
             });
         }
         // A background under the pointer, like the action buttons have. The
@@ -87,7 +87,7 @@ impl VideoCard {
         crate::ui::style::hover_live(author_row.clone(), hover, move |view, entered, theme| {
             if entered {
                 view.bg(theme.accent);
-                author_hover.fg(if theme.filled() {
+                author_hover.fg(if theme.is_filled() {
                     theme.background
                 } else {
                     theme.input_bg
@@ -142,7 +142,7 @@ impl VideoCard {
     }
 
     pub(crate) fn set_theme(&self, theme: Theme, border: BorderStyle) {
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view
                 .border(border)
                 .border_color(theme.border)
@@ -161,7 +161,7 @@ impl VideoCard {
 
     pub(crate) fn set_state(&self, selected: bool, hovered: bool, theme: Theme) {
         let highlighted = selected || hovered;
-        if !theme.filled() {
+        if !theme.is_filled() {
             self.view.border_color(if highlighted {
                 theme.focus
             } else {

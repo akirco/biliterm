@@ -4,6 +4,7 @@ use super::App;
 use crate::app::load;
 use crate::app::login;
 use crate::model::Card;
+use crate::model::Step;
 use crate::model::page::{Page, Screen};
 use crate::model::source::AuthorId;
 
@@ -41,7 +42,7 @@ impl App {
         }
         self.ui.select_page(target);
         self.page.borrow_mut().enter_page(target);
-        load::load(self);
+        load::load_screen(self);
     }
 
     /// Open the 消息 page on a conversation with a user. The 消息 page adds the
@@ -73,7 +74,7 @@ impl App {
         };
         self.detail.borrow_mut().open_video(card, back);
         self.page.borrow_mut().enter(Screen::Video);
-        load::load(self);
+        load::load_screen(self);
     }
 
     /// Open a user's homepage over the current screen, remembering where to
@@ -90,25 +91,25 @@ impl App {
             self.leave_video_page();
         }
         self.page.borrow_mut().open_user(author, back);
-        load::load(self);
+        load::load_screen(self);
     }
 
     pub(crate) fn close_user(&self) {
         let back = self.page.borrow().user_back();
         self.leave_user();
         self.page.borrow_mut().enter(back);
-        load::load(self);
+        load::load_screen(self);
     }
 
-    pub(crate) fn change_following_videos(&self, delta: i32) {
+    pub(crate) fn change_following_videos(&self, step: Step) {
         if self.page.borrow().screen() != Screen::List(Page::Following) {
             return;
         }
-        self.page.borrow_mut().change_following_page(delta);
-        load::load(self);
+        self.page.borrow_mut().change_following_page(step);
+        load::load_screen(self);
     }
 
-    pub(crate) fn change_page(&self, delta: i32) {
+    pub(crate) fn change_page(&self, step: Step) {
         let Some(page) = self.page.borrow().screen().list() else {
             return;
         };
@@ -118,7 +119,7 @@ impl App {
         ) {
             return;
         }
-        self.page.borrow_mut().turn_page(page, delta);
-        load::load(self);
+        self.page.borrow_mut().turn_page(page, step);
+        load::load_screen(self);
     }
 }

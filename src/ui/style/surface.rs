@@ -29,7 +29,7 @@ pub(crate) fn titled_panel(app: &App, theme: Theme, title: &str, border: BorderS
 
 /// A frame where the page has borders, a raised block where it does not.
 pub(crate) fn style_panel(view: &View, theme: Theme, border: BorderStyle) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT);
@@ -44,7 +44,7 @@ pub(crate) fn style_panel(view: &View, theme: Theme, border: BorderStyle) {
 /// The fill belongs to the inner box, so the border ring shows the dimmed page
 /// instead of a filled band.
 pub(crate) fn style_dialog_panel(view: &View, theme: Theme, border: BorderStyle) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT);
@@ -57,7 +57,7 @@ pub(crate) fn style_dialog_panel(view: &View, theme: Theme, border: BorderStyle)
 /// otherwise the elevated input color: a dialog must hide what is behind it,
 /// and in border mode nothing else in the palette is opaque.
 pub(crate) fn overlay_fill(theme: Theme) -> Color {
-    if theme.filled() {
+    if theme.is_filled() {
         theme.background
     } else {
         theme.input_bg
@@ -72,7 +72,7 @@ pub(crate) fn overlay_fill(theme: Theme) -> Color {
 /// to give the text a row above and below and a little more room on the sides
 /// itself. Both branches set the padding, so a theme switch swaps the two.
 pub(crate) fn style_toast(view: &View, text: &Text, theme: Theme, border: BorderStyle) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         view.border(border)
             .border_color(theme.border)
             .bg(Color::TRANSPARENT)
@@ -92,7 +92,7 @@ pub(crate) fn style_toast(view: &View, text: &Text, theme: Theme, border: Border
 /// text behind it does not bleed through. Both modes occupy the same box; only
 /// the frame differs, so the border mode's padding moves into the bare block.
 pub(crate) fn style_tooltip(view: &View, text: &Text, theme: Theme, border: BorderStyle) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         view.border(border)
             .border_color(theme.border)
             .bg(overlay_fill(theme))
@@ -110,7 +110,7 @@ pub(crate) fn style_tooltip(view: &View, text: &Text, theme: Theme, border: Bord
 /// Vertical gap between stacked blocks: borderless mode needs it because
 /// the blocks have no borders to separate them.
 pub(crate) fn stack_gap(theme: Theme) -> u32 {
-    if !theme.filled() { 0 } else { 1 }
+    if !theme.is_filled() { 0 } else { 1 }
 }
 
 /// The box a text field sits in: a framed row where the page has borders, a
@@ -122,7 +122,7 @@ pub(crate) fn input_box(
     title: Option<&str>,
     border: BorderStyle,
 ) -> (View, View) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         let view = panel(app, theme, border).height(3).padding_x(1).row();
         if let Some(title) = title {
             view.title(title);
@@ -144,7 +144,7 @@ pub(crate) fn input_box(
 /// A field in border mode paints no background of its own: the frame is the
 /// field, so the page shows through like it does in every other box.
 pub(crate) fn style_input(input: &Input, theme: Theme) {
-    if !theme.filled() {
+    if !theme.is_filled() {
         input
             .colors(theme.foreground, Color::TRANSPARENT)
             .focused_colors(theme.foreground, Color::TRANSPARENT);

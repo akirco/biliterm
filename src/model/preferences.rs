@@ -15,7 +15,7 @@ pub enum StyleMode {
 /// Where the sidebar sits: the two sides, and the two bars across the page.
 #[derive(Clone, Copy, PartialEq, Eq, Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
-pub enum NavPosition {
+pub enum SidebarPosition {
     #[default]
     Left,
     Top,
@@ -23,7 +23,7 @@ pub enum NavPosition {
     Bottom,
 }
 
-impl NavPosition {
+impl SidebarPosition {
     /// The next position around the cycle: left, top, right, bottom, and
     /// round again. The settings row and the `z` key both walk it.
     pub fn next(self) -> Self {
@@ -37,7 +37,7 @@ impl NavPosition {
 
     /// Whether the sidebar is a bar across the page rather than a column
     /// beside it.
-    pub fn horizontal(self) -> bool {
+    pub fn is_horizontal(self) -> bool {
         matches!(self, Self::Top | Self::Bottom)
     }
 }
@@ -127,8 +127,8 @@ mod tests {
 
     /// The settings row and the `z` key walk the same cycle.
     #[test]
-    fn the_nav_position_cycles_left_top_right_bottom() {
-        let mut position = NavPosition::Left;
+    fn the_sidebar_position_cycles_left_top_right_bottom() {
+        let mut position = SidebarPosition::Left;
         let mut seen = vec![position];
         for _ in 0..3 {
             position = position.next();
@@ -137,12 +137,12 @@ mod tests {
         assert_eq!(
             seen,
             vec![
-                NavPosition::Left,
-                NavPosition::Top,
-                NavPosition::Right,
-                NavPosition::Bottom
+                SidebarPosition::Left,
+                SidebarPosition::Top,
+                SidebarPosition::Right,
+                SidebarPosition::Bottom
             ]
         );
-        assert_eq!(NavPosition::Bottom.next(), NavPosition::Left);
+        assert_eq!(SidebarPosition::Bottom.next(), SidebarPosition::Left);
     }
 }

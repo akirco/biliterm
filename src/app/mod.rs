@@ -24,7 +24,6 @@ pub(crate) mod login;
 mod navigation;
 pub(crate) mod page;
 mod settings;
-mod settings_actions;
 #[cfg(test)]
 mod test_support;
 
@@ -137,7 +136,7 @@ impl App {
             playback: playback_service(tui, client, provider),
         }));
         app.ui
-            .set_nav_entries(&crate::ui::nav_entries(app.capabilities()));
+            .set_sidebar_entries(&crate::ui::sidebar_entries(app.capabilities()));
         app.install_actions();
         app
     }
@@ -174,7 +173,7 @@ impl App {
             settings: self.settings.borrow().view(),
             viewer,
             capabilities: self.capabilities(),
-            actions: self.ui.actions(),
+            action_sender: self.ui.action_sender(),
             images: self.images.clone(),
             playback: self.playback.clone(),
         }

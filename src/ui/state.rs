@@ -5,8 +5,9 @@
 //! aggregate the pages borrow. The view never calls the controller.
 
 use crate::model::Card;
+use crate::model::Step;
 use crate::model::page::{Page, Screen};
-use crate::ui::NavEntry;
+use crate::ui::SidebarEntry;
 use crate::ui::appearance::Appearance;
 use crate::ui::components::MiniPlayer;
 use crate::ui::components::Tooltip;
@@ -36,11 +37,8 @@ pub(crate) struct Ui {
     /// The search page's trending list, kept here so Up/Down can move its
     /// highlight from the key handler.
     pub(super) trending: Rc<RefCell<TrendingList>>,
-    /// The search field of the current render, so Escape can tell whether it
-    /// still has the focus.
-    pub(super) search_input: Rc<RefCell<Option<Input>>>,
     /// The channel back to the controller.
-    pub(super) actions: AppProxy,
+    pub(super) action_sender: AppProxy,
 }
 
 /// The semantic surface the controller and input adapters use to drive the
@@ -57,7 +55,6 @@ impl Ui {
         self.hover.borrow_mut().clear();
         self.tooltip.hide_all();
         self.trending.borrow_mut().clear();
-        self.search_input.borrow_mut().take();
         self.slots.reset(tui);
     }
 
@@ -69,43 +66,41 @@ impl Ui {
         self.tooltip.clone()
     }
 
-    pub(crate) fn actions(&self) -> AppProxy {
-        self.actions.clone()
+    pub(crate) fn action_sender(&self) -> AppProxy {
+        self.action_sender.clone()
     }
 
     pub(crate) fn hover(&self) -> Rc<RefCell<Vec<View>>> {
         self.hover.clone()
     }
 
-    pub(crate) fn set_nav_entries(&self, entries: &[NavEntry]) {
-        self.layout.nav.set_entries(entries);
+    pub(crate) fn set_sidebar_entries(&self, entries: &[SidebarEntry]) {
+        self.layout.sidebar.set_entries(entries);
     }
 
     pub(crate) fn select_page(&self, page: Page) {
-        self.layout.nav.select_page(page);
+        self.layout.sidebar.select_page(page);
     }
 
-    pub(crate) fn focus_nav(&self) {
-        self.layout.nav.focus();
+    pub(crate) fn focus_sidebar(&self) {
+        self.layout.sidebar.focus();
     }
 
     /// The sidebar page one step from the selected one, wrapping around.
-    pub(crate) fn cycle_nav(&self, forward: bool) -> Option<Page> {
-        let pages = self.layout.nav.pages();
+    pub(crate) fn cycle_sidebar(&self, step: Step) -> Option<Page> {
+        let pages = self.layout.sidebar.pages();
         if pages.is_empty() {
             return None;
         }
         let current = self
             .layout
-            .nav
+            .sidebar
             .selected()
             .min(pages.len().saturating_sub(1));
-        let next = if forward {
-            (current + 1) % pages.len()
-        } else if current == 0 {
-            pages.len() - 1
-        } else {
-            current - 1
+        let next = match step {
+            Step::Forward => (current + 1) % pages.len(),
+            Step::Back if current == 0 => pages.len() - 1,
+            Step::Back => current - 1,
         };
         pages.get(next).copied()
     }
@@ -183,39 +178,37 @@ impl Ui {
             .is_some_and(|grid| grid.remove_card(app, id, empty))
     }
 
-    pub(crate) fn move_grid_horizontal(&self, forward: bool) -> bool {
+    pub(crate) fn move_grid_horizontal(&self, step: Step) -> bool {
         let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
-        if forward {
-            grid.move_right();
-        } else {
-            grid.move_left();
+        match step {
+            Step::Forward => grid.move_right(),
+            Step::Back => grid.move_left(),
         }
         true
     }
 
-    pub(crate) fn move_grid_vertical(&self, forward: bool) -> bool {
+    pub(crate) fn move_grid_vertical(&self, step: Step) -> bool {
         let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
-        if forward {
-            grid.move_down();
-        } else {
-            grid.move_up();
+        match step {
+            Step::Forward => grid.move_down(),
+            Step::Back => grid.move_up(),
         }
         true
     }
 
     /// Scroll the active grid by one viewport, moving the selection with it.
-    pub(crate) fn page_grid(&self, forward: bool) -> bool {
+    pub(crate) fn page_grid(&self, step: Step) -> bool {
         let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
-        grid.page(forward);
+        grid.page(step);
         true
     }
 
@@ -264,23 +257,21 @@ impl Ui {
         false
     }
 
-    pub(crate) fn move_secondary(&self, forward: bool) -> bool {
+    pub(crate) fn move_secondary(&self, step: Step) -> bool {
         let list = self.slots.secondary.borrow().clone();
         if let Some(list) = list {
-            let action = if forward {
-                opentui::prelude::SelectAction::MoveDown
-            } else {
-                opentui::prelude::SelectAction::MoveUp
+            let action = match step {
+                Step::Forward => opentui::prelude::SelectAction::MoveDown,
+                Step::Back => opentui::prelude::SelectAction::MoveUp,
             };
             list.perform(action);
             return true;
         }
         let scroll = self.slots.notice_scroll.borrow().clone();
         if let Some(scroll) = scroll {
-            let action = if forward {
-                opentui::prelude::ScrollAction::Down
-            } else {
-                opentui::prelude::ScrollAction::Up
+            let action = match step {
+                Step::Forward => opentui::prelude::ScrollAction::Down,
+                Step::Back => opentui::prelude::ScrollAction::Up,
             };
             scroll.perform(action);
             return true;
@@ -288,18 +279,18 @@ impl Ui {
         false
     }
 
-    pub(crate) fn scroll_detail(&self, forward: bool) -> bool {
+    pub(crate) fn scroll_detail(&self, step: Step) -> bool {
         let scroll = self.detail.content.scroll.borrow().clone();
         let Some(scroll) = scroll else {
             return false;
         };
-        let delta = if forward { 1.0 } else { -1.0 };
-        scroll.scroll_by(0.0, delta);
+        scroll.scroll_by(0.0, f64::from(step.delta()));
         true
     }
 
     pub(crate) fn search_focused(&self) -> bool {
-        self.search_input
+        self.slots
+            .search_input
             .borrow()
             .as_ref()
             .is_some_and(|input| input.is_focused())
