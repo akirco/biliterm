@@ -1,85 +1,9 @@
-//! The data that comes back from the API and is written to the page cache.
-//!
-//! Nothing here knows which screen is showing. These types are the payloads
-//! that [`Loaded`] carries, so they are all serializable.
+//! Video detail data: the counters, parts, comments, and the relation seed.
 
+use crate::model::payload::Card;
 use crate::model::source::{AuthorId, ContentId};
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Card {
-    pub id: ContentId,
-    pub author_id: AuthorId,
-    pub title: String,
-    pub author: String,
-    pub cover: String,
-    /// Play count, or None when the endpoint does not carry it.
-    pub play: Option<i64>,
-    /// Length in seconds.
-    pub duration: u64,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct FollowUser {
-    pub mid: AuthorId,
-    pub name: String,
-    pub sign: String,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Folder {
-    pub media_id: i64,
-    pub title: String,
-    pub count: i64,
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct MessageThread {
-    pub talker_id: i64,
-    pub name: String,
-    pub last: String,
-    pub unread: i64,
-}
-
-/// The conversation a message page has open: the id the API needs, and the
-/// name the header and the message prefixes show.
-#[derive(Clone, Debug)]
-pub struct Thread {
-    pub talker: i64,
-    pub name: String,
-}
-
-impl From<&MessageThread> for Thread {
-    /// The conversation behind `thread`, once it is the one being read.
-    fn from(thread: &MessageThread) -> Self {
-        Self {
-            talker: thread.talker_id,
-            name: thread.name.clone(),
-        }
-    }
-}
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct MessageLine {
-    pub outgoing: bool,
-    pub text: String,
-}
-
-/// One row of the notification tabs (回复与@ / 收到喜欢 / 新增粉丝).
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct NoticeItem {
-    /// Who caused the notification; several names joined for a like.
-    pub who: String,
-    /// What they did: 回复了你 / 提到了你 / 赞了你的作品 / 关注了你.
-    pub action: String,
-    /// The reply text, the liked work, or the follower's signature.
-    pub detail: String,
-    /// The video or dynamic title the notification belongs to, if any.
-    pub title: String,
-    /// Unix seconds.
-    pub time: i64,
-}
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
 pub struct VideoComment {
@@ -175,41 +99,6 @@ impl VideoDetail {
         }
     }
 }
-
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub struct Profile {
-    pub name: String,
-    pub uid: AuthorId,
-    pub level: i64,
-    pub coins: f64,
-    pub sign: String,
-    pub videos: Vec<Arc<Card>>,
-    /// Whether the signed-in user follows this one. `None` for the 我的 page,
-    /// where following yourself is meaningless, and when not signed in.
-    #[serde(default)]
-    pub following: Option<bool>,
-}
-
-/// What a page fetch brought back. Stored in the cache as-is, then handed to
-/// the page dispatch to draw.
-#[derive(Clone, Debug, Serialize, Deserialize)]
-pub enum Loaded {
-    Cards(Vec<Arc<Card>>),
-    Following(Vec<FollowUser>, i64),
-    Favorites(Vec<Folder>),
-    Profile(Box<Profile>),
-    Video(Box<VideoDetail>),
-    Messages(Vec<MessageThread>),
-    Notices(Vec<NoticeItem>),
-    Notice(String),
-}
-
-// The payload is moved into and out of Rc on every load, so keep the enum
-// small and only box the large variants.
-const _: () = {
-    assert!(std::mem::size_of::<Loaded>() <= 40);
-    assert!(std::mem::size_of::<Card>() <= 176);
-};
 
 #[cfg(test)]
 mod tests {
