@@ -157,7 +157,7 @@ impl App {
         Self(Rc::new(AppInner {
             tui: self.tui.clone(),
             client: self.client.clone(),
-            providers: Rc::new(Providers::single(provider.clone())),
+            providers: crate::test_support::providers(provider.clone()),
             cache: self.cache.clone(),
             page: self.page.clone(),
             detail: self.detail.clone(),

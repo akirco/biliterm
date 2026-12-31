@@ -217,12 +217,7 @@ mod tests {
         let ui = build(&app, theme, BorderStyle::Single);
         let client = bili::BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-        let ctx = crate::App::new(
-            &app,
-            &client,
-            std::rc::Rc::new(crate::api::Providers::single(backend)),
-            &ui,
-        );
+        let ctx = crate::App::new(&app, &client, crate::test_support::providers(backend), &ui);
         (app, ctx)
     }
 

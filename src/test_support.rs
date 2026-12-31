@@ -2,7 +2,7 @@
 //! with no network, an in-memory provider, and common model builders.
 
 use crate::App;
-use crate::api::{Answer, Provider};
+use crate::api::{Answer, Provider, Providers};
 use crate::model::Card;
 use crate::model::page::{Page, PageTab};
 use crate::model::source::{AuthorId, ContentId};
@@ -18,6 +18,12 @@ use std::sync::Arc;
 pub(crate) struct Fixture {
     pub(crate) app: TestApp,
     pub(crate) ctx: App,
+}
+
+/// A registry with just one provider, used by tests that swap in a fake.
+pub(crate) fn providers(provider: Arc<dyn Provider>) -> std::rc::Rc<Providers> {
+    let source = provider.source();
+    std::rc::Rc::new(Providers::new(vec![provider], source))
 }
 
 /// A page drawn in the default bordered style.
@@ -37,12 +43,7 @@ fn fixture_with(palette: usize, mode: StyleMode) -> Fixture {
     let ui = build(&app, theme, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
-    let ctx = App::new(
-        &app,
-        &client,
-        std::rc::Rc::new(crate::api::Providers::single(backend)),
-        &ui,
-    );
+    let ctx = App::new(&app, &client, providers(backend), &ui);
     Fixture { app, ctx }
 }
 

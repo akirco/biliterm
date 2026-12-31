@@ -192,12 +192,7 @@ mod tests {
         let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
-        let app = App::new(
-            &tui,
-            &client,
-            std::rc::Rc::new(crate::api::Providers::single(backend)),
-            &ui,
-        );
+        let app = App::new(&tui, &client, crate::test_support::providers(backend), &ui);
         install(&app);
         app.page
             .borrow_mut()
@@ -234,12 +229,7 @@ mod tests {
         let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
-        let app = App::new(
-            &tui,
-            &client,
-            std::rc::Rc::new(crate::api::Providers::single(backend)),
-            &ui,
-        );
+        let app = App::new(&tui, &client, crate::test_support::providers(backend), &ui);
         install(&app);
         app.page
             .borrow_mut()
@@ -274,12 +264,7 @@ mod tests {
         let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
-        let app = App::new(
-            &tui,
-            &client,
-            std::rc::Rc::new(crate::api::Providers::single(backend)),
-            &ui,
-        );
+        let app = App::new(&tui, &client, crate::test_support::providers(backend), &ui);
         install(&app);
         app.page
             .borrow_mut()
@@ -315,12 +300,7 @@ mod tests {
         let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-        let app = App::new(
-            &tui,
-            &client,
-            std::rc::Rc::new(crate::api::Providers::single(backend)),
-            &ui,
-        );
+        let app = App::new(&tui, &client, crate::test_support::providers(backend), &ui);
         install(&app);
 
         tui.feed(b"?");

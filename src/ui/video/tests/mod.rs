@@ -66,12 +66,7 @@ fn fixture() -> (TestApp, App) {
     let ui = build(&app, theme, BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-    let ctx = App::new(
-        &app,
-        &client,
-        std::rc::Rc::new(crate::api::Providers::single(backend)),
-        &ui,
-    );
+    let ctx = App::new(&app, &client, crate::test_support::providers(backend), &ui);
     ctx.page.borrow_mut().enter(Screen::Video);
     (app, ctx)
 }

@@ -33,12 +33,7 @@ fn playing_fixture_with(bvid: &str, filled: bool) -> (TestApp, App, ContentId) {
     let ui = build(&app, palette.theme(mode), BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
-    let ctx = App::new(
-        &app,
-        &client,
-        std::rc::Rc::new(crate::api::Providers::single(backend)),
-        &ui,
-    );
+    let ctx = App::new(&app, &client, crate::test_support::providers(backend), &ui);
     ctx.page.borrow_mut().enter(Screen::Video);
     let id = ContentId::bilibili(bvid, 1);
     let card = crate::model::Card {

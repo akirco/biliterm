@@ -468,12 +468,7 @@ fn restricted_fixture() -> (TestApp, App, Arc<std::sync::atomic::AtomicUsize>) {
     let provider: Arc<dyn Provider> = Arc::new(Restricted {
         coin_calls: calls.clone(),
     });
-    let ctx = App::new(
-        &app,
-        &client,
-        std::rc::Rc::new(crate::api::Providers::single(provider)),
-        &ui,
-    );
+    let ctx = App::new(&app, &client, crate::test_support::providers(provider), &ui);
     ctx.page.borrow_mut().enter(Screen::Video);
     (app, ctx, calls)
 }

@@ -29,12 +29,6 @@ impl Providers {
         }
     }
 
-    #[cfg(test)]
-    pub(crate) fn single(provider: Arc<dyn Provider>) -> Self {
-        let source = provider.source();
-        Self::new(vec![provider], source)
-    }
-
     pub(crate) fn source(&self) -> Source {
         self.current.get()
     }
