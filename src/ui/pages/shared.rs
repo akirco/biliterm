@@ -115,7 +115,7 @@ pub(crate) fn grid_in_pane(
 }
 
 pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
-    if ctx.ui.prefs.nav_position().horizontal() {
+    if ctx.settings.nav_position.horizontal() {
         4
     } else {
         3

@@ -24,6 +24,7 @@ pub(crate) mod login;
 mod navigation;
 pub(crate) mod page;
 mod prefs;
+mod settings;
 
 pub use bootstrap::run;
 
@@ -32,6 +33,7 @@ use crate::app::detail::DetailState;
 use crate::app::download::DownloadQueue;
 use crate::app::login::LoginState;
 use crate::app::page::PageState;
+use crate::app::settings::SettingsState;
 use crate::cache::Cache;
 use crate::model::provider::{Capabilities, ContentId};
 use crate::model::view::Flag;
@@ -59,6 +61,7 @@ pub(crate) struct AppInner {
     pub detail: Rc<RefCell<DetailState>>,
     pub login: Rc<RefCell<LoginState>>,
     pub downloads: Rc<RefCell<DownloadQueue>>,
+    pub settings: Rc<RefCell<SettingsState>>,
     pub ui: Ui,
     /// The view-facing services are built once and shared by every render pass
     /// and widget handler.
@@ -124,6 +127,7 @@ impl App {
             detail: Rc::new(RefCell::new(DetailState::default())),
             login: Rc::new(RefCell::new(LoginState::default())),
             downloads: Rc::new(RefCell::new(DownloadQueue::default())),
+            settings: Rc::new(RefCell::new(SettingsState::default())),
             ui: ui.clone(),
             images: images_service(tui, provider.clone()),
             playback: playback_service(tui, client, provider),
@@ -157,6 +161,7 @@ impl App {
             detail: self.detail.clone(),
             login: self.login.clone(),
             downloads: self.downloads.clone(),
+            settings: self.settings.clone(),
             ui: self.ui.clone(),
             images: images_service(&self.tui, provider.clone()),
             playback: playback_service(&self.tui, &self.client, provider),
@@ -182,6 +187,7 @@ impl App {
             page: self.page.borrow().view(),
             detail: self.detail.borrow().view(),
             downloads: self.downloads.borrow().view(),
+            settings: self.settings.borrow().view(),
             viewer,
             capabilities: self.capabilities(),
             actions: self.ui.actions(),

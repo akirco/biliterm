@@ -45,7 +45,7 @@ pub(super) fn render_settings(ctx: &ViewContext) {
 /// The startup layout row: border mode or borderless.
 fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.style_mode();
+    let current = ctx.settings.style_mode;
     let label = match current {
         StyleMode::Border => "边框模式",
         StyleMode::Filled => "无边框模式",
@@ -69,7 +69,7 @@ fn mode_row(ctx: &ViewContext, theme: Theme) -> View {
 /// The sidebar position row: left, top, right, bottom.
 fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.nav_position();
+    let current = ctx.settings.nav_position;
     let label = match current {
         NavPosition::Left => "左侧",
         NavPosition::Top => "顶部",
@@ -93,12 +93,12 @@ fn nav_row(ctx: &ViewContext, theme: Theme) -> View {
 fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
     let row = View::new(app).row().padding_x(1);
-    row.add(&Text::new(app, ttl_label(ctx.ui.prefs.ttl_minutes())).fg(theme.foreground));
+    row.add(&Text::new(app, ttl_label(ctx.settings.ttl_minutes)).fg(theme.foreground));
     let (hover, _) = crate::ui::style::hover_colors(theme);
     crate::ui::style::hover(row.clone(), hover, Color::TRANSPARENT, &ctx.ui.hover);
 
     let actions = ctx.actions.clone();
-    let next = crate::settings::next_ttl(ctx.ui.prefs.ttl_minutes());
+    let next = crate::settings::next_ttl(ctx.settings.ttl_minutes);
     row.on_click(move |_cx, _event| {
         let _ = actions.send(Action::SetTtl(next));
     });
@@ -108,7 +108,7 @@ fn ttl_row(ctx: &ViewContext, theme: Theme) -> View {
 /// The external player row.
 fn mpv_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.mpv_background();
+    let current = ctx.settings.mpv_background;
     let label = if current {
         "开启（后台常驻）"
     } else {
@@ -129,7 +129,7 @@ fn mpv_row(ctx: &ViewContext, theme: Theme) -> View {
 /// The download concurrency row: 1, 3, 5, or 7 at a time.
 fn parallel_row(ctx: &ViewContext, theme: Theme) -> View {
     let app = &ctx.tui;
-    let current = ctx.ui.prefs.download_parallel();
+    let current = ctx.settings.download_parallel;
     let row = View::new(app).row().padding_x(1);
     row.add(&Text::new(app, format!("{current} 个")).fg(theme.foreground));
     let (hover, _) = crate::ui::style::hover_colors(theme);
@@ -207,7 +207,7 @@ fn theme_card(
     palette: &crate::theme::Palette,
 ) -> View {
     let app = &ctx.tui;
-    let selected = ctx.ui.prefs.theme_index() == index;
+    let selected = ctx.settings.theme_index == index;
     let card = View::new(app)
         .width(Length::percent(31.0))
         .height(4)

@@ -156,7 +156,7 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
 fn the_indexed_palette_marks_the_selection_brightly() {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let _ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+    let _ui = build(&app, theme, BorderStyle::Single);
     let cap = app.render();
 
     // The frames of the sidebar items, top to bottom; the first is selected.
@@ -232,10 +232,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
 fn the_settings_row_names_the_nav_place() {
     let f = fixture();
     f.ctx.page.borrow_mut().set_mine_tab(1);
-    f.ctx
-        .ui
-        .prefs
-        .set_nav_position(crate::settings::NavPosition::Bottom);
+    f.ctx.set_nav_position(crate::settings::NavPosition::Bottom);
     render_mine(
         &f.ctx.view_context(),
         &Profile {
@@ -266,7 +263,7 @@ fn the_theme_cards_mark_the_selected_palette() {
         following: None,
     };
     f.ctx.page.borrow_mut().set_mine_tab(1);
-    f.ctx.ui.prefs.set_theme_index(1);
+    f.ctx.apply_theme(1);
     render_mine(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
     assert!(screen.contains("● Dracula"), "{screen}");

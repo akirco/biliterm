@@ -63,7 +63,7 @@ fn detail() -> VideoDetail {
 fn fixture() -> (TestApp, App) {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+    let ui = build(&app, theme, BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
     let ctx = App::new(

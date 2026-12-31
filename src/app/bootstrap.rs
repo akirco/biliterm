@@ -37,38 +37,19 @@ pub fn run() -> opentui::Result<()> {
     let tui = Tui::new(AppOptions::default().with_theme(palettes[theme_index].theme(style_mode)))?;
     let theme = tui.theme();
     let border = crate::ui::border_style_of(settings.border);
-    let ui = crate::ui::build(&tui, theme, style_mode, border);
+    let ui = crate::ui::build(&tui, theme, border);
     // The one place the real provider is built. Pages only see the trait, so
     // a test can hand them a fake instead.
     let provider: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
     let providers = Rc::new(Providers::new(vec![provider], Source::Bilibili));
 
     let app = App::new(&tui, &client, providers, &ui);
+    app.load_settings(&settings);
     app.restore_downloads();
     // Drop entries that are past their TTL before the first page is loaded.
     app.cache.prune();
-    app.ui.prefs().set_theme_index(theme_index);
-    app.remember_nav_position(settings.nav_position);
-    // The cache lifetime applies before the first page is loaded.
-    let ttl_minutes = settings.cache_ttl_minutes.max(1);
-    app.ui.prefs().set_ttl_minutes(ttl_minutes);
-    app.cache.set_ttl(u64::from(ttl_minutes) * 60);
-    app.ui.prefs().set_mpv_background(settings.mpv_background);
-    let parallel =
-        if crate::settings::DOWNLOAD_PARALLEL_CHOICES.contains(&settings.download_parallel) {
-            settings.download_parallel
-        } else {
-            crate::settings::DEFAULT_DOWNLOAD_PARALLEL
-        };
-    app.ui.prefs().set_download_parallel(parallel);
     event::install(&app);
     login::install(&app);
-
-    // When configured for it, the external player waits in the background so
-    // the first click only has to send it a stream.
-    if app.ui.prefs().mpv_background() {
-        crate::external::start();
-    }
 
     load::load(&app);
     ui.focus_nav();

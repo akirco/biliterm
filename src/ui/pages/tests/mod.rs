@@ -24,7 +24,7 @@ struct Fixture {
 fn fixture() -> Fixture {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+    let ui = build(&app, theme, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
     let ctx = App::new(
@@ -81,7 +81,7 @@ impl Provider for Fake {
 fn filled_fixture() -> Fixture {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[1].theme(StyleMode::Filled);
-    let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
+    let ui = build(&app, theme, BorderStyle::Single);
     let client = bili::BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(crate::api::BiliProvider::new(&client));
     let ctx = App::new(

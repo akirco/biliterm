@@ -30,7 +30,7 @@ fn playing_fixture_with(bvid: &str, filled: bool) -> (TestApp, App, ContentId) {
     } else {
         (theme::palettes()[0], StyleMode::Border)
     };
-    let ui = build(&app, palette.theme(mode), mode, BorderStyle::Single);
+    let ui = build(&app, palette.theme(mode), BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
     let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
     let ctx = App::new(

@@ -8,7 +8,7 @@ use crate::action::Action;
 use crate::model::Card;
 use crate::model::provider::{Capabilities, ContentId};
 use crate::model::stream::Stream;
-use crate::model::view::{DetailView, PageView, Viewer};
+use crate::model::view::{DetailView, PageView, SettingsView, Viewer};
 use crate::ui::state::Ui;
 use opentui::prelude::{App as Tui, AppProxy};
 use std::rc::Rc;
@@ -113,6 +113,7 @@ pub(crate) struct ViewContext {
     pub page: PageView,
     pub detail: DetailView,
     pub downloads: DownloadView,
+    pub settings: SettingsView,
     pub viewer: Viewer,
     pub capabilities: Capabilities,
     pub actions: AppProxy,

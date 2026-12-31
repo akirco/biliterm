@@ -462,7 +462,7 @@ impl Provider for Restricted {
 fn restricted_fixture() -> (TestApp, App, Arc<std::sync::atomic::AtomicUsize>) {
     let app = TestApp::new(120, 34);
     let theme = theme::palettes()[0].theme(StyleMode::Border);
-    let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+    let ui = build(&app, theme, BorderStyle::Single);
     let client = BiliClient::builder().build().expect("client");
     let calls = Arc::new(std::sync::atomic::AtomicUsize::new(0));
     let provider: Arc<dyn Provider> = Arc::new(Restricted {

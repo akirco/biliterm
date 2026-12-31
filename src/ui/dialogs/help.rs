@@ -108,7 +108,7 @@ mod tests {
     fn the_dialog_lists_the_shortcuts_when_toggled() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&app, theme, BorderStyle::Single);
 
         assert!(!is_open(&ui));
         toggle(&ui);
@@ -127,7 +127,7 @@ mod tests {
     fn the_dialog_dims_the_page_behind_it() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&app, theme, BorderStyle::Single);
 
         let before = app.render().cell(0, 0).expect("cell").bg;
         toggle(&ui);
@@ -141,7 +141,7 @@ mod tests {
     fn the_border_ring_is_not_filled() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&app, theme, BorderStyle::Single);
         toggle(&ui);
         let capture = app.render();
 
@@ -166,7 +166,7 @@ mod tests {
     fn the_dialog_has_no_frame_in_borderless_mode() {
         let app = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Filled);
-        let ui = build(&app, theme, StyleMode::Filled, BorderStyle::Single);
+        let ui = build(&app, theme, BorderStyle::Single);
         toggle(&ui);
         let screen = app.render().text();
         assert!(

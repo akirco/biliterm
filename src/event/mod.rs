@@ -184,7 +184,7 @@ mod tests {
     fn d_adds_the_selected_card_to_the_download_queue() {
         let tui = TestApp::new(120, 34);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
         let app = App::new(
@@ -226,7 +226,7 @@ mod tests {
     fn shift_d_downloads_the_whole_current_list() {
         let tui = TestApp::new(120, 34);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
         let app = App::new(
@@ -266,7 +266,7 @@ mod tests {
     fn shift_r_deletes_the_selected_download() {
         let tui = TestApp::new(120, 34);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(Offline);
         let app = App::new(
@@ -310,7 +310,7 @@ mod tests {
     fn question_mark_opens_the_help_dialog_and_escape_closes_it() {
         let tui = TestApp::new(120, 40);
         let theme = theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&tui, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&tui, theme, BorderStyle::Single);
         let client = BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
         let app = App::new(

@@ -20,7 +20,7 @@ pub(crate) use super::pages::{
     show_loading, turn_trending_page,
 };
 pub(crate) use super::state::Ui;
-pub(crate) use super::style::{border_kind, border_style_of};
+pub(crate) use super::style::border_style_of;
 pub(crate) use super::video::{
     fill_video_comments, fill_video_info, fill_video_related, paint_flag, render_video_detail,
 };

@@ -41,7 +41,7 @@ pub(crate) struct Layout {
     pub viewport_width: Rc<Cell<u32>>,
 }
 
-pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: BorderStyle) -> Ui {
+pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
     app.root().row();
 
     let nav = Nav::new(app, &NAV, theme, border);
@@ -99,7 +99,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, style_mode: StyleMode, border: Bord
         },
         tooltip,
         mini,
-        prefs: Prefs::new(style_mode, border),
+        prefs: Prefs::new(border),
         hover: Rc::new(RefCell::new(Vec::new())),
         trending: Rc::new(RefCell::new(TrendingList::default())),
         search_input: Rc::new(RefCell::new(None)),
@@ -214,7 +214,7 @@ mod tests {
     fn fixture() -> (TestApp, crate::App) {
         let app = TestApp::new(120, 34);
         let theme = crate::theme::palettes()[0].theme(StyleMode::Border);
-        let ui = build(&app, theme, StyleMode::Border, BorderStyle::Single);
+        let ui = build(&app, theme, BorderStyle::Single);
         let client = bili::BiliClient::builder().build().expect("client");
         let backend: Arc<dyn Provider> = Arc::new(BiliProvider::new(&client));
         let ctx = crate::App::new(
@@ -286,9 +286,9 @@ mod tests {
 
         ctx.cycle_nav_position();
         app.render();
-        assert_eq!(ctx.ui.prefs.nav_position(), NavPosition::Bottom);
+        assert_eq!(ctx.settings.borrow().nav_position, NavPosition::Bottom);
         assert_eq!(
-            ctx.ui.prefs.nav_saved(),
+            ctx.settings.borrow().nav_saved,
             NavPosition::Right,
             "z must not change the saved place"
         );

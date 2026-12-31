@@ -5,6 +5,7 @@ use crate::model::Thread;
 use crate::model::page::{Page, Screen};
 use crate::model::provider::{AuthorId, ContentId};
 use crate::quality::Quality;
+use crate::settings::{NavPosition, StyleMode};
 use std::collections::HashMap;
 use std::path::PathBuf;
 use std::rc::Rc;
@@ -158,4 +159,15 @@ impl Default for DetailView {
 #[derive(Clone, Default)]
 pub(crate) struct Viewer {
     pub current_uid: Option<AuthorId>,
+}
+
+/// Read-only snapshot of the settings the settings page renders.
+#[derive(Clone, Debug)]
+pub(crate) struct SettingsView {
+    pub theme_index: usize,
+    pub style_mode: StyleMode,
+    pub nav_position: NavPosition,
+    pub ttl_minutes: u32,
+    pub mpv_background: bool,
+    pub download_parallel: u8,
 }

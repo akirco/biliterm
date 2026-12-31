@@ -215,7 +215,7 @@ impl App {
 
     /// Start queued downloads until the configured concurrency is reached.
     pub(crate) fn pump_downloads(&self) {
-        let limit = usize::from(self.ui.prefs().download_parallel()).max(1);
+        let limit = usize::from(self.settings.borrow().download_parallel).max(1);
         loop {
             let card = {
                 let mut queue = self.downloads.borrow_mut();
