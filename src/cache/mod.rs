@@ -6,26 +6,25 @@
 //! back from disk, so a long session does not grow the heap page by page.
 //!
 //! The cache owns its directory, its TTL, and the key naming; callers ask for a
-//! page, a video, or a conversation, not for a JSON file name.
+//! page, a video, or a conversation, not for a JSON file name. Key naming lives
+//! in `keys` and file persistence in `store`.
 
-use crate::model::page::{Page, PageRequest};
+mod keys;
+mod store;
+
+use crate::model::page::PageRequest;
 use crate::model::provider::{AuthorId, ContentId};
 use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use crate::paths;
-use serde::de::DeserializeOwned;
 use serde::{Deserialize, Serialize};
 use std::path::{Path, PathBuf};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::{Duration, SystemTime, UNIX_EPOCH};
+use std::time::{Duration, UNIX_EPOCH};
+use store::{ensure_schema, now, read_in, remove_in, restart_in, touch_in, write_in};
 
 /// The default lifetime, used until the settings tab picks another one.
 const DEFAULT_TTL_SECONDS: u64 = 60 * 60;
-
-/// Bumped when the stored shape changes. An older entry deserializes with the
-/// new fields empty and would be served as if it were complete, so a mismatch
-/// drops the whole cache: it is disposable.
-const SCHEMA: u32 = 4;
 
 /// A page as it is stored on disk: the data plus when it was fetched.
 #[derive(Serialize, Deserialize)]
@@ -82,12 +81,10 @@ struct TrendingEntryRef<'a> {
     keywords: &'a [String],
 }
 
-/// Seconds since the Unix epoch, used instead of `Instant` because the
-/// timestamp has to survive a restart.
-pub(crate) fn now() -> u64 {
-    SystemTime::now()
-        .duration_since(UNIX_EPOCH)
-        .map_or(0, |since| since.as_secs())
+#[derive(Serialize, Deserialize)]
+struct TrendingEntry {
+    at: u64,
+    keywords: Vec<String>,
 }
 
 /// The on-disk cache. The directory is resolved once when the cache is opened,
@@ -136,58 +133,18 @@ impl Cache {
         now().saturating_sub(at) < self.ttl_seconds.load(Ordering::Relaxed)
     }
 
-    /// The file name a page is cached under. Every key is plain ASCII, so it is
-    /// safe to use directly as a file name.
-    fn page_key(&self, request: &PageRequest) -> String {
-        match request.page {
-            Page::Recommend => "recommend".to_string(),
-            Page::Popular => format!("popular-{}", request.page_no),
-            Page::Search => format!("search-{}-{:016x}", request.page_no, hash(&request.keyword)),
-            Page::History => format!("history-{}", request.tab),
-            Page::Following => format!("following-{}", request.page_no),
-            Page::Favorites => format!("favorites-{}", request.page_no),
-            Page::Messages => "messages".to_string(),
-            Page::Download => "download".to_string(),
-            Page::Mine => "mine".to_string(),
-        }
-    }
-
-    fn homepage_key(author: &AuthorId) -> String {
-        format!(
-            "home-{}-{}",
-            author.source().key(),
-            safe_component(&author.display())
-        )
-    }
-
-    fn video_key(id: &ContentId) -> String {
-        format!(
-            "video-{}-{}",
-            id.source().key(),
-            safe_component(id.display())
-        )
-    }
-
     pub(crate) fn user_key(author: &AuthorId, page_no: u32) -> String {
-        format!(
-            "user-{}-{}-{page_no}",
-            author.source().key(),
-            safe_component(&author.display())
-        )
+        keys::user_key(author, page_no)
     }
 
     pub(crate) fn folder_key(media_id: i64, page_no: u32) -> String {
-        format!("folder-{media_id}-{page_no}")
-    }
-
-    fn thread_key(talker_id: i64) -> String {
-        format!("thread-{talker_id}")
+        keys::folder_key(media_id, page_no)
     }
 
     /// Read a sidebar page back, dropping it when it is expired, unreadable,
     /// or belongs to another request.
     pub(crate) fn load_page(&self, request: &PageRequest) -> Option<Loaded> {
-        let key = self.page_key(request);
+        let key = keys::page_key(request);
         let page = self.load_entry(&key)?;
         if page.page_no != request.page_no
             || page.keyword != request.keyword
@@ -199,7 +156,7 @@ impl Cache {
     }
 
     pub(crate) fn store_page(&self, request: &PageRequest, loaded: &Loaded) {
-        let key = self.page_key(request);
+        let key = keys::page_key(request);
         let page = CachedPageRef {
             loaded,
             at: now(),
@@ -211,12 +168,12 @@ impl Cache {
     }
 
     pub(crate) fn remove_page(&self, request: &PageRequest) {
-        let key = self.page_key(request);
+        let key = keys::page_key(request);
         self.remove_key(&key);
     }
 
     pub(crate) fn load_homepage(&self, author: &AuthorId) -> Option<Loaded> {
-        let page = self.load_entry(&Self::homepage_key(author))?;
+        let page = self.load_entry(&keys::homepage_key(author))?;
         match page.loaded {
             Loaded::Profile(ref profile) if profile.uid == *author => Some(page.loaded),
             _ => None,
@@ -231,7 +188,7 @@ impl Cache {
             keyword: "",
             tab: 0,
         };
-        self.write_entry(&Self::homepage_key(author), &page);
+        self.write_entry(&keys::homepage_key(author), &page);
     }
 
     pub(crate) fn store_video(&self, detail: &VideoDetail) {
@@ -242,11 +199,11 @@ impl Cache {
             keyword: "",
             tab: 0,
         };
-        self.write_entry(&Self::video_key(&detail.id), &page);
+        self.write_entry(&keys::video_key(&detail.id), &page);
     }
 
     pub(crate) fn load_video(&self, id: &ContentId) -> Option<VideoDetail> {
-        let page = self.load_entry(&Self::video_key(id))?;
+        let page = self.load_entry(&keys::video_key(id))?;
         match page.loaded {
             Loaded::Video(detail) if detail.id == *id => Some(*detail),
             _ => None,
@@ -255,18 +212,18 @@ impl Cache {
 
     pub(crate) fn restart_video(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            restart_in(dir, &Self::video_key(id));
+            restart_in(dir, &keys::video_key(id));
         }
     }
 
     pub(crate) fn touch_video(&self, id: &ContentId) {
         if let Some(dir) = self.dir() {
-            touch_in(dir, &Self::video_key(id), self.ttl().as_secs());
+            touch_in(dir, &keys::video_key(id), self.ttl().as_secs());
         }
     }
 
     pub(crate) fn remove_video(&self, id: &ContentId) {
-        self.remove_key(&Self::video_key(id));
+        self.remove_key(&keys::video_key(id));
     }
 
     pub(crate) fn load_cards(&self, key: &str) -> Option<Vec<Arc<Card>>> {
@@ -293,9 +250,10 @@ impl Cache {
 
     pub(crate) fn load_thread(&self, talker: i64) -> Option<Vec<MessageLine>> {
         let dir = self.dir()?;
-        let entry: ThreadEntry = read_in(dir, &Self::thread_key(talker))?;
+        let key = keys::thread_key(talker);
+        let entry: ThreadEntry = read_in(dir, &key)?;
         if !self.fresh(entry.at) {
-            remove_in(dir, &Self::thread_key(talker));
+            remove_in(dir, &key);
             return None;
         }
         Some(entry.lines)
@@ -305,21 +263,21 @@ impl Cache {
         if let Some(dir) = self.dir() {
             write_in(
                 dir,
-                &Self::thread_key(talker),
+                &keys::thread_key(talker),
                 &ThreadEntryRef { at: now(), lines },
             );
         }
     }
 
     pub(crate) fn remove_thread(&self, talker: i64) {
-        self.remove_key(&Self::thread_key(talker));
+        self.remove_key(&keys::thread_key(talker));
     }
 
     pub(crate) fn load_trending(&self) -> Option<Vec<String>> {
         let dir = self.dir()?;
-        let entry: TrendingEntry = read_in(dir, TRENDING_KEY)?;
+        let entry: TrendingEntry = read_in(dir, keys::TRENDING_KEY)?;
         if !self.fresh(entry.at) {
-            remove_in(dir, TRENDING_KEY);
+            remove_in(dir, keys::TRENDING_KEY);
             return None;
         }
         Some(entry.keywords)
@@ -327,14 +285,14 @@ impl Cache {
 
     #[cfg(test)]
     pub(crate) fn remove_trending(&self) {
-        self.remove_key(TRENDING_KEY);
+        self.remove_key(keys::TRENDING_KEY);
     }
 
     pub(crate) fn store_trending(&self, keywords: &[String]) {
         if let Some(dir) = self.dir() {
             write_in(
                 dir,
-                TRENDING_KEY,
+                keys::TRENDING_KEY,
                 &TrendingEntryRef {
                     at: now(),
                     keywords,
@@ -410,113 +368,12 @@ impl Cache {
     }
 }
 
-#[derive(Serialize, Deserialize)]
-struct TrendingEntry {
-    at: u64,
-    keywords: Vec<String>,
-}
-
-// Keep the old file name so existing caches survive the rename.
-const TRENDING_KEY: &str = "search-hot-50";
-
-fn ensure_schema(dir: &Path) {
-    let marker = dir.join(".schema");
-    let current = std::fs::read_to_string(&marker)
-        .ok()
-        .and_then(|text| text.trim().parse::<u32>().ok());
-    if current == Some(SCHEMA) {
-        return;
-    }
-    if let Ok(entries) = std::fs::read_dir(dir) {
-        for entry in entries.flatten() {
-            let path = entry.path();
-            if path.is_dir() {
-                let _ = std::fs::remove_dir_all(&path);
-            } else {
-                let _ = std::fs::remove_file(&path);
-            }
-        }
-    }
-    let _ = std::fs::create_dir_all(dir);
-    let _ = std::fs::write(&marker, SCHEMA.to_string());
-}
-
-fn path_in(dir: &Path, key: &str) -> PathBuf {
-    dir.join(format!("{key}.json"))
-}
-
-fn safe_component(text: &str) -> String {
-    text.chars()
-        .filter(char::is_ascii_alphanumeric)
-        .collect::<String>()
-}
-
-fn hash(text: &str) -> u64 {
-    const OFFSET: u64 = 0xcbf2_9ce4_8422_2325;
-    const PRIME: u64 = 0x0000_0100_0000_01b3;
-    let mut value = OFFSET;
-    for byte in text.as_bytes() {
-        value ^= u64::from(*byte);
-        value = value.wrapping_mul(PRIME);
-    }
-    value
-}
-
-fn read_in<T: DeserializeOwned>(dir: &Path, key: &str) -> Option<T> {
-    let path = path_in(dir, key);
-    let text = std::fs::read_to_string(&path).ok()?;
-    match serde_json::from_str(&text) {
-        Ok(value) => Some(value),
-        Err(_) => {
-            let _ = std::fs::remove_file(&path);
-            None
-        }
-    }
-}
-
-fn write_in<T: Serialize>(dir: &Path, key: &str, value: &T) {
-    if std::fs::create_dir_all(dir).is_err() {
-        return;
-    }
-    let Ok(text) = serde_json::to_string(value) else {
-        return;
-    };
-    static TMP: AtomicU64 = AtomicU64::new(0);
-    let tmp = dir.join(format!(
-        "{key}.json.tmp.{}",
-        TMP.fetch_add(1, Ordering::Relaxed)
-    ));
-    if std::fs::write(&tmp, text).is_ok() {
-        let _ = std::fs::rename(&tmp, path_in(dir, key));
-    }
-}
-
-fn restart_in(dir: &Path, key: &str) {
-    let Some(mut page) = read_in::<CachedPage>(dir, key) else {
-        return;
-    };
-    page.at = now();
-    write_in(dir, key, &page);
-}
-
-fn touch_in(dir: &Path, key: &str, ttl_seconds: u64) {
-    let Some(mut page) = read_in::<CachedPage>(dir, key) else {
-        return;
-    };
-    if now().saturating_sub(page.at) >= ttl_seconds {
-        return;
-    }
-    page.at = now();
-    write_in(dir, key, &page);
-}
-
-fn remove_in(dir: &Path, key: &str) {
-    let _ = std::fs::remove_file(path_in(dir, key));
-}
-
 #[cfg(test)]
 mod tests {
+    use super::store::path_in;
     use super::*;
+    use crate::cache::keys;
+    use crate::model::page::Page;
 
     fn request(page: Page, page_no: u32, keyword: &str, tab: usize) -> PageRequest {
         PageRequest {
@@ -600,14 +457,14 @@ mod tests {
     #[test]
     fn a_bvid_cannot_escape_the_cache_directory() {
         assert_eq!(
-            Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1)),
+            keys::video_key(&ContentId::bilibili("BV1xx411c7mD", 1)),
             "video-bilibili-BV1xx411c7mD"
         );
         assert_eq!(
-            Cache::video_key(&ContentId::bilibili("../../etc/passwd", 1)),
+            keys::video_key(&ContentId::bilibili("../../etc/passwd", 1)),
             "video-bilibili-etcpasswd"
         );
-        assert!(!Cache::video_key(&ContentId::bilibili("../x", 1)).contains('/'));
+        assert!(!keys::video_key(&ContentId::bilibili("../x", 1)).contains('/'));
     }
 
     #[test]
@@ -615,7 +472,7 @@ mod tests {
         let dir = test_dir("video");
         let cache = Cache::in_dir(dir.clone());
 
-        let key = Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
+        let key = keys::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
         let page = CachedPage {
             loaded: Loaded::Cards(Vec::new()),
             at: now().saturating_sub(cache.ttl().as_secs() + 30),
@@ -638,7 +495,7 @@ mod tests {
         let dir = test_dir("touch");
         let cache = Cache::in_dir(dir.clone());
 
-        let key = Cache::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
+        let key = keys::video_key(&ContentId::bilibili("BV1xx411c7mD", 1));
         let page = CachedPage {
             loaded: Loaded::Cards(Vec::new()),
             at: now().saturating_sub(240),

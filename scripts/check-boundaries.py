@@ -153,7 +153,7 @@ def each(*paths: str) -> list[Path]:
 for path in each(
     "model",
     "api",
-    "cache.rs",
+    "cache",
     "playback",
     "external.rs",
     "paths.rs",
