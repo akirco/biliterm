@@ -2,7 +2,7 @@
 //! controller and the view. Nothing here performs I/O or holds handles.
 
 use crate::model::Thread;
-use crate::model::page::{Page, Screen};
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::source::{AuthorId, ContentId};
 use crate::quality::Quality;
 use crate::settings::{NavPosition, StyleMode};
@@ -86,10 +86,10 @@ pub(crate) struct PageView {
     pub screen: Screen,
     pub page_no: u32,
     pub keyword: Rc<str>,
-    pub history_tab: usize,
-    pub download_tab: usize,
-    pub message_tab: usize,
-    pub mine_tab: usize,
+    pub history_tab: HistoryTab,
+    pub download_tab: DownloadTab,
+    pub message_tab: MessageTab,
+    pub mine_tab: MineTab,
     pub following_mid: Option<Rc<AuthorId>>,
     pub favorite_media_id: Option<i64>,
     pub user_following: Option<(Rc<AuthorId>, bool)>,
@@ -109,10 +109,10 @@ impl Default for PageView {
             screen: Screen::List(Page::Recommend),
             page_no: 1,
             keyword: Rc::from(""),
-            history_tab: 0,
-            download_tab: 0,
-            message_tab: 0,
-            mine_tab: 0,
+            history_tab: HistoryTab::default(),
+            download_tab: DownloadTab::default(),
+            message_tab: MessageTab::default(),
+            mine_tab: MineTab::default(),
             following_mid: None,
             favorite_media_id: None,
             user_following: None,

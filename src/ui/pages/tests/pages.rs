@@ -92,7 +92,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
         page: Page::History,
         page_no: 1,
         keyword: String::new(),
-        tab: 0,
+        tab: PageTab::History(HistoryTab::History),
     };
     ctx.cache.store_page(&request, &Loaded::Cards(cards));
     ctx.page.borrow_mut().enter(Screen::List(Page::History));
@@ -219,7 +219,10 @@ fn parallel_downloads_each_get_a_progress_bar() {
 fn the_downloaded_tab_lists_finished_downloads() {
     let f = fixture();
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    f.ctx.page.borrow_mut().set_download_tab(1);
+    f.ctx
+        .page
+        .borrow_mut()
+        .set_download_tab(DownloadTab::Downloaded);
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BV1", "已经下好"));
@@ -254,7 +257,10 @@ fn the_downloaded_tab_deletes_with_r_and_the_card_button() {
     let f = fixture();
     crate::event::install(&f.ctx);
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    f.ctx.page.borrow_mut().set_download_tab(1);
+    f.ctx
+        .page
+        .borrow_mut()
+        .set_download_tab(DownloadTab::Downloaded);
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVdel1", "第一个下载"));
@@ -316,7 +322,10 @@ fn the_downloaded_tab_deletes_with_r_and_the_card_button() {
 fn the_delete_button_lights_up_in_filled_mode() {
     let f = filled_fixture();
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    f.ctx.page.borrow_mut().set_download_tab(1);
+    f.ctx
+        .page
+        .borrow_mut()
+        .set_download_tab(DownloadTab::Downloaded);
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         queue.add(card("BVfill", "填充模式下载"));
@@ -376,7 +385,10 @@ fn n_and_p_page_the_downloaded_list() {
     let f = fixture();
     crate::event::install(&f.ctx);
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    f.ctx.page.borrow_mut().set_download_tab(1);
+    f.ctx
+        .page
+        .borrow_mut()
+        .set_download_tab(DownloadTab::Downloaded);
     {
         let mut queue = f.ctx.downloads.borrow_mut();
         for index in 0..30 {
@@ -456,7 +468,9 @@ fn switching_to_the_downloaded_tab_redraws_the_download_page() {
         .ctx
         .ui
         .actions()
-        .send(crate::action::Action::SetDownloadTab(1));
+        .send(crate::action::Action::SetDownloadTab(
+            DownloadTab::Downloaded,
+        ));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
     assert!(screen.contains("已经完成"), "{screen}");

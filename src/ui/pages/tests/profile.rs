@@ -5,7 +5,7 @@ fn g_and_shift_g_jump_the_settings_scroll() {
     let f = fixture();
     crate::event::install(&f.ctx);
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Mine));
-    f.ctx.page.borrow_mut().set_mine_tab(1);
+    f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
     render_mine(
         &f.ctx.view_context(),
         &Profile {
@@ -201,7 +201,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
     );
     assert!(screen.contains("昵称"), "{screen}");
 
-    f.ctx.page.borrow_mut().set_mine_tab(1);
+    f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
     f.ctx.ui.layout.content.clear();
     render_mine(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
@@ -231,7 +231,7 @@ fn the_profile_page_switches_to_the_settings_tab() {
 #[test]
 fn the_settings_row_names_the_nav_place() {
     let f = fixture();
-    f.ctx.page.borrow_mut().set_mine_tab(1);
+    f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
     f.ctx.set_nav_position(crate::settings::NavPosition::Bottom);
     render_mine(
         &f.ctx.view_context(),
@@ -262,7 +262,7 @@ fn the_theme_cards_mark_the_selected_palette() {
         videos: Vec::new(),
         following: None,
     };
-    f.ctx.page.borrow_mut().set_mine_tab(1);
+    f.ctx.page.borrow_mut().set_mine_tab(MineTab::Settings);
     f.ctx.apply_theme(1);
     render_mine(&f.ctx.view_context(), &profile);
     let screen = f.app.render().text();
@@ -290,7 +290,11 @@ fn switching_to_the_settings_tab_does_not_hold_the_page_borrow() {
         &f.ctx,
         &std::rc::Rc::new(Loaded::Profile(Box::new(profile))),
     );
-    let _ = f.ctx.ui.actions.send(crate::action::Action::SetMineTab(1));
+    let _ = f
+        .ctx
+        .ui
+        .actions
+        .send(crate::action::Action::SetMineTab(MineTab::Settings));
     f.app.advance(Duration::ZERO);
     let screen = f.app.render().text();
     assert!(screen.contains("启动模式"), "{screen}");

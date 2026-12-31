@@ -2,7 +2,7 @@
 
 use crate::App;
 use crate::action::Action;
-use crate::model::page::{Page, PageRequest};
+use crate::model::page::{Page, PageRequest, PageTab};
 use crate::model::source::AuthorId;
 use crate::ui::notify_toast;
 
@@ -29,7 +29,7 @@ pub(crate) fn unfollow(app: &App, author: AuthorId) {
                     page: Page::Following,
                     page_no,
                     keyword: String::new(),
-                    tab: 0,
+                    tab: PageTab::None,
                 });
             }
             notify_toast(cx.app(), &toast, "已取消关注");

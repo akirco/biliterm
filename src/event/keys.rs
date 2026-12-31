@@ -6,7 +6,7 @@
 
 use crate::App;
 use crate::action::Action;
-use crate::model::page::{Page, Screen};
+use crate::model::page::{DownloadTab, Page, Screen};
 use opentui::prelude::*;
 
 /// What a page key does.
@@ -164,8 +164,8 @@ fn toggle_sidebar(_cx: &mut Cx<'_>, keys: &Keys) {
 fn refresh(_cx: &mut Cx<'_>, keys: &Keys) {
     // The 已下载 tab has no server page to refresh; `r` deletes the selected
     // downloaded file and its record, like `Shift+R`.
-    let downloaded =
-        keys.app.screen() == Screen::List(Page::Download) && keys.app.download_tab() == 1;
+    let downloaded = keys.app.screen() == Screen::List(Page::Download)
+        && keys.app.download_tab() == DownloadTab::Downloaded;
     if downloaded {
         keys.app.send_action(Action::DeleteSelected);
         return;

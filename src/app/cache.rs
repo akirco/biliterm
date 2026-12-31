@@ -2,7 +2,7 @@
 
 use super::App;
 use crate::model::VideoDetail;
-use crate::model::page::{Page, PageRequest};
+use crate::model::page::{HistoryTab, Page, PageRequest, PageTab};
 
 impl App {
     /// Apply a new cache lifetime in minutes immediately.
@@ -27,12 +27,12 @@ impl App {
 
     /// Drop the cached history lists after a watch-progress report.
     pub(crate) fn clear_history_cache(&self) {
-        for tab in [0, 1] {
+        for tab in [HistoryTab::History, HistoryTab::WatchLater] {
             self.cache.remove_page(&PageRequest {
                 page: Page::History,
                 page_no: 1,
                 keyword: String::new(),
-                tab,
+                tab: PageTab::History(tab),
             });
         }
     }

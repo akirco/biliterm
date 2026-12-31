@@ -1,4 +1,5 @@
 use crate::action::Action;
+use crate::model::page::MessageTab;
 use crate::model::{MessageLine, MessageThread, NoticeItem, Thread};
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
@@ -10,22 +11,19 @@ fn message_tabs(ctx: &ViewContext) {
     let theme = ctx.tui.theme();
     let current = ctx.page.message_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
-    for (index, (name, cells)) in [
-        ("私信", 4usize),
-        ("回复与@", 7),
-        ("收到喜欢", 8),
-        ("新增粉丝", 8),
-    ]
-    .into_iter()
-    .enumerate()
-    {
-        let tab = Tab::new(&ctx.tui, theme, name, index == current, cells);
-        tab.hover(theme);
+    for (tab, name, cells) in [
+        (MessageTab::Sessions, "私信", 4usize),
+        (MessageTab::Replies, "回复与@", 7),
+        (MessageTab::Likes, "收到喜欢", 8),
+        (MessageTab::Followers, "新增粉丝", 8),
+    ] {
+        let view = Tab::new(&ctx.tui, theme, name, tab == current, cells);
+        view.hover(theme);
         let actions = ctx.actions.clone();
-        tab.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetMessageTab(index));
+        view.view.on_click(move |_cx, _event| {
+            let _ = actions.send(Action::SetMessageTab(tab));
         });
-        tab_bar.add(&tab.view);
+        tab_bar.add(&view.view);
     }
     ctx.ui.layout.content.add(&tab_bar);
 }

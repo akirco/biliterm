@@ -3,6 +3,7 @@
 //! currently running; the 已下载 tab lists the finished files.
 
 use crate::action::Action;
+use crate::model::page::DownloadTab;
 use crate::ui::components::{DownloadItem, Tab};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;
@@ -20,24 +21,28 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
     let downloaded_name = format!("已下载 {}", ctx.downloads.downloaded.len());
     let tabs = [
-        ("下载中".to_string(), 6usize),
-        (downloaded_name.clone(), display_cells(&downloaded_name)),
+        (DownloadTab::Active, "下载中".to_string(), 6usize),
+        (
+            DownloadTab::Downloaded,
+            downloaded_name.clone(),
+            display_cells(&downloaded_name),
+        ),
     ];
-    for (index, (name, cells)) in tabs.into_iter().enumerate() {
-        let tab = Tab::new(&ctx.tui, theme, &name, index == current, cells);
-        tab.hover(theme);
+    for (tab, name, cells) in tabs {
+        let view = Tab::new(&ctx.tui, theme, &name, tab == current, cells);
+        view.hover(theme);
         let actions = ctx.actions.clone();
-        tab.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetDownloadTab(index));
+        view.view.on_click(move |_cx, _event| {
+            let _ = actions.send(Action::SetDownloadTab(tab));
         });
-        tab_bar.add(&tab.view);
+        tab_bar.add(&view.view);
     }
     ctx.ui.layout.content.add(&tab_bar);
 
     let panel = titled_panel(&ctx.tui, theme, " 下载 ", ctx.ui.prefs().border()).grow(1.0);
     ctx.ui.layout.content.add(&panel);
 
-    let (items, empty_text): (Vec<DownloadItem>, &str) = if current == 0 {
+    let (items, empty_text): (Vec<DownloadItem>, &str) = if current == DownloadTab::Active {
         (
             ctx.downloads
                 .active
@@ -90,7 +95,7 @@ pub(crate) fn render_downloads(ctx: &ViewContext) {
         grid.on_open(move |_app, card| {
             let _ = actions.send(Action::OpenVideo(Box::new(card)));
         });
-        if current == 0 {
+        if current == DownloadTab::Active {
             let grid = grid.clone();
             let timer = ctx
                 .tui

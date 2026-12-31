@@ -12,7 +12,7 @@ pub(super) fn page_key(request: &PageRequest) -> String {
         Page::Recommend => "recommend".to_string(),
         Page::Popular => format!("popular-{}", request.page_no),
         Page::Search => format!("search-{}-{:016x}", request.page_no, hash(&request.keyword)),
-        Page::History => format!("history-{}", request.tab),
+        Page::History => format!("history-{}", request.tab.index()),
         Page::Following => format!("following-{}", request.page_no),
         Page::Favorites => format!("favorites-{}", request.page_no),
         Page::Messages => "messages".to_string(),

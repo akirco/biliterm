@@ -5,7 +5,7 @@ use super::{load_inner, present, spawn_answer};
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
-use crate::model::page::{Page, PageRequest, Screen};
+use crate::model::page::{Page, PageRequest, PageTab, Screen};
 use crate::ui::{show_content_notice, show_error, show_loading};
 use std::rc::Rc;
 
@@ -16,7 +16,7 @@ pub(super) fn load(
     screen: Screen,
     page_no: u32,
     keyword: String,
-    tab: usize,
+    tab: PageTab,
 ) {
     let Some(page) = screen.list() else {
         return;

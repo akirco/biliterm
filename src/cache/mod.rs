@@ -12,7 +12,7 @@
 mod keys;
 mod store;
 
-use crate::model::page::PageRequest;
+use crate::model::page::{PageRequest, PageTab};
 use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Card, Loaded, MessageLine, VideoDetail};
 use crate::paths;
@@ -34,7 +34,7 @@ pub(crate) struct CachedPage {
     pub at: u64,
     pub page_no: u32,
     pub keyword: String,
-    pub tab: usize,
+    pub tab: PageTab,
 }
 
 /// A page as it is written to disk: the same shape as [`CachedPage`], but
@@ -45,7 +45,7 @@ struct CachedPageRef<'a, L: Serialize> {
     at: u64,
     page_no: u32,
     keyword: &'a str,
-    tab: usize,
+    tab: PageTab,
 }
 
 /// The borrowed form of [`Loaded::Video`] for [`Cache::store_video`].
@@ -186,7 +186,7 @@ impl Cache {
             at: now(),
             page_no: 1,
             keyword: "",
-            tab: 0,
+            tab: PageTab::None,
         };
         self.write_entry(&keys::homepage_key(author), &page);
     }
@@ -197,7 +197,7 @@ impl Cache {
             at: now(),
             page_no: 0,
             keyword: "",
-            tab: 0,
+            tab: PageTab::None,
         };
         self.write_entry(&keys::video_key(&detail.id), &page);
     }
@@ -239,7 +239,7 @@ impl Cache {
             at: now(),
             page_no,
             keyword: "",
-            tab: 0,
+            tab: PageTab::None,
         };
         self.write_entry(key, &page);
     }
@@ -375,7 +375,7 @@ mod tests {
     use crate::cache::keys;
     use crate::model::page::Page;
 
-    fn request(page: Page, page_no: u32, keyword: &str, tab: usize) -> PageRequest {
+    fn request(page: Page, page_no: u32, keyword: &str, tab: PageTab) -> PageRequest {
         PageRequest {
             page,
             page_no,
@@ -396,7 +396,7 @@ mod tests {
         let dir = test_dir("basic");
         let cache = Cache::in_dir(dir.clone());
 
-        let req = request(Page::Popular, 2, "", 0);
+        let req = request(Page::Popular, 2, "", PageTab::None);
         assert!(cache.load_page(&req).is_none());
 
         let card = Card {
@@ -478,7 +478,7 @@ mod tests {
             at: now().saturating_sub(cache.ttl().as_secs() + 30),
             page_no: 0,
             keyword: String::new(),
-            tab: 0,
+            tab: PageTab::None,
         };
         write_in(&dir, &key, &page);
         cache.restart_video(&ContentId::bilibili("BV1xx411c7mD", 1));
@@ -501,7 +501,7 @@ mod tests {
             at: now().saturating_sub(240),
             page_no: 0,
             keyword: String::new(),
-            tab: 0,
+            tab: PageTab::None,
         };
         write_in(&dir, &key, &page);
         cache.touch_video(&ContentId::bilibili("BV1xx411c7mD", 1));

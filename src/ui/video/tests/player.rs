@@ -431,7 +431,7 @@ impl Provider for Restricted {
         _page: crate::model::page::Page,
         _page_no: u32,
         _keyword: String,
-        _tab: usize,
+        _tab: crate::model::page::PageTab,
     ) -> Answer<Loaded> {
         Box::pin(async { Err(crate::api::ApiError::Message("unsupported".into())) })
     }

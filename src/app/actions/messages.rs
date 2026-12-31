@@ -2,7 +2,7 @@
 
 use crate::App;
 use crate::action::Action;
-use crate::model::page::{Page, PageRequest};
+use crate::model::page::{MessageTab, Page, PageRequest, PageTab};
 
 /// Send a private message and reload the thread and session list afterwards.
 /// The sent message is not in the cached log, so both entries are dropped.
@@ -19,7 +19,7 @@ pub(crate) fn send(app: &App, talker: i64, text: &str) {
                 page: Page::Messages,
                 page_no: 1,
                 keyword: String::new(),
-                tab: 0,
+                tab: PageTab::Messages(MessageTab::Sessions),
             });
             let _ = actions.send(Action::LoadPage);
         }

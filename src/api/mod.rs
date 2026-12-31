@@ -5,7 +5,7 @@
 //! in `model`; the API-only extras are re-exported here.
 
 use crate::model::Loaded;
-use crate::model::page::Page;
+use crate::model::page::{Page, PageTab};
 use bili::BiliClient;
 use std::sync::atomic::{AtomicBool, Ordering};
 
@@ -79,20 +79,26 @@ pub(crate) async fn fetch_page(
     page: Page,
     page_no: u32,
     keyword: &str,
-    tab: usize,
+    tab: PageTab,
 ) -> Result<Loaded, ApiError> {
     ensure_device(client).await;
     match page {
         Page::Recommend => pages::recommend(client).await,
         Page::Popular => pages::popular(client, page_no).await,
         Page::Search => pages::search(client, keyword, page_no).await,
-        Page::History => pages::history(client, tab).await,
+        Page::History => match tab {
+            PageTab::History(tab) => pages::history(client, tab).await,
+            _ => Err(ApiError::Message("历史页面请求缺少历史标签".into())),
+        },
         Page::Following => pages::following(client, page_no).await,
         Page::Favorites => pages::favorites(client).await,
         // The download page is local state; the controller never asks a
         // provider for it, but the page enum still routes here exhaustively.
         Page::Download => Ok(Loaded::Download),
         Page::Mine => pages::mine(client).await,
-        Page::Messages => pages::messages(client, tab).await,
+        Page::Messages => match tab {
+            PageTab::Messages(tab) => pages::messages(client, tab).await,
+            _ => Err(ApiError::Message("消息页面请求缺少消息标签".into())),
+        },
     }
 }

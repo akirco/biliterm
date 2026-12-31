@@ -2,6 +2,7 @@
 
 use crate::api::{ApiError, expect_data};
 use crate::model::Card;
+use crate::model::page::HistoryTab;
 use crate::model::source::{AuthorId, ContentId};
 use crate::text::{clean, normalize_pic, parse_clock};
 use bili::BiliClient;
@@ -35,8 +36,11 @@ pub(crate) async fn fetch_search(
     Ok(cards)
 }
 
-pub(crate) async fn fetch_history(client: &BiliClient, tab: usize) -> Result<Vec<Card>, ApiError> {
-    if tab == 1 {
+pub(crate) async fn fetch_history(
+    client: &BiliClient,
+    tab: HistoryTab,
+) -> Result<Vec<Card>, ApiError> {
+    if tab == HistoryTab::WatchLater {
         let response = client.history().toview_list().await?;
         let data = expect_data(response, "稍后再看")?;
         Ok(data

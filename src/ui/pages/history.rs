@@ -1,5 +1,6 @@
 use crate::action::Action;
 use crate::model::Card;
+use crate::model::page::HistoryTab;
 use crate::ui::components::{Tab, add_notice};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::results_view;
@@ -11,16 +12,18 @@ pub(crate) fn render_history(ctx: &ViewContext, cards: &[Arc<Card>], notice: Opt
     let theme = ctx.tui.theme();
     let current = ctx.page.history_tab;
     let tab_bar = View::new(&ctx.tui).row().justify(Justify::Center).gap(2);
-    for (index, (name, width)) in [("历史", 4usize), ("稍后再看", 8)].into_iter().enumerate()
-    {
-        let tab = Tab::new(&ctx.tui, theme, name, index == current, width);
-        tab.hover(theme);
+    for (tab, name, width) in [
+        (HistoryTab::History, "历史", 4usize),
+        (HistoryTab::WatchLater, "稍后再看", 8),
+    ] {
+        let view = Tab::new(&ctx.tui, theme, name, tab == current, width);
+        view.hover(theme);
 
         let actions = ctx.actions.clone();
-        tab.view.on_click(move |_cx, _event| {
-            let _ = actions.send(Action::SetHistoryTab(index));
+        view.view.on_click(move |_cx, _event| {
+            let _ = actions.send(Action::SetHistoryTab(tab));
         });
-        tab_bar.add(&tab.view);
+        tab_bar.add(&view.view);
     }
     ctx.ui.layout.content.add(&tab_bar);
 

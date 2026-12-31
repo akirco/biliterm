@@ -5,7 +5,7 @@ use super::{Answer, Provider};
 use crate::api::ApiError;
 use crate::api::auth::{LoginPoll, LoginQr};
 use crate::api::video::VideoPayload;
-use crate::model::page::Page;
+use crate::model::page::{Page, PageTab};
 use crate::model::source::{AuthorId, Capabilities, ContentId, Source};
 use crate::model::{Card, Loaded, MessageLine, VideoComment};
 use bili::BiliClient;
@@ -48,7 +48,7 @@ impl Provider for BiliProvider {
         Capabilities::bilibili()
     }
 
-    fn page(&self, page: Page, page_no: u32, keyword: String, tab: usize) -> Answer<Loaded> {
+    fn page(&self, page: Page, page_no: u32, keyword: String, tab: PageTab) -> Answer<Loaded> {
         let client = self.client.clone();
         Box::pin(async move { crate::api::fetch_page(&client, page, page_no, &keyword, tab).await })
     }

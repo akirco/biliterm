@@ -10,7 +10,7 @@ use std::time::{SystemTime, UNIX_EPOCH};
 /// Bumped when the stored shape changes. An older entry deserializes with the
 /// new fields empty and would be served as if it were complete, so a mismatch
 /// drops the whole cache: it is disposable.
-const SCHEMA: u32 = 4;
+const SCHEMA: u32 = 5;
 
 /// Seconds since the Unix epoch, used instead of `Instant` because the
 /// timestamp has to survive a restart.

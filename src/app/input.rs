@@ -6,7 +6,7 @@
 use super::App;
 use crate::action::Action;
 use crate::model::Card;
-use crate::model::page::Page;
+use crate::model::page::{DownloadTab, Page};
 
 impl App {
     /// Send one view-to-controller message.
@@ -106,7 +106,7 @@ impl App {
         self.ui.active_cards()
     }
 
-    pub(crate) fn download_tab(&self) -> usize {
+    pub(crate) fn download_tab(&self) -> DownloadTab {
         self.page.borrow().download_tab()
     }
 

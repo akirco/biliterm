@@ -39,7 +39,7 @@ fn the_message_page_shows_the_four_tabs_and_notices() {
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Messages));
-        page.set_message_tab(1);
+        page.set_message_tab(MessageTab::Replies);
     }
     let items = [crate::model::NoticeItem {
         who: "甲".to_string(),
@@ -66,7 +66,7 @@ fn a_long_reply_wraps_instead_of_being_cut_off() {
     {
         let mut page = f.ctx.page.borrow_mut();
         page.enter(Screen::List(Page::Messages));
-        page.set_message_tab(1);
+        page.set_message_tab(MessageTab::Replies);
     }
     let detail = format!("{}结尾标记", "这是一条很长的回复内容。".repeat(12));
     let items = [crate::model::NoticeItem {

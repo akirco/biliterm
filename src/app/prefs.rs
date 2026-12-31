@@ -161,8 +161,8 @@ impl App {
     pub(crate) fn toggle_sidebar(&self) {
         self.cycle_nav_position();
         let page = self.page.borrow();
-        let settings_open =
-            page.screen() == crate::model::page::Screen::List(Page::Mine) && page.mine_tab() == 1;
+        let settings_open = page.screen() == crate::model::page::Screen::List(Page::Mine)
+            && page.mine_tab() == crate::model::page::MineTab::Settings;
         drop(page);
         if settings_open {
             self.repaint_current();

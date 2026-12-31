@@ -13,7 +13,7 @@
 use crate::api::ApiError;
 use crate::api::auth::{LoginPoll, LoginQr};
 use crate::api::video::VideoPayload;
-use crate::model::page::Page;
+use crate::model::page::{Page, PageTab};
 use crate::model::source::{AuthorId, Capabilities, ContentId, Source};
 use crate::model::{Card, Loaded, MessageLine, VideoComment};
 use std::future::Future;
@@ -42,7 +42,7 @@ pub(crate) trait Provider: Send + Sync {
     }
 
     /// A sidebar page, with its login gate.
-    fn page(&self, page: Page, page_no: u32, keyword: String, tab: usize) -> Answer<Loaded>;
+    fn page(&self, page: Page, page_no: u32, keyword: String, tab: PageTab) -> Answer<Loaded>;
     /// A user's homepage, which the 我的 page's layout draws.
     fn user(&self, author: AuthorId) -> Answer<Loaded>;
     fn user_videos(&self, author: AuthorId, page: u32) -> Answer<Vec<Card>>;

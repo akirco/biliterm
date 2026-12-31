@@ -6,7 +6,7 @@
 //! (and possibly seeing the deleted entry again while the server catches up).
 
 use crate::App;
-use crate::model::page::{Page, PageRequest, Screen};
+use crate::model::page::{DownloadTab, HistoryTab, Page, PageRequest, PageTab, Screen};
 use crate::model::source::ContentId;
 use crate::model::{Card, Loaded};
 use crate::ui::notify_toast;
@@ -56,7 +56,7 @@ fn delete_history(app: &App, card: Card) {
     let id = card.id;
     let remove_id = id.clone();
     let future = async move {
-        if tab == 1 {
+        if tab == HistoryTab::WatchLater {
             provider.delete_toview(id).await
         } else {
             provider.delete_history(id).await
@@ -105,7 +105,7 @@ fn delete_favorite(app: &App, card: Card) {
                     page: Page::Favorites,
                     page_no,
                     keyword: String::new(),
-                    tab: 0,
+                    tab: PageTab::None,
                 });
                 app.ui.remove_card(&app.tui, &remove_id, "收藏夹为空");
                 notify_toast(&app.tui, &toast, "已删除");
@@ -138,7 +138,7 @@ pub(crate) fn download(app: &App, id: &ContentId) {
     // needs the centered empty notice, so both redraw the page. Other finished
     // cards leave in place, keeping the scroll position.
     let empty_tab = app.downloads.borrow().downloaded().is_empty();
-    if tab == 0 || was_active || empty_tab {
+    if tab == DownloadTab::Active || was_active || empty_tab {
         crate::app::load::load(app);
     } else {
         app.ui.remove_card(&app.tui, id, "还没有已下载的视频");

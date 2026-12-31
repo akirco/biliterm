@@ -4,7 +4,7 @@
 use crate::App;
 use crate::api::{Answer, Provider};
 use crate::model::Card;
-use crate::model::page::Page;
+use crate::model::page::{Page, PageTab};
 use crate::model::source::{AuthorId, ContentId};
 use crate::model::{Loaded, MessageLine};
 use crate::settings::StyleMode;
@@ -66,7 +66,7 @@ pub(crate) struct Fake {
 }
 
 impl Provider for Fake {
-    fn page(&self, _page: Page, _page_no: u32, _keyword: String, _tab: usize) -> Answer<Loaded> {
+    fn page(&self, _page: Page, _page_no: u32, _keyword: String, _tab: PageTab) -> Answer<Loaded> {
         Box::pin(std::future::ready(Ok(Loaded::Notice(String::new()))))
     }
 

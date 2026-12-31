@@ -4,6 +4,7 @@
 use super::cards::{card_popular, card_recommend, fetch_history, fetch_search, fetch_user_videos};
 use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use super::{ApiError, expect_data};
+use crate::model::page::{HistoryTab, MessageTab};
 use crate::model::source::AuthorId;
 use crate::model::{Folder, FollowUser, Loaded, Profile};
 use bili::BiliClient;
@@ -59,7 +60,7 @@ pub(super) async fn search(
     ))
 }
 
-pub(super) async fn history(client: &BiliClient, tab: usize) -> Result<Loaded, ApiError> {
+pub(super) async fn history(client: &BiliClient, tab: HistoryTab) -> Result<Loaded, ApiError> {
     if !client.is_logged_in() {
         return Ok(needs_login("观看历史"));
     }
@@ -167,15 +168,15 @@ async fn profile(
     })))
 }
 
-pub(super) async fn messages(client: &BiliClient, tab: usize) -> Result<Loaded, ApiError> {
+pub(super) async fn messages(client: &BiliClient, tab: MessageTab) -> Result<Loaded, ApiError> {
     if !client.is_logged_in() {
         return Ok(needs_login("消息"));
     }
     match tab {
-        1 => Ok(Loaded::Notices(fetch_replies(client).await?)),
-        2 => Ok(Loaded::Notices(fetch_likes(client).await?)),
-        3 => Ok(Loaded::Notices(fetch_fans(client).await?)),
-        _ => Ok(Loaded::Messages(fetch_sessions(client).await?)),
+        MessageTab::Replies => Ok(Loaded::Notices(fetch_replies(client).await?)),
+        MessageTab::Likes => Ok(Loaded::Notices(fetch_likes(client).await?)),
+        MessageTab::Followers => Ok(Loaded::Notices(fetch_fans(client).await?)),
+        MessageTab::Sessions => Ok(Loaded::Messages(fetch_sessions(client).await?)),
     }
 }
 

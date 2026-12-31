@@ -142,7 +142,7 @@ mod tests {
             _page: crate::model::page::Page,
             _page_no: u32,
             _keyword: String,
-            _tab: usize,
+            _tab: crate::model::page::PageTab,
         ) -> crate::api::Answer<crate::model::Loaded> {
             Box::pin(std::future::ready(Ok(crate::model::Loaded::Notice(
                 String::new(),

@@ -1,7 +1,7 @@
 //! The list screen state: which sidebar page is showing, its page number, and
 //! the selection each page keeps.
 
-use crate::model::page::{Page, Screen};
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, Page, Screen};
 use crate::model::source::AuthorId;
 use crate::model::view::PageView;
 use crate::model::{Loaded, Thread};
@@ -34,13 +34,10 @@ pub struct PageState {
     screen: Screen,
     page_no: u32,
     keyword: Rc<str>,
-    history_tab: usize,
-    /// The 下载 page's tab: 0 下载中, 1 已下载.
-    download_tab: usize,
-    /// The 消息 page's tab: 0 私信, 1 回复与@, 2 收到喜欢, 3 新增粉丝.
-    message_tab: usize,
-    /// The 我的 page's tab: 0 for the profile, 1 for the settings.
-    mine_tab: usize,
+    history_tab: HistoryTab,
+    download_tab: DownloadTab,
+    message_tab: MessageTab,
+    mine_tab: MineTab,
     /// Bumped for every list load, so an old answer cannot overwrite a page
     /// the user already left.
     generation: Generation,
@@ -67,10 +64,10 @@ impl Default for PageState {
             screen: Screen::List(Page::Recommend),
             page_no: 1,
             keyword: Rc::from(""),
-            history_tab: 0,
-            download_tab: 0,
-            message_tab: 0,
-            mine_tab: 0,
+            history_tab: HistoryTab::default(),
+            download_tab: DownloadTab::default(),
+            message_tab: MessageTab::default(),
+            mine_tab: MineTab::default(),
             generation: Generation::default(),
             last_loaded: None,
             last_loaded_page: None,
@@ -121,19 +118,19 @@ impl PageState {
         &self.keyword
     }
 
-    pub(crate) fn history_tab(&self) -> usize {
+    pub(crate) fn history_tab(&self) -> HistoryTab {
         self.history_tab
     }
 
-    pub(crate) fn download_tab(&self) -> usize {
+    pub(crate) fn download_tab(&self) -> DownloadTab {
         self.download_tab
     }
 
-    pub(crate) fn message_tab(&self) -> usize {
+    pub(crate) fn message_tab(&self) -> MessageTab {
         self.message_tab
     }
 
-    pub(crate) fn mine_tab(&self) -> usize {
+    pub(crate) fn mine_tab(&self) -> MineTab {
         self.mine_tab
     }
 
@@ -185,7 +182,7 @@ impl PageState {
         self.screen = Screen::List(page);
         self.page_no = 1;
         if page == Page::Download {
-            self.download_tab = 0;
+            self.download_tab = DownloadTab::Active;
         }
     }
 
@@ -205,20 +202,20 @@ impl PageState {
         self.page_no = 1;
     }
 
-    pub(crate) fn set_history_tab(&mut self, index: usize) {
-        self.history_tab = index;
+    pub(crate) fn set_history_tab(&mut self, tab: HistoryTab) {
+        self.history_tab = tab;
     }
 
-    pub(crate) fn set_download_tab(&mut self, index: usize) {
-        self.download_tab = index;
+    pub(crate) fn set_download_tab(&mut self, tab: DownloadTab) {
+        self.download_tab = tab;
     }
 
-    pub(crate) fn set_message_tab(&mut self, index: usize) {
-        self.message_tab = index;
+    pub(crate) fn set_message_tab(&mut self, tab: MessageTab) {
+        self.message_tab = tab;
     }
 
-    pub(crate) fn set_mine_tab(&mut self, index: usize) {
-        self.mine_tab = index;
+    pub(crate) fn set_mine_tab(&mut self, tab: MineTab) {
+        self.mine_tab = tab;
     }
 
     /// Mark a new request for the current screen.
@@ -285,7 +282,7 @@ impl PageState {
     /// Open the 消息 page on a conversation, starting on the 私信 tab.
     pub(crate) fn open_message(&mut self, thread: Thread) {
         self.select_thread(thread);
-        self.message_tab = 0;
+        self.message_tab = MessageTab::Sessions;
     }
 
     /// Turn one page of the selected followed user's uploads.

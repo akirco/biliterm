@@ -6,6 +6,7 @@
 //! controller importing it from the view's state.
 
 use crate::model::Card;
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab};
 use crate::model::source::{AuthorId, Capabilities, ContentId};
 use crate::model::view::{CommentSort, DetailTab};
 use crate::quality::Quality;
@@ -33,10 +34,10 @@ pub(crate) enum Action {
     // List pages.
     SubmitSearch(String),
     ClearSearch,
-    SetHistoryTab(usize),
-    SetDownloadTab(usize),
-    SetMessageTab(usize),
-    SetMineTab(usize),
+    SetHistoryTab(HistoryTab),
+    SetDownloadTab(DownloadTab),
+    SetMessageTab(MessageTab),
+    SetMineTab(MineTab),
     SelectFollowing(usize),
     SelectFolder(i64),
     SelectThread(i64),

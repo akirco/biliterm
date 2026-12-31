@@ -2,13 +2,15 @@
 
 use super::fetch;
 use crate::App;
-use crate::model::page::{Page, Screen};
+use crate::model::page::{MessageTab, Page, Screen};
 use opentui::prelude::View;
 
 pub(super) fn load(app: &App, right: &View) {
     let thread = {
         let page_state = app.page.borrow();
-        if page_state.screen() != Screen::List(Page::Messages) || page_state.message_tab() != 0 {
+        if page_state.screen() != Screen::List(Page::Messages)
+            || page_state.message_tab() != MessageTab::Sessions
+        {
             return;
         }
         let Some(thread) = page_state.message() else {

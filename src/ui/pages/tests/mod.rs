@@ -3,6 +3,7 @@
 
 use super::*;
 use crate::api::Provider;
+use crate::model::page::{DownloadTab, HistoryTab, MessageTab, MineTab, PageTab};
 use crate::model::source::AuthorId;
 use crate::model::{FollowUser, MessageThread, Profile};
 use crate::settings::StyleMode;

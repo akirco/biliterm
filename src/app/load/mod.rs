@@ -13,7 +13,7 @@ pub(crate) mod video_extras;
 use crate::App;
 use crate::app::page::Generation;
 use crate::model::Loaded;
-use crate::model::page::{Page, Screen};
+use crate::model::page::{Page, PageTab, Screen};
 use crate::ui::render;
 use opentui::prelude::*;
 use std::future::Future;
@@ -96,9 +96,9 @@ fn load_inner(app: &App, force: bool) {
     let (screen, page_no, keyword, tab) = {
         let page_state = app.page.borrow();
         let tab = match page_state.screen() {
-            Screen::List(Page::Messages) => page_state.message_tab(),
-            Screen::List(Page::Download) => page_state.download_tab(),
-            _ => page_state.history_tab(),
+            Screen::List(Page::Messages) => PageTab::Messages(page_state.message_tab()),
+            Screen::List(Page::History) => PageTab::History(page_state.history_tab()),
+            _ => PageTab::None,
         };
         (
             page_state.screen(),
