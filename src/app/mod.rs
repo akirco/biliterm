@@ -105,12 +105,16 @@ fn playback_service(
     let client = client.clone();
     PlaybackService::new(
         move |id, cid, quality| {
-            crate::playback::start(&tui, &client, provider.clone(), id, cid, quality)
+            let tui = tui.clone();
+            crate::playback::start(&client, provider.clone(), id, cid, quality, move |future| {
+                let _ = tui.spawn(future, |_cx, ()| {});
+            })
         },
         crate::playback::stop,
         crate::playback::local,
         |tui, stream, done| {
-            crate::playback::when_more(tui, stream, move |tui, met| done(tui, met));
+            let future = crate::playback::wait_more(stream.clone());
+            let _ = tui.spawn(future, move |cx, met| done(cx.app(), met));
         },
     )
 }

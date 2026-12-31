@@ -85,8 +85,8 @@ impl App {
             let Some(card) = self.downloads.borrow_mut().next_pending(limit) else {
                 return;
             };
+            let tui = self.tui.clone();
             let stream = crate::playback::start_save(
-                &self.tui,
                 &self.client,
                 self.provider(),
                 card.id.clone(),
@@ -94,6 +94,9 @@ impl App {
                 // Ask for the highest quality the app knows; playurl returns the
                 // best rendition the account and the video actually allow.
                 Quality::P1080.qn(),
+                move |future| {
+                    let _ = tui.spawn(future, |_cx, ()| {});
+                },
             );
             // Already on disk from an earlier session: nothing to wait for.
             if stream.is_complete() {
@@ -105,7 +108,8 @@ impl App {
                 .borrow_mut()
                 .start_active(id.clone(), stream.clone());
             let weak = self.weak();
-            crate::playback::when_complete(&self.tui, &stream, move |_app, complete| {
+            let future = crate::playback::wait_complete(stream);
+            let _ = self.tui.spawn(future, move |_cx, complete| {
                 if let Some(app) = weak.upgrade() {
                     app.downloads.borrow_mut().finish_active(&id, complete);
                     app.pump_downloads();

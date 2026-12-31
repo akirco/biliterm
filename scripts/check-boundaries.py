@@ -163,8 +163,8 @@ for path in each(
 ):
     check(
         path,
-        ["crate::ui", "crate::app"],
-        "data/adapter module must not depend on ui or app",
+        ["crate::ui", "crate::app", "opentui"],
+        "data/adapter module must not depend on ui, app, or the UI runtime",
     )
 
 # The model is the bottom of the graph.

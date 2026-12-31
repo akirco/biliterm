@@ -1,11 +1,11 @@
 //! Starting a download, resuming one, and stopping it.
 
+use super::Task;
 use crate::api::Provider;
 use crate::model::provider::ContentId;
 use crate::model::stream::Stream;
 use crate::paths;
 use bili::BiliClient;
-use opentui::prelude::*;
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
@@ -211,15 +211,14 @@ fn prune(keep: &PathBuf) {
 
 /// Start a download, or pick up the one an earlier visit left behind.
 pub(crate) fn start(
-    app: &App,
     client: &BiliClient,
     provider: Arc<dyn Provider>,
     id: ContentId,
     cid: i64,
     quality: u8,
+    spawn: impl FnOnce(Task),
 ) -> Arc<Stream> {
-    spawn(
-        app,
+    spawn_download(
         client,
         provider,
         &paths::video_dir(),
@@ -227,20 +226,20 @@ pub(crate) fn start(
         cid,
         quality,
         true,
+        spawn,
     )
 }
 
 /// Download a queued video into the user's download folder.
 pub(crate) fn start_save(
-    app: &App,
     client: &BiliClient,
     provider: Arc<dyn Provider>,
     id: ContentId,
     cid: i64,
     quality: u8,
+    spawn: impl FnOnce(Task),
 ) -> Arc<Stream> {
-    spawn(
-        app,
+    spawn_download(
         client,
         provider,
         &paths::download_dir(),
@@ -248,12 +247,12 @@ pub(crate) fn start_save(
         cid,
         quality,
         false,
+        spawn,
     )
 }
 
 #[allow(clippy::too_many_arguments)]
-fn spawn(
-    app: &App,
+fn spawn_download(
     client: &BiliClient,
     provider: Arc<dyn Provider>,
     dir: &std::path::Path,
@@ -261,6 +260,7 @@ fn spawn(
     cid: i64,
     quality: u8,
     prune_dir: bool,
+    spawn: impl FnOnce(Task),
 ) -> Arc<Stream> {
     let (path, marker) = file_paths(dir, &id, cid, quality);
     let stream = Arc::new(Stream {
@@ -294,7 +294,7 @@ fn spawn(
     let client = client.clone();
     let handle = stream.clone();
     let future = async move { download(&client, provider, &handle, cid, quality).await };
-    let _ = app.spawn(future, |_cx, ()| {});
+    spawn(Box::pin(future));
     stream
 }
 
