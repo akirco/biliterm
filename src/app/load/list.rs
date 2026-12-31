@@ -27,8 +27,7 @@ pub(super) fn load(
     }
     // The download page is local state, not a provider request.
     if page == Page::Download {
-        let cards = app.downloads.borrow().cards();
-        present(app, &Rc::new(Loaded::Cards(cards)));
+        present(app, &Rc::new(Loaded::Download));
         return;
     }
     let request = PageRequest {

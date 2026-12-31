@@ -3,16 +3,14 @@
 //! currently running; the 已下载 tab lists the finished files.
 
 use crate::action::Action;
-use crate::model::Card;
 use crate::ui::components::{DownloadItem, Tab};
 use crate::ui::context::ViewContext;
 use crate::ui::layouts::Grid;
 use crate::ui::style::titled_panel;
 use opentui::prelude::*;
-use std::sync::Arc;
 use std::time::Duration;
 
-pub(crate) fn render_downloads(ctx: &ViewContext, _cards: &[Arc<Card>]) {
+pub(crate) fn render_downloads(ctx: &ViewContext) {
     let theme = ctx.tui.theme();
     if let Some(timer) = ctx.ui.slots.download_timer.borrow_mut().take() {
         ctx.tui.cancel_timer(timer);

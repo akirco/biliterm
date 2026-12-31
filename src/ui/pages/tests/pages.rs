@@ -150,7 +150,7 @@ fn the_download_page_lists_only_active_downloads_in_the_progress_tab() {
         queue.add(card("BV2", "第二个下载"));
         queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
     assert!(screen.contains("下载中"), "{screen}");
     assert!(screen.contains("已下载"), "{screen}");
@@ -185,7 +185,7 @@ fn the_active_download_draws_a_progress_bar() {
         queue.add(card("BV1", "正在下载"));
         queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
     assert!(screen.contains("正在下载"), "{screen}");
     assert!(screen.contains("25%"), "{screen}");
@@ -203,7 +203,7 @@ fn parallel_downloads_each_get_a_progress_bar() {
         queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
         queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(3, 4)));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
     assert!(screen.contains("第一个"), "{screen}");
     assert!(screen.contains("第二个"), "{screen}");
@@ -227,7 +227,7 @@ fn the_downloaded_tab_lists_finished_downloads() {
         queue.add(card("BV2", "正在下载"));
         queue.set_active_for_test(1, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
     assert!(screen.contains("已经下好"), "{screen}");
     assert!(
@@ -262,7 +262,7 @@ fn the_downloaded_tab_deletes_with_r_and_the_card_button() {
         queue.add(card("BVdel2", "第二个下载"));
         queue.mark_completed(&crate::model::source::ContentId::bilibili("BVdel2", 1));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     f.app.render();
     let screen = f.app.render().text();
     assert!(
@@ -322,7 +322,7 @@ fn the_delete_button_lights_up_in_filled_mode() {
         queue.add(card("BVfill", "填充模式下载"));
         queue.mark_completed(&crate::model::source::ContentId::bilibili("BVfill", 1));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "删").expect("delete button");
     let idle = capture.cell(x, y).expect("cell").bg;
@@ -385,7 +385,7 @@ fn n_and_p_page_the_downloaded_list() {
             queue.mark_completed(&crate::model::source::ContentId::bilibili(&bvid, 1));
         }
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     f.app.render();
     let grid = f
         .ctx
@@ -472,7 +472,7 @@ fn the_cancel_button_removes_the_active_download() {
         queue.add(card("BVcancel", "测试下载项"));
         queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
     }
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let capture = f.app.render();
     let (x, y) = find_cell(&capture, "取").expect("the cancel button");
     f.app.click(x as u16, y as u16);
@@ -495,7 +495,7 @@ fn the_cancel_button_removes_the_active_download() {
 fn an_empty_download_queue_says_so() {
     let f = fixture();
     f.ctx.page.borrow_mut().enter(Screen::List(Page::Download));
-    render(&f.ctx.view_context(), &Loaded::Cards(Vec::new()));
+    render(&f.ctx.view_context(), &Loaded::Download);
     let screen = f.app.render().text();
     assert!(screen.contains("下载中"), "{screen}");
     assert!(screen.contains("已下载"), "{screen}");

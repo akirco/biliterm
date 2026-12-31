@@ -93,12 +93,13 @@ fn render_list(ctx: &ViewContext, page: Page, loaded: &Loaded) {
         (Page::Mine, Loaded::Profile(profile)) => render_mine(ctx, profile),
         (Page::Search, Loaded::Cards(cards)) => render_search(ctx, cards, None),
         (Page::History, Loaded::Cards(cards)) => render_history(ctx, cards, None),
-        (Page::Download, Loaded::Cards(cards)) => render_downloads(ctx, cards),
+        (Page::Download, Loaded::Download) => render_downloads(ctx),
         // A notice stands in for whatever the page would have drawn, so an
         // empty list is enough for the two pages that take one.
         (Page::Search, Loaded::Notice(note)) => render_search(ctx, &[], Some(note)),
         (Page::History, Loaded::Notice(note)) => render_history(ctx, &[], Some(note)),
         (_, Loaded::Notice(note)) => notice(note),
+        (Page::Download, other) => mismatch(Screen::List(page), other),
         (_, Loaded::Cards(cards)) => main_grid(ctx, &ctx.ui.layout.content, cards),
         (page, other) => mismatch(Screen::List(page), other),
     }

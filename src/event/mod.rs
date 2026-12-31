@@ -293,10 +293,7 @@ mod tests {
             queue.add(card);
             queue.set_active_for_test(0, Arc::new(crate::model::stream::Stream::test_stream(1, 4)));
         }
-        crate::ui::render(
-            &app.view_context(),
-            &crate::model::Loaded::Cards(app.downloads.borrow().cards()),
-        );
+        crate::ui::render(&app.view_context(), &crate::model::Loaded::Download);
         tui.render();
         assert!(tui.render().text().contains("要删掉的下载"));
         tui.press("shift+r");

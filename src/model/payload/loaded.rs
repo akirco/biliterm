@@ -16,6 +16,8 @@ pub enum Loaded {
     Messages(Vec<MessageThread>),
     Notices(Vec<NoticeItem>),
     Notice(String),
+    /// The local download page; the view reads the live queue from its context.
+    Download,
 }
 
 // The payload is moved into and out of Rc on every load, so keep the enum
