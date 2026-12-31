@@ -29,77 +29,72 @@ fn finish_toggle(app: &App, video: &ContentId, flag: Flag, value: bool, message:
     crate::app::load::video_extras::refresh(app);
 }
 
-pub(crate) fn toggle_like(app: &App, video: &ContentId) {
-    if !app.ensure_login() {
-        return;
-    }
-    let current = known_actions(app, video).liked;
-    let next = !current;
+fn toggle_flag(
+    app: &App,
+    video: &ContentId,
+    flag: Flag,
+    next: bool,
+    message: &'static str,
+    request: impl FnOnce(std::sync::Arc<dyn crate::api::Provider>, ContentId) -> crate::api::Answer<()>,
+) {
     let provider = app.provider();
     let weak = app.weak();
-    let video_for_request = video.clone();
     let video_for_done = video.clone();
-    let future = async move { provider.like(video_for_request, next).await };
+    let future = request(provider, video.clone());
     let _ = app.tui.spawn(future, move |_cx, result| {
         if result.is_err() {
             return;
         }
         if let Some(app) = weak.upgrade() {
-            finish_toggle(
-                &app,
-                &video_for_done,
-                Flag::Liked,
-                next,
-                if next { "已点赞" } else { "已取消点赞" },
-            );
+            finish_toggle(&app, &video_for_done, flag, next, message);
         }
     });
+}
+
+pub(crate) fn toggle_like(app: &App, video: &ContentId) {
+    if !app.ensure_login() {
+        return;
+    }
+    let next = !known_actions(app, video).liked;
+    let message = if next { "已点赞" } else { "已取消点赞" };
+    toggle_flag(
+        app,
+        video,
+        Flag::Liked,
+        next,
+        message,
+        move |provider, id| provider.like(id, next),
+    );
 }
 
 pub(crate) fn coin(app: &App, video: &ContentId) {
     if !app.ensure_login() {
         return;
     }
-    let provider = app.provider();
-    let weak = app.weak();
-    let video_for_request = video.clone();
-    let video_for_done = video.clone();
-    let future = async move { provider.coin(video_for_request).await };
-    let _ = app.tui.spawn(future, move |_cx, result| {
-        if result.is_err() {
-            return;
-        }
-        if let Some(app) = weak.upgrade() {
-            finish_toggle(&app, &video_for_done, Flag::Coined, true, "已投币");
-        }
-    });
+    toggle_flag(
+        app,
+        video,
+        Flag::Coined,
+        true,
+        "已投币",
+        |provider, id| provider.coin(id),
+    );
 }
 
 pub(crate) fn toggle_favorite(app: &App, video: &ContentId) {
     if !app.ensure_login() {
         return;
     }
-    let current = known_actions(app, video).favorited;
-    let next = !current;
-    let provider = app.provider();
-    let weak = app.weak();
-    let video_for_request = video.clone();
-    let video_for_done = video.clone();
-    let future = async move { provider.favorite(video_for_request, next).await };
-    let _ = app.tui.spawn(future, move |_cx, result| {
-        if result.is_err() {
-            return;
-        }
-        if let Some(app) = weak.upgrade() {
-            finish_toggle(
-                &app,
-                &video_for_done,
-                Flag::Favorited,
-                next,
-                if next { "已收藏" } else { "已取消收藏" },
-            );
-        }
-    });
+    let next = !known_actions(app, video).favorited;
+    let message = if next { "已收藏" } else { "已取消收藏" };
+    toggle_flag(
+        app,
+        video,
+        Flag::Favorited,
+        next,
+        message,
+        move |provider, id| provider.favorite(id, next),
+    );
 }
 
 pub(crate) fn toggle_follow(app: &App, video: &ContentId, author: &AuthorId) {
@@ -108,30 +103,20 @@ pub(crate) fn toggle_follow(app: &App, video: &ContentId, author: &AuthorId) {
     }
     let actions = known_actions(app, video);
     let cached_following = actions.following.unwrap_or(false);
-    let current = Flag::Following.get(actions, cached_following);
-    let next = !current;
-    let provider = app.provider();
-    let weak = app.weak();
+    let next = !Flag::Following.get(actions, cached_following);
+    let message = if next { "已关注" } else { "已取消关注" };
     let author_for_request = author.clone();
-    let video_for_done = video.clone();
-    let future = async move { provider.follow(author_for_request, next).await };
-    let _ = app.tui.spawn(future, move |_cx, result| {
-        if result.is_err() {
-            return;
-        }
-        if let Some(app) = weak.upgrade() {
-            finish_toggle(
-                &app,
-                &video_for_done,
-                Flag::Following,
-                next,
-                if next { "已关注" } else { "已取消关注" },
-            );
-        }
-    });
+    toggle_flag(
+        app,
+        video,
+        Flag::Following,
+        next,
+        message,
+        move |provider, _| provider.follow(author_for_request, next),
+    );
 }
 
-pub(crate) fn add_toview(app: &App, video: &ContentId) {
+pub(crate) fn add_to_view(app: &App, video: &ContentId) {
     if !app.ensure_login() {
         return;
     }

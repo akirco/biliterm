@@ -91,7 +91,7 @@ pub(crate) enum Action {
         author: AuthorId,
         following: bool,
     },
-    AddToview {
+    AddToView {
         video: Arc<ContentId>,
     },
     AddComment {
@@ -140,7 +140,7 @@ impl Action {
             Action::Coin { .. } => capabilities.coin,
             Action::ToggleFavorite { .. } => capabilities.favorite,
             Action::ToggleFollow { .. } | Action::SetUserFollowing { .. } => capabilities.follow,
-            Action::AddToview { .. } => capabilities.watch_later,
+            Action::AddToView { .. } => capabilities.watch_later,
             Action::AddDownload(_)
             | Action::AddDownloads(_)
             | Action::CancelDownload(_)

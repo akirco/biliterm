@@ -19,11 +19,9 @@ mod registry;
 mod video;
 
 pub(crate) use auth::LoginPoll;
+pub(crate) use provider::Answer;
 pub(crate) use provider::{BiliProvider, Provider};
 pub(crate) use registry::Providers;
-// The fake provider in the page tests builds these by hand.
-#[cfg(test)]
-pub(crate) use provider::Answer;
 pub(crate) use video::VideoPayload;
 
 /// What can go wrong while talking to Bilibili.

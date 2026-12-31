@@ -274,7 +274,7 @@ fn later_button(ctx: &VideoPageCtx<'_>, theme: Theme) -> View {
     let actions = ctx.actions.clone();
     let video = ctx.video_id.clone();
     later.on_click(move |_cx, _event| {
-        let _ = actions.send(Action::AddToview {
+        let _ = actions.send(Action::AddToView {
             video: video.clone(),
         });
     });

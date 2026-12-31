@@ -168,7 +168,7 @@ fn handle(app: &App, action: &Action) {
                 crate::ui::paint_follow_label(&app.ui, app.tui.theme(), value);
             });
         }
-        Action::AddToview { video } => actions::video::add_toview(app, video),
+        Action::AddToView { video } => actions::video::add_to_view(app, video),
         Action::AddComment { video, text } => actions::video::add_comment(app, video, text.clone()),
         Action::PlayExternal {
             video,
