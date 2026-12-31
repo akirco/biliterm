@@ -9,7 +9,7 @@ use crate::ui::render_video_detail;
 use std::rc::Rc;
 
 pub(super) fn load(app: &App, force: bool) {
-    crate::ui::clear_list_slots(&app.ui);
+    app.ui.begin_screen(&app.tui);
     let seed = app.detail.borrow().seed();
     if let Some(seed) = seed {
         // Opening the page stops its cache clock: the entry is touched

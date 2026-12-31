@@ -38,7 +38,7 @@ pub(crate) fn render_favorites(ctx: &ViewContext, folders: &[Folder]) {
         .grow(1.0)
         .select(selected_index);
     left.add(&list);
-    *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
+    *ctx.ui.slots.secondary.borrow_mut() = Some(list.clone());
 
     // The change handler only asks the controller to select the folder; the
     // controller records the choice and debounces the reload.

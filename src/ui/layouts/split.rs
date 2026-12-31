@@ -18,7 +18,7 @@ pub(crate) fn split_page(ctx: &ViewContext, left_title: &str, right_title: &str)
     ctx.ui.layout.content.add(&body);
     // The two frames are kept so a style switch can reframe them where they
     // are; a redraw would refetch the pane and lose the selected row.
-    *ctx.ui.lists.split_panels.borrow_mut() = Some((left.clone(), right.clone()));
+    *ctx.ui.slots.split_panels.borrow_mut() = Some((left.clone(), right.clone()));
     (left, right)
 }
 

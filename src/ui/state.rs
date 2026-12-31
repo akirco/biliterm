@@ -12,7 +12,7 @@ use crate::ui::components::Tooltip;
 use crate::ui::components::toast::Toast;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::layouts::root::Layout;
-use crate::ui::pages::{List, TrendingList};
+use crate::ui::pages::{ScreenSlots, TrendingList};
 use crate::ui::prefs::Prefs;
 use crate::ui::video::DetailSlots;
 use opentui::prelude::*;
@@ -22,7 +22,7 @@ use std::rc::Rc;
 #[derive(Clone)]
 pub(crate) struct Ui {
     pub(super) layout: Layout,
-    pub(super) lists: List,
+    pub(super) slots: ScreenSlots,
     pub(super) detail: DetailSlots,
     pub(super) dialogs: Dialogs,
     pub(super) toast: Toast,
@@ -48,6 +48,17 @@ pub(crate) struct Ui {
 impl Ui {
     pub(crate) fn prefs(&self) -> &Prefs {
         &self.prefs
+    }
+
+    /// Start drawing a new screen: drop the old screen's widgets, timers, and
+    /// click targets, and clear the content pane.
+    pub(crate) fn begin_screen(&self, tui: &opentui::prelude::App) {
+        self.layout.content.clear();
+        self.hover.borrow_mut().clear();
+        self.tooltip.hide_all();
+        self.trending.borrow_mut().clear();
+        self.search_input.borrow_mut().take();
+        self.slots.reset(tui);
     }
 
     pub(crate) fn toast(&self) -> Toast {
@@ -104,7 +115,7 @@ impl Ui {
     }
 
     pub(crate) fn selected_card(&self) -> Option<Card> {
-        self.lists
+        self.slots
             .active_grid
             .borrow()
             .as_ref()
@@ -112,7 +123,7 @@ impl Ui {
     }
 
     pub(crate) fn active_cards(&self) -> Vec<Card> {
-        self.lists
+        self.slots
             .active_grid
             .borrow()
             .as_ref()
@@ -124,13 +135,13 @@ impl Ui {
     /// so closing a video can put the list back the way it was left.
     pub(crate) fn save_grid_position(&self, screen: Screen) {
         let position = self
-            .lists
+            .slots
             .active_grid
             .borrow()
             .as_ref()
             .map(crate::ui::layouts::Grid::position);
         if let Some(position) = position {
-            *self.lists.saved_grid.borrow_mut() = Some((screen, position));
+            *self.slots.saved_grid.borrow_mut() = Some((screen, position));
         }
     }
 
@@ -138,14 +149,14 @@ impl Ui {
     /// is not there yet (a side pane still loading), the position stays saved
     /// for the later fill.
     pub(crate) fn restore_grid_position(&self, screen: Screen) {
-        let mut saved = self.lists.saved_grid.borrow_mut();
+        let mut saved = self.slots.saved_grid.borrow_mut();
         let Some((saved_screen, position)) = *saved else {
             return;
         };
         if saved_screen != screen {
             return;
         }
-        let grid = self.lists.active_grid.borrow();
+        let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return;
         };
@@ -155,7 +166,7 @@ impl Ui {
 
     /// Drop a saved grid position when the user navigates to another page.
     pub(crate) fn clear_grid_position(&self) {
-        self.lists.saved_grid.borrow_mut().take();
+        self.slots.saved_grid.borrow_mut().take();
     }
 
     /// Remove a card from the active grid in place, without reloading the page.
@@ -165,7 +176,7 @@ impl Ui {
         id: &crate::model::provider::ContentId,
         empty: &str,
     ) -> bool {
-        self.lists
+        self.slots
             .active_grid
             .borrow()
             .as_ref()
@@ -173,7 +184,7 @@ impl Ui {
     }
 
     pub(crate) fn move_grid_horizontal(&self, forward: bool) -> bool {
-        let grid = self.lists.active_grid.borrow();
+        let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
@@ -186,7 +197,7 @@ impl Ui {
     }
 
     pub(crate) fn move_grid_vertical(&self, forward: bool) -> bool {
-        let grid = self.lists.active_grid.borrow();
+        let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
@@ -200,7 +211,7 @@ impl Ui {
 
     /// Scroll the active grid by one viewport, moving the selection with it.
     pub(crate) fn page_grid(&self, forward: bool) -> bool {
-        let grid = self.lists.active_grid.borrow();
+        let grid = self.slots.active_grid.borrow();
         let Some(grid) = grid.as_ref() else {
             return false;
         };
@@ -218,7 +229,7 @@ impl Ui {
     }
 
     fn scroll_edge(&self, bottom: bool) -> bool {
-        if let Some(grid) = self.lists.active_grid.borrow().as_ref() {
+        if let Some(grid) = self.slots.active_grid.borrow().as_ref() {
             if bottom {
                 grid.scroll_bottom();
             } else {
@@ -234,7 +245,7 @@ impl Ui {
             }
             return true;
         }
-        if let Some(scroll) = self.lists.notice_scroll.borrow().clone() {
+        if let Some(scroll) = self.slots.notice_scroll.borrow().clone() {
             scroll.perform(if bottom {
                 ScrollAction::Bottom
             } else {
@@ -242,7 +253,7 @@ impl Ui {
             });
             return true;
         }
-        if let Some(list) = self.lists.secondary.borrow().clone() {
+        if let Some(list) = self.slots.secondary.borrow().clone() {
             list.perform(if bottom {
                 SelectAction::Last
             } else {
@@ -254,7 +265,7 @@ impl Ui {
     }
 
     pub(crate) fn move_secondary(&self, forward: bool) -> bool {
-        let list = self.lists.secondary.borrow().clone();
+        let list = self.slots.secondary.borrow().clone();
         if let Some(list) = list {
             let action = if forward {
                 opentui::prelude::SelectAction::MoveDown
@@ -264,7 +275,7 @@ impl Ui {
             list.perform(action);
             return true;
         }
-        let scroll = self.lists.notice_scroll.borrow().clone();
+        let scroll = self.slots.notice_scroll.borrow().clone();
         if let Some(scroll) = scroll {
             let action = if forward {
                 opentui::prelude::ScrollAction::Down
@@ -305,13 +316,13 @@ impl Ui {
 
     /// Replace the side lists' debounce timer slot and return the old one.
     pub(crate) fn replace_list_timer(&self, timer: Option<TimerId>) -> Option<TimerId> {
-        self.lists.list_timer.replace(timer)
+        self.slots.list_timer.replace(timer)
     }
 
     /// The right-hand pane of a split page, where the side loader fills its
     /// cards or messages.
     pub(crate) fn split_right(&self) -> Option<View> {
-        self.lists
+        self.slots
             .split_panels
             .borrow()
             .as_ref()

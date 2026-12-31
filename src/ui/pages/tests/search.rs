@@ -111,7 +111,7 @@ fn a_search_with_results_gives_the_arrows_to_the_grid() {
     let selected = f
         .ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .as_ref()

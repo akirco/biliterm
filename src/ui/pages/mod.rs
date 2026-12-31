@@ -21,7 +21,7 @@ use profile::{render_mine, render_user};
 use search::render_search;
 pub(crate) use search::{TrendingList, move_trending, turn_trending_page};
 
-pub(crate) use shared::{List, fill_side_cards, fill_side_results, main_grid};
+pub(crate) use shared::{ScreenSlots, fill_side_cards, fill_side_results, main_grid};
 
 use crate::model::Loaded;
 use crate::model::page::{Page, Screen};
@@ -34,13 +34,6 @@ use opentui::prelude::*;
 /// Clear the content pane before drawing a page or a placeholder.
 pub(crate) fn clear_content(ui: &Ui) {
     ui.layout.content.clear();
-}
-
-/// Drop the card grids and side selects mounted by the page being replaced.
-pub(crate) fn clear_list_slots(ui: &Ui) {
-    ui.lists.active_grid.borrow_mut().take();
-    ui.lists.secondary.borrow_mut().take();
-    ui.lists.notice_scroll.borrow_mut().take();
 }
 
 /// Show the loading placeholder in the content pane.
@@ -68,22 +61,9 @@ pub(crate) fn show_content_notice(tui: &App, ui: &Ui, text: &str) {
 
 pub(crate) fn render(ctx: &ViewContext, loaded: &Loaded) {
     let screen = ctx.page.screen;
-    ctx.ui.layout.content.clear();
-    // The clickable views of the page that is going away: their hover
-    // handlers hold a \`Weak\` to this slot, so dropping the entries is what
-    // lets the old page's views be freed.
-    ctx.ui.hover.borrow_mut().clear();
-    ctx.ui.tooltip.hide_all();
-    ctx.ui.trending.borrow_mut().clear();
-    ctx.ui.search_input.borrow_mut().take();
-    ctx.ui.lists.active_grid.borrow_mut().take();
-    ctx.ui.lists.secondary.borrow_mut().take();
-    ctx.ui.lists.notice_scroll.borrow_mut().take();
-    ctx.ui.lists.split_panels.borrow_mut().take();
-    ctx.ui.lists.profile_panel.borrow_mut().take();
-    if let Some(timer) = ctx.ui.lists.download_timer.borrow_mut().take() {
-        ctx.tui.cancel_timer(timer);
-    }
+    // Dropping the old screen's widget handles also lets the views behind
+    // their hover handlers be freed: those handlers keep only a `Weak` slot.
+    ctx.ui.begin_screen(&ctx.tui);
 
     match screen {
         Screen::Video => match loaded {

@@ -56,7 +56,7 @@ pub(crate) fn render_following(ctx: &ViewContext, users: &[FollowUser], total: i
         .grow(1.0)
         .select(selected_index);
     left.add(&list);
-    *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
+    *ctx.ui.slots.secondary.borrow_mut() = Some(list.clone());
 
     // The change handler asks the controller to select the user; the
     // controller records the choice and debounces the reload.

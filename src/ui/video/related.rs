@@ -63,6 +63,6 @@ pub(crate) fn fill_video_related(
     };
     *ctx.ui.detail.content.related_grid.borrow_mut() = grid;
     if ctx.detail.tab == DetailTab::Related {
-        *ctx.ui.lists.active_grid.borrow_mut() = active;
+        *ctx.ui.slots.active_grid.borrow_mut() = active;
     }
 }

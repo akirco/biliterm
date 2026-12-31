@@ -16,7 +16,7 @@ use crate::ui::components::toast::Toast;
 use crate::ui::context::ViewContext;
 use crate::ui::dialogs::Dialogs;
 use crate::ui::dialogs::{help, login};
-use crate::ui::pages::{List, TrendingList};
+use crate::ui::pages::{ScreenSlots, TrendingList};
 use crate::ui::prefs::Prefs;
 use crate::ui::state::Ui;
 use crate::ui::style::{hover_colors, outer_panel, style_outer_panel, style_panel, style_toast};
@@ -86,7 +86,7 @@ pub(crate) fn build(app: &Tui, theme: Theme, border: BorderStyle) -> Ui {
             content,
             viewport_width: Rc::new(Cell::new(0)),
         },
-        lists: List::default(),
+        slots: ScreenSlots::default(),
         detail: DetailSlots::default(),
         dialogs: Dialogs {
             login: login::dialog(app, theme, border),
@@ -151,7 +151,7 @@ pub(crate) fn place_sidebar(tui: &Tui, ui: &Ui, position: NavPosition) {
     };
     ui.mini.place(offset, bottom);
     // A bar leaves room for a fourth column.
-    if let Some(grid) = ui.lists.active_grid.borrow().as_ref() {
+    if let Some(grid) = ui.slots.active_grid.borrow().as_ref() {
         grid.set_columns(tui, if bar { 4 } else { 3 });
     }
 }
@@ -172,21 +172,21 @@ pub(crate) fn restyle(ctx: &ViewContext, palette: Palette, mode: StyleMode) -> b
     ctx.ui.layout.nav.set_theme(theme, border);
     login::style(&ctx.ui, theme);
     help::style(&ctx.tui, &ctx.ui, theme);
-    if let Some(panel) = ctx.ui.lists.profile_panel.borrow().as_ref() {
+    if let Some(panel) = ctx.ui.slots.profile_panel.borrow().as_ref() {
         style_panel(panel, theme, border);
     }
     // A split page's frames and its side list are built once and reused, so a
     // style switch has to reframe them here: the page is not redrawn.
-    if let Some((left, right)) = ctx.ui.lists.split_panels.borrow().as_ref() {
+    if let Some((left, right)) = ctx.ui.slots.split_panels.borrow().as_ref() {
         style_panel(left, theme, border);
         style_panel(right, theme, border);
     }
-    if let Some(list) = ctx.ui.lists.secondary.borrow().as_ref() {
+    if let Some(list) = ctx.ui.slots.secondary.borrow().as_ref() {
         list.colors(theme.foreground, Color::TRANSPARENT)
             .selected_colors(theme.foreground, hover_colors(theme).0);
     }
 
-    if let Some(grid) = ctx.ui.lists.active_grid.borrow().as_ref() {
+    if let Some(grid) = ctx.ui.slots.active_grid.borrow().as_ref() {
         grid.set_theme(theme, border);
         // On the video page the active grid is only the 相关 pane: the player,
         // its buttons, and the side panel are built around it, so the page

@@ -166,7 +166,7 @@ pub(super) fn build(ctx: &VideoPageCtx<'_>, comments_box: &View, side: &DetailSi
         related_underline: related.underline.clone(),
         scroll: ctx.ui.detail.content.scroll.clone(),
         related_grid: ctx.ui.detail.content.related_grid.clone(),
-        active_grid: ctx.ui.lists.active_grid.clone(),
+        active_grid: ctx.ui.slots.active_grid.clone(),
     };
     panes.show(tab, theme);
     // Clicking a page tab switches the pane and tells the controller.

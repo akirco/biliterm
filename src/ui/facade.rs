@@ -16,8 +16,8 @@ pub(crate) use super::pages::messages::fill_thread;
 pub(crate) use super::pages::profile::paint_follow_label;
 pub(crate) use super::pages::search::fill_trending;
 pub(crate) use super::pages::{
-    clear_content, clear_list_slots, move_trending, render, show_content_notice, show_error,
-    show_loading, turn_trending_page,
+    clear_content, move_trending, render, show_content_notice, show_error, show_loading,
+    turn_trending_page,
 };
 pub(crate) use super::state::Ui;
 pub(crate) use super::style::border_style_of;

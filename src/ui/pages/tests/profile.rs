@@ -22,7 +22,7 @@ fn g_and_shift_g_jump_the_settings_scroll() {
     let scroll = f
         .ctx
         .ui
-        .lists
+        .slots
         .notice_scroll
         .borrow()
         .clone()
@@ -121,7 +121,7 @@ fn a_borderless_profile_keeps_a_blank_row_before_the_uploads() {
         let panel = f
             .ctx
             .ui
-            .lists
+            .slots
             .profile_panel
             .borrow()
             .clone()

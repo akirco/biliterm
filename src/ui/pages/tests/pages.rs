@@ -61,7 +61,7 @@ fn deleting_a_card_keeps_the_grid_scrolled_where_it_was() {
     let grid = f
         .ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .clone()
@@ -100,7 +100,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
     f.app.render();
     let grid = ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .clone()
@@ -120,7 +120,7 @@ fn returning_from_a_video_restores_the_grid_scroll_and_selection() {
 
     let restored = ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .clone()
@@ -348,7 +348,7 @@ fn g_and_shift_g_jump_to_the_top_and_bottom_of_a_grid() {
     let grid = f
         .ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .clone()
@@ -390,7 +390,7 @@ fn n_and_p_page_the_downloaded_list() {
     let grid = f
         .ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .clone()
@@ -521,7 +521,7 @@ fn a_card_without_an_id_does_not_take_the_selection() {
     let selected = f
         .ctx
         .ui
-        .lists
+        .slots
         .active_grid
         .borrow()
         .as_ref()

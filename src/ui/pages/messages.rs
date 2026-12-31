@@ -83,7 +83,7 @@ pub(crate) fn render_messages(ctx: &ViewContext, threads: &[MessageThread]) {
         .select(selected_index);
     left.add(&list);
     list.focus();
-    *ctx.ui.lists.secondary.borrow_mut() = Some(list.clone());
+    *ctx.ui.slots.secondary.borrow_mut() = Some(list.clone());
 
     let entries: Vec<i64> = extra
         .iter()
@@ -163,7 +163,7 @@ pub(crate) fn render_notices(ctx: &ViewContext, items: &[NoticeItem]) {
     scroll.add(&list);
     card.add(&scroll);
     ctx.ui.layout.content.add(&card);
-    *ctx.ui.lists.notice_scroll.borrow_mut() = Some(scroll);
+    *ctx.ui.slots.notice_scroll.borrow_mut() = Some(scroll);
 }
 
 /// Fill the thread pane once the controller has fetched one conversation.

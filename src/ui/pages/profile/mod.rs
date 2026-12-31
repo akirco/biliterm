@@ -35,7 +35,7 @@ fn profile_body(ctx: &ViewContext, profile: &Profile, theme: Theme, title: &str)
         .add(&Text::new(&ctx.tui, format!("硬币  {:.1}", profile.coins)).fg(theme.foreground));
     profile_panel
         .add(&Text::new(&ctx.tui, format!("签名  {}", clip(&profile.sign, 42))).fg(theme.muted));
-    *ctx.ui.lists.profile_panel.borrow_mut() = Some(profile_panel.clone());
+    *ctx.ui.slots.profile_panel.borrow_mut() = Some(profile_panel.clone());
     ctx.ui.layout.content.add(&profile_panel);
 
     // Borderless panels and cards have no frame of their own, so the uploads

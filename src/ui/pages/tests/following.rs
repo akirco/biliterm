@@ -100,7 +100,7 @@ fn scrolling_the_following_list_debounces_the_reload() {
         )));
     }
     render_following(&ctx.view_context(), &users, users.len() as i64);
-    let list = ctx.ui.lists.secondary.borrow().clone().expect("list");
+    let list = ctx.ui.slots.secondary.borrow().clone().expect("list");
     list.perform(opentui::prelude::SelectAction::MoveDown);
     f.app.advance(Duration::ZERO);
     assert_eq!(
@@ -109,17 +109,17 @@ fn scrolling_the_following_list_debounces_the_reload() {
         "the selection moves at once"
     );
     assert!(
-        ctx.ui.lists.list_timer.borrow().is_some(),
+        ctx.ui.slots.list_timer.borrow().is_some(),
         "the reload is queued behind the debounce"
     );
     f.app.advance(Duration::from_millis(100));
     assert!(
-        ctx.ui.lists.list_timer.borrow().is_some(),
+        ctx.ui.slots.list_timer.borrow().is_some(),
         "still inside the debounce window"
     );
     f.app.advance(Duration::from_millis(100));
     assert!(
-        ctx.ui.lists.list_timer.borrow().is_none(),
+        ctx.ui.slots.list_timer.borrow().is_none(),
         "the timer fires once the selection settles"
     );
 }
@@ -268,7 +268,7 @@ fn a_style_switch_reframes_a_split_page() {
     let capture = f.app.render();
     let panes = ctx
         .ui
-        .lists
+        .slots
         .split_panels
         .borrow()
         .clone()

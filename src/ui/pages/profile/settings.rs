@@ -34,11 +34,11 @@ pub(super) fn render_settings(ctx: &ViewContext) {
     panel.add(&border_row(ctx, theme));
     panel.add(&Text::new(app, "主题").bold().fg(theme.accent));
     panel.add(&theme_grid(ctx, theme));
-    *ctx.ui.lists.profile_panel.borrow_mut() = Some(panel.clone());
+    *ctx.ui.slots.profile_panel.borrow_mut() = Some(panel.clone());
     // The cards need more rows than some terminals have, so the panel scrolls.
     let scroll = ScrollBox::new(app).grow(1.0).scrollbars(true);
     scroll.add(&panel);
-    *ctx.ui.lists.notice_scroll.borrow_mut() = Some(scroll.clone());
+    *ctx.ui.slots.notice_scroll.borrow_mut() = Some(scroll.clone());
     ctx.ui.layout.content.add(&scroll);
 }
 

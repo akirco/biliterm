@@ -14,7 +14,7 @@ use std::time::Duration;
 
 pub(crate) fn render_downloads(ctx: &ViewContext, _cards: &[Arc<Card>]) {
     let theme = ctx.tui.theme();
-    if let Some(timer) = ctx.ui.lists.download_timer.borrow_mut().take() {
+    if let Some(timer) = ctx.ui.slots.download_timer.borrow_mut().take() {
         ctx.tui.cancel_timer(timer);
     }
 
@@ -99,10 +99,10 @@ pub(crate) fn render_downloads(ctx: &ViewContext, _cards: &[Arc<Card>]) {
                 .set_interval(Duration::from_millis(200), move |_cx| {
                     grid.refresh_progress();
                 });
-            *ctx.ui.lists.download_timer.borrow_mut() = Some(timer);
+            *ctx.ui.slots.download_timer.borrow_mut() = Some(timer);
         }
     }
-    *ctx.ui.lists.active_grid.borrow_mut() = grid;
+    *ctx.ui.slots.active_grid.borrow_mut() = grid;
 }
 
 /// Width of `text` in terminal cells, counting non-ASCII as two.

@@ -11,9 +11,11 @@ use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::Arc;
 
-/// The lists mounted in the panes; whichever is active answers Enter.
+/// The widgets mounted by the current screen; whichever grid is active
+/// answers Enter. The lifecycle lives here so every screen transition drops
+/// the same handles and timers.
 #[derive(Clone, Default)]
-pub(crate) struct List {
+pub(crate) struct ScreenSlots {
     pub active_grid: Rc<RefCell<Option<Grid>>>,
     /// The side list of a two-pane page (followed users, favorite folders).
     pub secondary: Rc<RefCell<Option<Select>>>,
@@ -33,6 +35,25 @@ pub(crate) struct List {
     /// Where the active grid was left when a video was opened, so returning
     /// to the list puts the viewport and selection back.
     pub saved_grid: Rc<RefCell<Option<(Screen, GridPosition)>>>,
+}
+
+impl ScreenSlots {
+    /// Drop everything owned by the screen being left, including its timers.
+    /// The saved grid position survives because it belongs to the screen the
+    /// user is returning to.
+    pub(crate) fn reset(&self, tui: &opentui::prelude::App) {
+        self.active_grid.borrow_mut().take();
+        self.secondary.borrow_mut().take();
+        self.notice_scroll.borrow_mut().take();
+        self.split_panels.borrow_mut().take();
+        self.profile_panel.borrow_mut().take();
+        if let Some(timer) = self.download_timer.borrow_mut().take() {
+            tui.cancel_timer(timer);
+        }
+        if let Some(timer) = self.list_timer.borrow_mut().take() {
+            tui.cancel_timer(timer);
+        }
+    }
 }
 
 /// The shared tail of the two side panes: a header line, an optional subtitle,
@@ -75,7 +96,7 @@ pub(crate) fn fill_side_results(
                 if let Some(grid) = &grid {
                     grid.lock_columns();
                 }
-                *ctx.ui.lists.active_grid.borrow_mut() = grid;
+                *ctx.ui.slots.active_grid.borrow_mut() = grid;
                 ctx.ui.restore_grid_position(ctx.page.screen);
             }
         }
@@ -125,7 +146,7 @@ pub(crate) fn main_columns(ctx: &ViewContext) -> usize {
 /// Draw \`cards\` as the page's main grid: the column count and viewport come
 /// from the layout, and the result becomes the grid Enter opens from.
 pub(crate) fn main_grid(ctx: &ViewContext, target: &View, cards: &[Arc<Card>]) {
-    *ctx.ui.lists.active_grid.borrow_mut() = grid_in_pane(
+    *ctx.ui.slots.active_grid.borrow_mut() = grid_in_pane(
         ctx,
         target,
         cards,
