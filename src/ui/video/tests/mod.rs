@@ -88,5 +88,5 @@ fn find_part(capture: &opentui::native::Capture, number: &str) -> Option<(u32, u
 }
 
 mod content;
-mod mini;
+mod mini_player;
 mod player;
