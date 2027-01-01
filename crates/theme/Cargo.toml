@@ -1,0 +1,11 @@
+[package]
+name = "biliterm-theme"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+biliterm-core.workspace = true
+opentui.workspace = true
+
+[lints]
+workspace = true

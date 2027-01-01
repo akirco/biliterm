@@ -1,0 +1,14 @@
+[package]
+name = "biliterm-ui"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+biliterm-core.workspace = true
+biliterm-theme.workspace = true
+jiff.workspace = true
+opentui.workspace = true
+qrcode.workspace = true
+
+[lints]
+workspace = true

@@ -56,7 +56,7 @@ checksum = "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5"
 [[package]]
 name = "bili"
 version = "0.1.0"
-source = "git+https://github.com/akirco/bili.git?rev=ffee2fef30105ec1cf6e9a96f8f04e71bb5bf813#ffee2fef30105ec1cf6e9a96f8f04e71bb5bf813"
+source = "git+https://github.com/akirco/bili.git?rev=1ac96d3876a394eef12331233b9be57342b87442#1ac96d3876a394eef12331233b9be57342b87442"
 dependencies = [
  "base64 0.22.1",
  "hmac",
@@ -76,13 +76,94 @@ name = "biliterm"
 version = "0.3.0-beta.2"
 dependencies = [
  "bili",
+ "biliterm-bili",
+ "biliterm-cache",
+ "biliterm-config",
+ "biliterm-core",
+ "biliterm-mpv",
+ "biliterm-playback",
+ "biliterm-theme",
+ "biliterm-ui",
+ "opentui",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "biliterm-bili"
+version = "0.3.0-beta.2"
+dependencies = [
+ "bili",
+ "biliterm-core",
+ "serde",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "biliterm-cache"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-config",
+ "biliterm-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "biliterm-config"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-core",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
+name = "biliterm-core"
+version = "0.3.0-beta.2"
+dependencies = [
+ "serde",
+ "thiserror",
+]
+
+[[package]]
+name = "biliterm-mpv"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-config",
+ "serde_json",
+ "tokio",
+]
+
+[[package]]
+name = "biliterm-playback"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-config",
+ "biliterm-core",
+ "reqwest",
+ "tokio",
+]
+
+[[package]]
+name = "biliterm-theme"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-core",
+ "opentui",
+]
+
+[[package]]
+name = "biliterm-ui"
+version = "0.3.0-beta.2"
+dependencies = [
+ "biliterm-core",
+ "biliterm-theme",
  "jiff",
  "opentui",
  "qrcode",
- "serde",
- "serde_json",
- "thiserror",
- "tokio",
 ]
 
 [[package]]

@@ -8,7 +8,7 @@ across a boundary they are not allowed to see.
 from pathlib import Path
 import sys
 
-ROOT = Path("src")
+ROOT = Path("crates")
 FAILURES = []
 
 
@@ -151,56 +151,55 @@ def each(*paths: str) -> list[Path]:
 
 # Pure data and outside-world adapters never reach into the view or controller.
 for path in each(
-    "model",
-    "api",
-    "cache",
-    "playback",
-    "external.rs",
-    "paths.rs",
-    "settings.rs",
-    "text.rs",
-    "quality.rs",
+    "core/src/model",
+    "core/src/provider.rs",
+    "core/src/text.rs",
+    "core/src/quality.rs",
+    "config/src/paths.rs",
+    "config/src/settings.rs",
+    "cache/src",
+    "playback/src",
+    "mpv/src",
+    "bili/src",
 ):
     check(
         path,
-        ["crate::ui", "crate::app", "opentui"],
-        "data/adapter module must not depend on ui, app, or the UI runtime",
+        ["biliterm_ui", "opentui"],
+        "data/adapter crate must not depend on ui or the UI runtime",
     )
 
-# The model is the bottom of the graph.
-for path in each("model"):
-    check(
-        path,
-        ["crate::api", "crate::cache", "crate::playback", "crate::external"],
-        "model must not depend on api, cache, playback, or external",
-    )
-
-# The API adapter does not know about the cache or the view.
-for path in each("api"):
-    check(
-        path,
-        ["crate::cache", "crate::ui", "crate::app", "crate::playback", "crate::external"],
-        "api must not depend on cache, ui, app, playback, or external",
-    )
-
-# Pages and widgets do not talk to the client, the cache, or subprocesses
-# directly; those live behind the controller and the backend seam.
-for path in each("ui"):
+# The core data and provider contract are the bottom of the graph.
+for path in each(
+    "core/src/model",
+    "core/src/provider.rs",
+    "core/src/text.rs",
+    "core/src/quality.rs",
+):
     check(
         path,
         [
-            "crate::App",
-            "crate::app::",
-            "crate::cache::",
-            "crate::api::fetch_",
-            "crate::api::Provider",
-            "crate::playback::",
-            "bili::BiliClient",
+            "biliterm_bili",
+            "biliterm_cache",
+            "biliterm_playback",
+            "biliterm_mpv",
+            "biliterm_config",
+            "biliterm_theme",
+        ],
+        "core must not depend on any higher crate",
+    )
+
+# The UI crate renders snapshots through actions and the facade only.
+for path in each("ui/src"):
+    check(
+        path,
+        [
+            "biliterm_bili",
+            "biliterm_cache",
+            "biliterm_playback",
+            "biliterm_mpv",
+            "biliterm_config",
             "ctx.client",
             "base.client",
-            ".cache.",
-            "crate::external::",
-            "crate::event",
             "page.borrow_mut()",
             "detail.borrow_mut()",
         ],
@@ -208,12 +207,12 @@ for path in each("ui"):
     )
 
 # Input adapters translate keys into controller calls, not view/external work.
-for path in each("event"):
+for path in each("biliterm/src/event"):
     check(
         path,
         [
-            "crate::ui",
-            "crate::app::",
+            "biliterm_ui",
+            "crate::ui::",
             "crate::cache::",
             "crate::external::",
             ".ui.",
@@ -226,7 +225,7 @@ for path in each("event"):
 
 # The controller drives the view through its facade, not through internal
 # widget modules.
-for path in each("app"):
+for path in each("biliterm/src/app"):
     check(
         path,
         [
@@ -238,6 +237,13 @@ for path in each("app"):
             "crate::ui::video",
             "crate::ui::context",
             "crate::ui::prefs",
+            "biliterm_ui::pages",
+            "biliterm_ui::components",
+            "biliterm_ui::dialogs",
+            "biliterm_ui::layouts",
+            "biliterm_ui::state",
+            "biliterm_ui::video",
+            "biliterm_ui::context",
         ],
         "app must use the ui facade, not its internal modules",
     )

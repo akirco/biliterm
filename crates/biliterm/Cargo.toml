@@ -1,0 +1,25 @@
+[package]
+name = "biliterm"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+biliterm-core.workspace = true
+biliterm-config.workspace = true
+biliterm-cache.workspace = true
+biliterm-mpv.workspace = true
+biliterm-playback.workspace = true
+biliterm-theme.workspace = true
+biliterm-bili.workspace = true
+biliterm-ui.workspace = true
+bili.workspace = true
+opentui.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+biliterm-core = { workspace = true, features = ["test-support"] }

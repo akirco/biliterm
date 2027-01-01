@@ -1,19 +1,31 @@
-[package]
-name = "biliterm"
+[workspace]
+resolver = "3"
+members = ["crates/*"]
+
+[workspace.package]
 version = "0.3.0-beta.2"
 edition = "2024"
 
-[dependencies]
-bili = { git = "https://github.com/akirco/bili.git", rev = "ffee2fef30105ec1cf6e9a96f8f04e71bb5bf813", features = ["rustls"] }
+[workspace.dependencies]
+biliterm-core = { path = "crates/core" }
+biliterm-config = { path = "crates/config" }
+biliterm-cache = { path = "crates/cache" }
+biliterm-mpv = { path = "crates/mpv" }
+biliterm-playback = { path = "crates/playback" }
+biliterm-theme = { path = "crates/theme" }
+biliterm-bili = { path = "crates/bili" }
+biliterm-ui = { path = "crates/ui" }
+bili = { git = "https://github.com/akirco/bili.git", rev = "1ac96d3876a394eef12331233b9be57342b87442", features = ["rustls"] }
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-fat", "tz-system", "tzdb-zoneinfo"] }
 opentui = { version = "0.9.19", features = ["tokio"] }
 qrcode = { version = "0.15.0", default-features = false }
+reqwest = { version = "0.13.5", default-features = false, features = ["brotli", "charset", "deflate", "form", "gzip", "http2", "json", "query", "system-proxy"] }
 serde = { version = "1.0.230", features = ["derive", "rc"] }
 serde_json = "1.0.157"
 thiserror = "2.0.21"
 tokio = { version = "1.54.1", features = ["fs", "io-util", "macros", "net", "rt", "time"] }
 
-[lints.clippy]
+[workspace.lints.clippy]
 needless_pass_by_value = "warn"
 redundant_clone = "warn"
 redundant_locals = "warn"

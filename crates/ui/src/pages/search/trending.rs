@@ -1,0 +1,232 @@
+//! The trending queries of the search page: local paging, the select drawing
+//! them, and the highlight Enter runs.
+
+use crate::context::ViewContext;
+use crate::state::Ui;
+use biliterm_core::action::Action;
+use biliterm_core::model::Step;
+use opentui::prelude::*;
+use std::cell::RefCell;
+use std::rc::Rc;
+
+/// The trending queries of the search page: every word fetched, the page of
+/// them on screen, and the select drawing it. Up/Down and the pointer move the
+/// highlight; n/p turn the page.
+#[derive(Clone, Default)]
+pub struct TrendingList {
+    /// The select the page of queries is drawn in, so a page turn can replace
+    /// its options without rebuilding the page.
+    list: Option<Select>,
+    /// The `热搜 x/y` heading, renamed when the page turns.
+    head: Option<Text>,
+    /// Every keyword fetched; the API has no offset, so paging is local.
+    words: Vec<String>,
+    /// 1-based page of `words` on screen.
+    page: usize,
+    /// The highlighted keyword, for Enter on an empty search field.
+    picked: Option<String>,
+    /// Whether the view has already asked the controller to fetch the list.
+    requested: bool,
+}
+
+impl TrendingList {
+    pub fn clear(&mut self) {
+        *self = Self::default();
+    }
+
+    pub fn picked(&self) -> Option<String> {
+        self.picked.clone()
+    }
+
+    fn pages(&self, size: usize) -> usize {
+        if self.words.is_empty() {
+            0
+        } else {
+            self.words.len().div_ceil(size)
+        }
+    }
+}
+
+impl Ui {
+    /// The keyword the trending list has highlighted, for Enter on an empty
+    /// search field.
+    pub fn trending_picked(&self) -> Option<String> {
+        self.trending.borrow().picked()
+    }
+}
+
+/// How many trending queries one page shows. The API caps the list at 50, so
+/// paging is local over what was fetched.
+const TRENDING_PAGE_SIZE: usize = 25;
+
+/// The trending searches, shown until something is typed. Moving the
+/// highlight records the pick; Enter on the empty field, or activating the
+/// highlighted row, runs it.
+pub fn render_trending(ctx: &ViewContext) {
+    let app = &ctx.tui;
+    let theme = app.theme();
+    // The heading is there before the words arrive, so the page never looks
+    // blank while the request is out.
+    let head = Text::new(app, "热搜").bold().fg(theme.muted);
+    let head_row = View::new(app).row().padding_x(2);
+    head_row.add(&head);
+    // The built-in select draws the queries, scrolls them, and answers the
+    // pointer; Up/Down reach it through move_trending. The scroll hint matters
+    // here: a page holds more rows than a short terminal shows.
+    let list = Select::new(app)
+        .show_description(false)
+        .show_indicator(false)
+        .show_scroll_indicator(true)
+        .colors(theme.foreground, Color::TRANSPARENT)
+        .selected_colors(theme.foreground, crate::style::hover_colors(theme).0)
+        .padding_x(1)
+        .grow(1.0);
+    let column = View::new(app).column().grow(1.0);
+    column.add(&head_row).add(&list);
+    ctx.ui.layout.content.add(&column);
+    {
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.list = Some(list.clone());
+        trending.head = Some(head);
+    }
+
+    // Moving the highlight only records the pick, so Enter on the empty field
+    // runs the row under it. Activating the select (Enter on it, or a click on
+    // the highlighted row) runs the query right away.
+    let trending_slot = ctx.ui.trending.clone();
+    list.on_change(move |_cx, index, _option| {
+        if let Some(word) = pick_trending_word(&trending_slot, index) {
+            trending_slot.borrow_mut().picked = Some(word);
+        }
+    });
+
+    let trending_slot = ctx.ui.trending.clone();
+    let action_sender = ctx.action_sender.clone();
+    list.on_select(move |_cx, index, _option| {
+        let Some(word) = pick_trending_word(&trending_slot, index) else {
+            return;
+        };
+        let _ = action_sender.send(Action::SubmitSearch(word));
+    });
+
+    let trending = ctx.ui.trending.borrow();
+    if !trending.words.is_empty() {
+        return;
+    }
+    if trending.requested {
+        return;
+    }
+    drop(trending);
+    ctx.ui.trending.borrow_mut().requested = true;
+    ctx.send(Action::LoadTrending);
+}
+
+/// Replace the trending list once the controller has the words.
+pub fn fill_trending(ctx: &ViewContext, words: Vec<String>) {
+    {
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.words = words;
+        trending.page = 1;
+        trending.requested = true;
+    }
+    build_trending_page(ctx);
+}
+
+/// The query the option at index of the page on screen stands for.
+fn pick_trending_word(trending: &Rc<RefCell<TrendingList>>, index: usize) -> Option<String> {
+    let trending = trending.borrow();
+    trending
+        .words
+        .get((trending.page.max(1) - 1) * TRENDING_PAGE_SIZE + index)
+        .cloned()
+}
+
+/// Draw the page held in the trending list, highlighting the first row or the one
+/// already picked.
+fn build_trending_page(ctx: &ViewContext) {
+    let (list, head, page, pages, options, selected, picked) = {
+        let trending = ctx.ui.trending.borrow();
+        let (Some(list), Some(head)) = (trending.list.clone(), trending.head.clone()) else {
+            return;
+        };
+        let pages = if trending.words.is_empty() {
+            1
+        } else {
+            trending.words.len().div_ceil(TRENDING_PAGE_SIZE)
+        };
+        let page = trending.page.max(1).min(pages);
+        let start = (page - 1) * TRENDING_PAGE_SIZE;
+        let end = (start + TRENDING_PAGE_SIZE).min(trending.words.len());
+        let slice = &trending.words[start..end];
+        // The rank continues across pages, so a query keeps its number wherever
+        // it lands.
+        let options: Vec<String> = slice
+            .iter()
+            .enumerate()
+            .map(|(offset, word)| format!("{}. {word}", start + offset + 1))
+            .collect();
+        let selected = slice
+            .iter()
+            .position(|word| trending.picked.as_deref() == Some(word.as_str()))
+            .unwrap_or(0);
+        let picked = slice.get(selected).cloned();
+        (list, head, page, pages, options, selected, picked)
+    };
+
+    head.set_text(format!("热搜 {page}/{pages}"));
+    let empty = options.is_empty();
+    list.options(options);
+    {
+        let mut trending = ctx.ui.trending.borrow_mut();
+        trending.page = page;
+        if !empty {
+            trending.picked = picked;
+        }
+    }
+    if empty {
+        return;
+    }
+    list.select(selected);
+}
+
+/// Move the trending highlight one step. Returns false when the search
+/// page has nothing to move, so the caller can try the next handler.
+pub fn move_trending(ctx: &ViewContext, step: Step) -> bool {
+    if !ctx.page.trending_search_open() {
+        return false;
+    }
+    let Some(list) = ctx.ui.trending.borrow().list.clone() else {
+        return false;
+    };
+    if list.option_count() == 0 {
+        return false;
+    }
+    let action = match step {
+        Step::Back => SelectAction::MoveUp,
+        Step::Forward => SelectAction::MoveDown,
+    };
+    list.perform(action);
+    true
+}
+
+/// Turn the trending list's page. Returns false when the search page is not
+/// showing it, so the caller can turn the results page instead.
+pub fn turn_trending_page(ctx: &ViewContext, step: Step) -> bool {
+    if !ctx.page.trending_search_open() {
+        return false;
+    }
+    let (pages, page) = {
+        let trending = ctx.ui.trending.borrow();
+        if trending.words.is_empty() {
+            return false;
+        }
+        (trending.pages(TRENDING_PAGE_SIZE), trending.page)
+    };
+    let next = (page as i32 + step.delta()).clamp(1, pages as i32) as usize;
+    if next == page {
+        return true;
+    }
+    ctx.ui.trending.borrow_mut().page = next;
+    build_trending_page(ctx);
+    true
+}

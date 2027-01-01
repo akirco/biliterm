@@ -1,0 +1,13 @@
+[package]
+name = "biliterm-playback"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+biliterm-core.workspace = true
+biliterm-config.workspace = true
+reqwest.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true

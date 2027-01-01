@@ -1,0 +1,14 @@
+[package]
+name = "biliterm-bili"
+version.workspace = true
+edition.workspace = true
+
+[dependencies]
+biliterm-core.workspace = true
+serde.workspace = true
+bili.workspace = true
+serde_json.workspace = true
+tokio.workspace = true
+
+[lints]
+workspace = true
