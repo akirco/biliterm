@@ -226,7 +226,7 @@ async fn fetch_related(client: &BiliClient, bvid: &str) -> Vec<Arc<Card>> {
     };
     items
         .iter()
-        .filter_map(super::cards::card_from_related)
+        .filter_map(crate::lists::card_from_related)
         .map(Arc::new)
         .collect()
 }

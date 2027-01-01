@@ -1,12 +1,19 @@
-//! Pure mappings from endpoint payloads to [`Card`].
+//! List endpoints: the fetchers and the pure mappings from response payloads
+//! to [`Card`].
 
+use crate::BiliResultExt;
+use crate::require_data;
+use bili::BiliClient;
 use bili::history::{HistoryItem, ToviewItem};
 use bili::search::SearchVideo;
 use bili::user::UserVideoItem;
 use bili::video::{VideoHotItem, VideoRcmdItem, VideoRecommendItem};
 use biliterm_core::model::Card;
+use biliterm_core::model::page::HistoryTab;
 use biliterm_core::model::source::{AuthorId, ContentId};
+use biliterm_core::provider::ApiError;
 use biliterm_core::text::{clean, normalize_pic, parse_clock};
+use serde::Deserialize;
 
 pub fn card_from_popular(item: &VideoHotItem) -> Card {
     Card {
@@ -140,6 +147,96 @@ pub(super) fn card_from_favorite(item: &bili::fav::FavResource) -> Card {
         play: Some(item.cnt_info.play),
         duration: item.duration.max(0) as u64,
     }
+}
+
+pub async fn fetch_search(
+    client: &BiliClient,
+    keyword: &str,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .search()
+        .query(keyword, Some(i64::from(page)), Some(50), "video")
+        .await
+        .bili()?;
+    let data = require_data(response, "搜索")?;
+    let items = data
+        .result
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default();
+    let mut cards = Vec::with_capacity(items.len());
+    for item in items {
+        if let Ok(video) = SearchVideo::deserialize(item) {
+            cards.push(card_from_search(&video));
+        }
+    }
+    Ok(cards)
+}
+
+pub async fn fetch_history(client: &BiliClient, tab: HistoryTab) -> Result<Vec<Card>, ApiError> {
+    if tab == HistoryTab::WatchLater {
+        let response = client.history().toview_list().await.bili()?;
+        let data = require_data(response, "稍后再看")?;
+        Ok(data
+            .list
+            .into_iter()
+            .map(|item| card_from_watch_later(&item))
+            .collect())
+    } else {
+        let response = client.history().list(None, None, None, None).await.bili()?;
+        let data = require_data(response, "历史")?;
+        Ok(data
+            .list
+            .into_iter()
+            .map(|item| card_from_history(&item))
+            .collect())
+    }
+}
+
+pub async fn fetch_user_videos(
+    client: &BiliClient,
+    mid: i64,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .user()
+        .videos(mid, Some(i64::from(page)), None)
+        .await
+        .bili()?;
+    let data = require_data(response, "投稿")?;
+    Ok(data
+        .list
+        .vlist
+        .into_iter()
+        .map(|item| card_from_user_video(&item))
+        .collect())
+}
+
+pub async fn fetch_folder_items(
+    client: &BiliClient,
+    media_id: i64,
+    page: u32,
+) -> Result<Vec<Card>, ApiError> {
+    let response = client
+        .fav()
+        .resource_list(
+            media_id,
+            None,
+            None,
+            None,
+            Some(i64::from(page)),
+            None,
+            None,
+        )
+        .await
+        .bili()?;
+    let data = require_data(response, "收藏内容")?;
+    Ok(data
+        .medias
+        .into_iter()
+        .map(|item| card_from_favorite(&item))
+        .collect())
 }
 
 #[cfg(test)]

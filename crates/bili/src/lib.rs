@@ -5,7 +5,7 @@
 
 mod actions;
 mod auth;
-mod cards;
+mod lists;
 mod messages;
 mod pages;
 mod provider;

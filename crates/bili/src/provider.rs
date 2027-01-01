@@ -75,7 +75,7 @@ impl Provider for BiliProvider {
         Box::pin(async move {
             let mid = bili_author(&author)?;
             crate::ensure_device(&client).await;
-            crate::cards::fetch_user_videos(&client, mid, page).await
+            crate::lists::fetch_user_videos(&client, mid, page).await
         })
     }
 
@@ -83,7 +83,7 @@ impl Provider for BiliProvider {
         let client = self.client.clone();
         Box::pin(async move {
             crate::ensure_device(&client).await;
-            crate::cards::fetch_folder_items(&client, media_id, page).await
+            crate::lists::fetch_folder_items(&client, media_id, page).await
         })
     }
 

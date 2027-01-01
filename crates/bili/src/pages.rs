@@ -3,10 +3,10 @@
 
 use crate::BiliResultExt;
 
-use super::cards::{
+use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
+use crate::lists::{
     card_from_popular, card_from_recommend, fetch_history, fetch_search, fetch_user_videos,
 };
-use super::messages::{fetch_fans, fetch_likes, fetch_replies, fetch_sessions};
 use crate::require_data;
 use bili::BiliClient;
 use biliterm_core::model::page::{HistoryTab, MessageTab};
