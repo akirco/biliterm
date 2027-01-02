@@ -178,7 +178,7 @@ jobs:
           rm -rf aur-repo
           git clone ssh://aur@aur.archlinux.org/biliterm-bin.git aur-repo
           cp packaging/aur/PKGBUILD aur-repo/PKGBUILD
-          python3 - "$aur-repo/PKGBUILD" "$TAG" "$pkgver" "$sha256" <<'PY'
+          python3 - "aur-repo/PKGBUILD" "$TAG" "$pkgver" "$sha256" <<'PY'
           import re
           import sys
           from pathlib import Path
