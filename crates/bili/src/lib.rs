@@ -1,7 +1,8 @@
 //! The Bilibili implementation of the provider contract.
 //!
 //! Requests go through the shared `bili` client; payloads are mapped into the
-//! neutral models in `biliterm-core`. Only `BiliProvider` is public.
+//! neutral models in `biliterm-core`. `BiliProvider` is the entry point other
+//! crates use; the helper functions serve its modules.
 
 mod actions;
 mod auth;

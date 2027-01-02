@@ -35,10 +35,8 @@ impl Progress {
 /// One video's download: the counters the UI watches, and the file the player
 /// reads while it is still being written.
 ///
-/// The counters are private on purpose: the download owns their ordering, and
-/// the UI asks for a snapshot instead of poking at atomics. They are
-/// `pub(super)` only so [`super::download`], the module that writes them, can
-/// reach them.
+/// The counters are public so the download task in `biliterm-playback` can
+/// update them; the UI reads snapshots instead of poking at the atomics.
 pub struct Stream {
     pub id: ContentId,
     /// The part (分P) the stream was fetched for; another part is another file.

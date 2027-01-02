@@ -1,8 +1,8 @@
 //! Starting a download, resuming one, and stopping it.
 //!
 //! File naming and discovery live in `files`; the asynchronous transfer lives
-//! in `transfer`. This module owns the `Stream` handle and hands the task to
-//! the app's runtime.
+//! in `transfer`. This module works on the `Stream` handle and hands the task
+//! to the app's runtime.
 
 mod files;
 mod transfer;

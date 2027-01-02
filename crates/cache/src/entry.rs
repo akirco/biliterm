@@ -28,13 +28,13 @@ pub(super) struct CachedPageRecord<'a, L: Serialize> {
     pub(super) tab: PageTab,
 }
 
-/// The borrowed form of [`Loaded::Video`] for [`Cache::store_video`].
+/// The borrowed form of [`Loaded::Video`] for [`crate::Cache::store_video`].
 #[derive(Serialize)]
 pub(super) enum VideoLoadedRecord<'a> {
     Video(&'a VideoDetail),
 }
 
-/// The borrowed form of [`Loaded::Cards`] for [`Cache::store_cards`].
+/// The borrowed form of [`Loaded::Cards`] for [`crate::Cache::store_cards`].
 #[derive(Serialize)]
 pub(super) enum CardsLoadedRecord<'a> {
     Cards(&'a [Arc<Card>]),
@@ -47,14 +47,14 @@ pub(super) struct ThreadEntry {
     pub(super) lines: Vec<MessageLine>,
 }
 
-/// The borrowed form of [`ThreadEntry`] for [`Cache::store_thread`].
+/// The borrowed form of [`ThreadEntry`] for [`crate::Cache::store_thread`].
 #[derive(Serialize)]
 pub(super) struct ThreadEntryRecord<'a> {
     pub(super) at: u64,
     pub(super) lines: &'a [MessageLine],
 }
 
-/// The borrowed form of [`TrendingEntry`] for [`Cache::store_trending`].
+/// The borrowed form of [`TrendingEntry`] for [`crate::Cache::store_trending`].
 #[derive(Serialize)]
 pub(super) struct TrendingEntryRecord<'a> {
     pub(super) at: u64,

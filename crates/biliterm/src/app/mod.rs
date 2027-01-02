@@ -1,9 +1,8 @@
 //! The application: the screen state, the handles every layer needs, and the
 //! update logic that turns an action into work.
 //!
-//! It is shaped like a ratatui app. One [`App`] owns the state each screen
-//! reads (`page`, `detail`, `login`) together with the client, the provider
-//! seam, and the view handles. The view code in `ui` only borrows it; nothing
+//! One [`App`] owns the state each screen reads (`page`, `detail`, `login`)
+//! together with the client, the provider seam, and the view handles. The view code in `ui` only borrows it; nothing
 //! here draws.
 //!
 //! The state lives behind `Rc<RefCell<_>>` for the same reason the view

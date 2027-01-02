@@ -1,13 +1,14 @@
-//! On-disk page cache.
+//! On-disk cache for pages, videos, conversations, card lists, and trending
+//! keywords.
 //!
-//! Pages are cached as one JSON file per page key under
-//! `$XDG_CACHE_HOME/biliterm/pages` (falling back to `~/.cache`). Only the page
-//! that is on screen is kept in memory: switching the sidebar loads the entry
-//! back from disk, so a long session does not grow the heap page by page.
+//! Entries are cached as one JSON file per key under
+//! `$XDG_CACHE_HOME/biliterm/pages` (falling back to `~/.cache`). Callers read
+//! an entry back from disk when they need it, so a long session does not grow
+//! the heap page by page.
 //!
 //! The cache owns its directory, its TTL, and the key naming; callers ask for a
-//! page, a video, or a conversation, not for a JSON file name. Key naming lives
-//! in `keys` and file persistence in `store`.
+//! page, a video, a conversation, or a card list, not for a JSON file name. Key
+//! naming lives in `keys` and file persistence in `store`.
 
 mod entry;
 mod keys;

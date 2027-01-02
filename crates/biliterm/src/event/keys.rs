@@ -1,6 +1,6 @@
 //! The page keys: what each one does, in one table.
 //!
-//! `mod` owns the wiring (which handler runs when, and what the dialogs
+//! `event` owns the wiring (which handler runs when, and what the dialogs
 //! swallow); this module owns the actions themselves so the table can be read
 //! on its own.
 

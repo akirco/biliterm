@@ -1,5 +1,5 @@
-//! Reusable components: the sidebar, the card, the tabs, buttons, notices,
-//! the toast, and the comment tree.
+//! Reusable components: the sidebar, cards and covers, the tabs, buttons,
+//! notices, the toast, tooltips, the mini player, and the comment tree.
 
 pub mod toast;
 

@@ -7,11 +7,12 @@
 //! arrived. The download itself resumes with `Range` requests, so an
 //! interrupted video continues where it stopped instead of starting over.
 //!
-//! Three pieces, one job each:
+//! Two pieces, one job each, plus the shared handle they work on:
 //!
-//! - [`stream`]: one video's counters and the file the player reads.
-//! - [`download`]: starting, resuming, and stopping the transfer.
-//! - [`wait`]: the non-blocking "tell me when there is enough" used by the UI.
+//! - `biliterm_core::model::stream::Stream`: one video's counters and the file
+//!   the player reads.
+//! - `download`: starting, resuming, and stopping the transfer.
+//! - `wait`: the non-blocking "tell me when there is enough" used by the UI.
 
 mod download;
 mod wait;

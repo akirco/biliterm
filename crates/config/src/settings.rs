@@ -1,5 +1,6 @@
-//! The choices that survive a restart: the layout, the palette, and the
-//! border style.
+//! The choices that survive a restart: the layout, the palette, the border
+//! style, the cache lifetime, the external-player mode, and the download
+//! concurrency.
 //!
 //! They are read once at startup, before the layout is built, and written
 //! whenever the settings tab changes one, so the page and the file always

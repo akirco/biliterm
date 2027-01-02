@@ -7,7 +7,7 @@
 //! - `$XDG_CONFIG_HOME/biliterm/cookies.json` — the login cookie jar (0600)
 //! - `$XDG_CONFIG_HOME/biliterm/settings.json` — the startup choices (0600)
 //! - `$XDG_CONFIG_HOME/biliterm/downloads.json` — the download queue (0600)
-//! - `$XDG_CACHE_HOME/biliterm/pages/*.json` — the page cache
+//! - `$XDG_CACHE_HOME/biliterm/pages/*.json` — the on-disk cache entries
 //! - `$XDG_CACHE_HOME/biliterm/videos/` — the streaming cache (0700)
 //! - `~/Downloads/biliterm/` — downloaded videos
 //! - `$XDG_RUNTIME_DIR/biliterm/` — the external player's socket and playlist
@@ -59,7 +59,7 @@ pub fn cookie_path() -> Option<PathBuf> {
     config_dir().map(|dir| dir.join("cookies.json"))
 }
 
-/// The startup choices: layout mode and sidebar side.
+/// The startup choices saved across restarts.
 pub fn settings_path() -> Option<PathBuf> {
     config_dir().map(|dir| dir.join("settings.json"))
 }

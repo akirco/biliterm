@@ -1,4 +1,4 @@
-//! Interaction state and screen enums shared by the controller and the view.
+//! Interaction state and view enums shared by the controller and the view.
 //!
 //! The read-only projections the controller hands to the view live in
 //! `ui::views`; this module keeps only the values both sides exchange.

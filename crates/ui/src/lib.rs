@@ -1,7 +1,7 @@
 //! The view layer: the layouts, the pages, the components, and their styling.
 //!
 //! `ui` never calls the controller: anything a view wants done goes out as an
-//! [`action::Action`] on the layout's proxy. Everything outside `ui` goes
+//! [`biliterm_core::action::Action`] on the layout's proxy. Everything outside `ui` goes
 //! through the [`facade`] surface so the view's internal modules stay private.
 
 use biliterm_core::model::page::Page;
