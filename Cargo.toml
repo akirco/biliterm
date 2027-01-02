@@ -3,19 +3,19 @@ resolver = "3"
 members = ["crates/*"]
 
 [workspace.package]
-version = "0.4.0"
+version = "0.4.1"
 edition = "2024"
 
 [workspace.dependencies]
-biliterm-core = { path = "crates/core" }
-biliterm-config = { path = "crates/config" }
+bili = { git = "https://github.com/akirco/bili.git", rev = "1ac96d3876a394eef12331233b9be57342b87442", features = ["rustls"] }
+biliterm-bili = { path = "crates/bili" }
 biliterm-cache = { path = "crates/cache" }
+biliterm-config = { path = "crates/config" }
+biliterm-core = { path = "crates/core" }
 biliterm-mpv = { path = "crates/mpv" }
 biliterm-playback = { path = "crates/playback" }
 biliterm-theme = { path = "crates/theme" }
-biliterm-bili = { path = "crates/bili" }
 biliterm-ui = { path = "crates/ui" }
-bili = { git = "https://github.com/akirco/bili.git", rev = "1ac96d3876a394eef12331233b9be57342b87442", features = ["rustls"] }
 jiff = { version = "1.1", default-features = false, features = ["std", "tz-fat", "tz-system", "tzdb-zoneinfo"] }
 opentui = { version = "0.9.19", features = ["tokio"] }
 qrcode = { version = "0.15.0", default-features = false }
