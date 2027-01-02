@@ -123,6 +123,46 @@ pub async fn play_list(entries: Vec<(String, String)>, background: bool) -> Resu
     }
 }
 
+/// Ask the background player to quit and wait for it to answer, so it is gone
+/// by the time the process exits. Does nothing when no player is listening.
+pub fn quit() {
+    let payload = quit_command();
+    #[cfg(unix)]
+    {
+        use std::io::{Read, Write};
+        let Ok(mut stream) = std::os::unix::net::UnixStream::connect(socket()) else {
+            return;
+        };
+        let _ = stream.set_read_timeout(Some(Duration::from_secs(1)));
+        let _ = stream.write_all(payload.as_bytes());
+        let _ = stream.flush();
+        // Reading blocks until mpv answers or closes the socket. The timeout
+        // keeps a stuck player from hanging the exit.
+        let mut buffer = [0u8; 256];
+        let _ = stream.read(&mut buffer);
+    }
+    #[cfg(windows)]
+    {
+        use std::io::Write;
+        let Ok(mut pipe) = std::fs::OpenOptions::new()
+            .read(true)
+            .write(true)
+            .open(pipe_name())
+        else {
+            return;
+        };
+        let _ = pipe.write_all(payload.as_bytes());
+        let _ = pipe.flush();
+    }
+}
+
+/// The IPC command that closes the background player.
+fn quit_command() -> String {
+    let mut payload = serde_json::json!({"command": ["quit"]}).to_string();
+    payload.push('\n');
+    payload
+}
+
 /// The command line of a one-shot mpv playing one video.
 fn single_args(url: &str, title: &str) -> Vec<String> {
     vec![
@@ -276,6 +316,14 @@ mod tests {
         assert_eq!(lines[2], "https://www.bilibili.com/video/BV1");
         assert_eq!(lines[3], "#EXTINF:-1,第二个");
         assert_eq!(lines[4], "https://www.bilibili.com/video/BV2");
+    }
+
+    #[test]
+    fn the_quit_command_is_one_json_line() {
+        let payload = quit_command();
+        assert!(payload.ends_with('\n'));
+        let command: serde_json::Value = serde_json::from_str(payload.trim()).expect("command");
+        assert_eq!(command["command"], serde_json::json!(["quit"]));
     }
 
     #[test]

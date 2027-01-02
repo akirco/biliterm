@@ -53,5 +53,9 @@ pub fn run() -> opentui::Result<()> {
 
     load::load_screen(&app);
     ui.focus_sidebar();
-    tui.run()
+    let result = tui.run();
+    // The idle player outlives the app on its own; close it when we leave so
+    // no windowless mpv keeps sitting in the background.
+    crate::external::quit();
+    result
 }
